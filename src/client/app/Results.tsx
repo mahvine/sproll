@@ -57,51 +57,41 @@ export const Results = ({ game, ranked, onReplay, onClose }: Props) => {
     }
   };
 
-  const rows: [string, number][] = [
-    ['Garden', score.base],
-    ['Harmony', score.harmony],
-    ['Biodiversity', score.biodiversity],
-    ['Efficiency', score.efficiency],
+  const rows: [string, string, number][] = [
+    ['🌿', 'Garden', score.base],
+    ['♥', 'Harmony', score.harmony + score.biodiversity],
+    ['🎲', 'Unused rolls', score.efficiency],
   ];
 
   return (
     <div className="sheet" role="dialog" aria-label="Garden complete">
-      <h2>Garden complete</h2>
-      <p className="big-score" aria-label={`Total score ${score.total}`}>
-        {score.total}
+      <p className="big-score" aria-label={`Score ${score.total}`}>
+        ★ {score.total}
       </p>
-      <table className="breakdown">
-        <tbody>
-          {rows.map(([k, v]) => (
-            <tr key={k}>
-              <th scope="row">{k}</th>
-              <td>+{v}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="muted">
-        {state.movesUsed} of {puzzle.moveBudget} rolls · {state.features.length} gardens · {puzzle.initialDice.length - state.dice.length} dice planted
-      </p>
-      {ranked && !ranked.canRank && <p className="muted">Log in to Reddit to rank today’s garden.</p>}
-      {submit.status === 'sending' && <p className="muted">Verifying your garden…</p>}
+      <div className="breakdown">
+        {rows.map(([icon, label, v]) => (
+          <span key={label} aria-label={`${label} ${v}`}>
+            <span aria-hidden="true">{icon}</span> {v}
+          </span>
+        ))}
+      </div>
+      {submit.status === 'sending' && <p className="muted" aria-label="Verifying">…</p>}
       {submit.status === 'error' && (
-        <p className="warn">
-          {submit.error} <button
-            className="link"
-            onClick={() => {
-              setSubmit({ status: 'sending' });
-              send();
-            }}
-          >
-            Retry
-          </button>
-        </p>
+        <button
+          className="btn"
+          onClick={() => {
+            setSubmit({ status: 'sending' });
+            send();
+          }}
+          aria-label={`Retry: ${submit.error ?? ''}`}
+        >
+          ⚠ ↻
+        </button>
       )}
       {submit.res && (
         <p className="muted">
-          {submit.res.improved ? 'New personal best!' : `Personal best: ${submit.res.best.score}`}
-          {submit.res.rank !== null && ` · Rank #${submit.res.rank}`}
+          {submit.res.improved ? '🏅' : `★ ${submit.res.best.score}`}
+          {submit.res.rank !== null && ` · #${submit.res.rank}`}
         </p>
       )}
       {board && board.entries.length > 0 && (
@@ -116,19 +106,19 @@ export const Results = ({ game, ranked, onReplay, onClose }: Props) => {
         </ol>
       )}
       <div className="row">
-        {ranked && submit.status === 'done' && (
-          <button className="btn" onClick={() => void share()} disabled={sharing}>
-            Share
-          </button>
-        )}
-        <button className="btn primary" onClick={onReplay}>
-          {ranked ? 'Replay' : 'Next'}
-        </button>
         {onClose && (
-          <button className="btn" onClick={onClose}>
-            Menu
+          <button className="btn round" onClick={onClose} aria-label="Menu">
+            ☰
           </button>
         )}
+        {ranked && submit.status === 'done' && (
+          <button className="btn round" onClick={() => void share()} disabled={sharing} aria-label="Share">
+            ↗
+          </button>
+        )}
+        <button className="btn round primary" onClick={onReplay} aria-label="Play again">
+          ↻
+        </button>
       </div>
     </div>
   );

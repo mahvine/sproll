@@ -29,10 +29,9 @@ export const Splash = () => {
         </span>
       </div>
       <span className="wordmark big">SPROLL</span>
-      <p className="tagline">Roll. Match. Grow.</p>
-      <p className="muted">{date ? `Daily garden · ${date}` : 'A cozy daily dice garden'}</p>
-      <button className="btn primary wide" onClick={(e) => requestExpandedMode(e.nativeEvent, 'game')}>
-        Play
+      {date && <span className="muted">{date}</span>}
+      <button className="btn primary round big" onClick={(e) => requestExpandedMode(e.nativeEvent, 'game')} aria-label="Play">
+        ▶
       </button>
     </main>
   );

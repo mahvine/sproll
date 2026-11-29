@@ -194,8 +194,24 @@ button {
 .goal.met {
   background: #cfe0b4;
 }
-.goal.met .goal-count::after {
-  content: ' ✓';
+.goal {
+  position: relative;
+}
+.goal-check {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ok);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--ink);
 }
 .goal-icon {
   width: 30px;
@@ -212,55 +228,11 @@ button {
   height: 100%;
   animation: none !important;
 }
-.stats {
-  display: flex;
-  align-items: baseline;
-  gap: 16px;
-}
-.stats > div:not(.mini) {
-  display: flex;
-  white-space: nowrap;
-  align-items: baseline;
-  gap: 4px;
-}
-.stat-num {
-  font-size: 1.5rem;
-  font-weight: 900;
-}
-.stat-label {
-  font-size: 0.75rem;
-  color: var(--muted);
-}
-.mini {
-  margin-left: auto;
-  font-size: 0.75rem;
-  color: var(--muted);
-}
-.status {
-  min-height: 1.3em;
-  text-align: center;
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--muted);
-}
 .controls {
   display: flex;
-  gap: 6px;
-}
-.controls .btn {
-  flex: 1 1 0;
-  min-width: 0;
-  padding: 0 4px;
-  font-size: 0.85rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.controls .btn.grow {
-  flex: 1.6 1 0;
-}
-.footer {
-  text-align: center;
-  font-size: 0.75rem;
+  gap: 18px;
+  justify-content: center;
+  padding-bottom: 4px;
 }
 
 /* ---------- board ---------- */
@@ -397,32 +369,6 @@ button {
   stroke: var(--accent);
   stroke-width: 8;
 }
-.die.chosen .die-body {
-  stroke: var(--ok);
-  stroke-width: 8;
-}
-.die.hint:not(.chosen) .die-body {
-  stroke-dasharray: 14 6;
-}
-.die.dim {
-  opacity: 0.5;
-}
-.die-badge {
-  position: absolute;
-  right: 0;
-  top: 0;
-  min-width: 18px;
-  height: 18px;
-  border-radius: 9px;
-  background: var(--ok);
-  color: #fff;
-  font-size: 12px;
-  line-height: 18px;
-  font-weight: 900;
-}
-.die-badge:empty {
-  display: none;
-}
 .ghost {
   border: none;
   background: none;
@@ -493,12 +439,6 @@ button {
   0%, 100% { transform: scale(0.8); opacity: 0.3; }
   50% { transform: scale(1.15); opacity: 0.8; }
 }
-.btn.pulse {
-  animation: pulse 250ms ease-out 1;
-}
-@keyframes pulse {
-  50% { transform: scale(1.04); }
-}
 
 /* reduced motion: no idle loops, instant transitions */
 [data-motion='reduced'] *,
@@ -545,19 +485,6 @@ button {
   font-weight: 900;
   margin: 0;
   text-shadow: 3px 3px 0 var(--sun);
-}
-.breakdown {
-  margin: 0 auto 6px;
-  border-collapse: collapse;
-}
-.breakdown th {
-  text-align: left;
-  font-weight: 600;
-  padding: 2px 18px 2px 0;
-}
-.breakdown td {
-  text-align: right;
-  font-weight: 800;
 }
 .row {
   display: flex;
@@ -617,7 +544,101 @@ button {
     width: 24px;
     height: 24px;
   }
-  .stat-num {
-    font-size: 1.2rem;
-  }
 }
+
+/* ---------- icon-first HUD ---------- */
+.hud {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.counters {
+  display: flex;
+  gap: 10px;
+  font-weight: 900;
+  font-size: 1.35rem;
+}
+.counter {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.counter.empty {
+  color: var(--accent);
+}
+.counter-die {
+  width: 22px;
+  height: 22px;
+}
+.counter-die svg {
+  width: 100%;
+  height: 100%;
+}
+.btn.round {
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 1.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.btn.round.big {
+  width: 84px;
+  height: 84px;
+  font-size: 2.2rem;
+}
+.btn.bulb {
+  width: 68px;
+  height: 68px;
+  font-size: 2rem;
+  background: #fff3c4;
+}
+.btn.bulb.thinking {
+  animation: glow 0.6s ease-in-out infinite alternate;
+}
+@keyframes glow {
+  to { box-shadow: 0 3px 0 var(--ink), 0 0 18px 6px var(--sun); }
+}
+.breakdown {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  font-weight: 800;
+  font-size: 1.1rem;
+  margin: 4px 0 6px;
+}
+
+/* group about to merge: glow, then it sprouts */
+.die.merging .die-svg {
+  animation: merge-glow 0.9s ease-in forwards;
+}
+.die.merging .die-body {
+  stroke: var(--ok);
+  stroke-width: 8;
+}
+@keyframes merge-glow {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.08); }
+  100% { transform: scale(0.82); filter: drop-shadow(0 0 10px var(--sun)); }
+}
+/* hinted direction */
+.ghost.hinted {
+  animation: hint-pulse 0.7s ease-in-out infinite alternate;
+}
+.ghost.hinted .die-body.ghost {
+  stroke: var(--sun);
+  stroke-width: 9;
+  fill: rgba(255, 236, 160, 0.75);
+}
+@keyframes hint-pulse {
+  to { opacity: 0.55; }
+}
+/* invalid action: tiny shake instead of a message */
+.board.bump-a { animation: bump-a 220ms; }
+.board.bump-b { animation: bump-b 220ms; }
+@keyframes bump-a { 25% { translate: -4px 0; } 75% { translate: 4px 0; } }
+@keyframes bump-b { 25% { translate: 4px 0; } 75% { translate: -4px 0; } }

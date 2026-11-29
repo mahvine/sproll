@@ -29,16 +29,17 @@ const useCellSize = (cols: number, rows: number) => {
 };
 
 export const Board = ({ game }: { game: Game }) => {
-  const { puzzle, state, previews, selected, mode, plantSel, candidates, lastRoll } = game;
+  const { puzzle, state, previews, selected, pending, hint, lastRoll } = game;
   const { ref, cell } = useCellSize(puzzle.width, puzzle.height);
-  const inCandidate = new Set(candidates.flatMap((c) => c.dieIds));
+  const merging = new Set(pending?.dieIds ?? []);
+  const hintDir = hint?.kind === 'roll' ? hint.direction : null;
   const style = { '--cell': `${cell}px`, width: cell * puzzle.width, height: cell * puzzle.height } as CSSProperties;
   const featureAt = new Map<string, string>();
   for (const f of state.features) for (const c of f.cells) featureAt.set(`${c.x},${c.y}`, f.id);
 
   return (
     <div className="board-wrap" ref={ref}>
-      <div className={`board mode-${mode}`} style={style} role="grid" aria-label={`Garden board, ${puzzle.width} by ${puzzle.height}`}>
+      <div className={`board ${game.bump % 2 ? 'bump-a' : game.bump > 0 ? 'bump-b' : ''}`} style={style} role="grid" aria-label={`Garden board, ${puzzle.width} by ${puzzle.height}`}>
         {Array.from({ length: puzzle.height }, (_, y) =>
           Array.from({ length: puzzle.width }, (_, x) => (
             <div
@@ -87,7 +88,7 @@ export const Board = ({ game }: { game: Game }) => {
         {previews.map((p) => (
           <button
             key={`g${p.direction}`}
-            className="ghost"
+            className={`ghost ${hintDir === p.direction ? 'hinted' : ''}`}
             style={{ transform: `translate(${p.x * cell}px, ${p.y * cell}px)` }}
             onClick={() => selected && game.roll(selected, p.direction)}
             aria-label={`Roll ${DIR_NAME[p.direction]}; top face becomes ${p.top}`}
@@ -98,23 +99,21 @@ export const Board = ({ game }: { game: Game }) => {
         ))}
         {state.dice.map((d) => {
           const t = top(d);
-          const isSel = mode === 'move' && selected === d.id;
-          const inPlant = plantSel.includes(d.id);
-          const hint = mode === 'plant' && inCandidate.has(d.id);
+          const isSel = selected === d.id;
+          const isMerging = merging.has(d.id);
           const rolling = lastRoll && lastRoll.dieId === d.id ? `roll-${lastRoll.direction} seq${lastRoll.seq % 2}` : '';
           return (
             <button
               key={d.id}
-              className={`die ${isSel ? 'selected' : ''} ${inPlant ? 'chosen' : ''} ${hint ? 'hint' : ''} ${mode === 'plant' && !hint && !inPlant ? 'dim' : ''}`}
+              className={`die ${isSel ? 'selected' : ''} ${isMerging ? `merging t${t}` : ''}`}
               style={{ transform: `translate(${d.x * cell}px, ${d.y * cell}px)`, zIndex: 20 + d.y }}
               onClick={() => game.tapDie(d.id)}
-              aria-pressed={isSel || inPlant}
-              aria-label={`Die showing ${t} at column ${d.x + 1}, row ${d.y + 1}${isSel ? ', selected' : ''}${inPlant ? ', in group' : ''}`}
+              aria-pressed={isSel}
+              aria-label={`Die showing ${t} at column ${d.x + 1}, row ${d.y + 1}${isSel ? ', selected' : ''}${isMerging ? ', merging; tap to keep rolling' : ''}`}
             >
               <span className={`die-inner ${rolling}`}>
                 <DiePips face={t} />
               </span>
-              {(inPlant || isSel) && <span className="die-badge" aria-hidden="true">{inPlant ? '✓' : ''}</span>}
             </button>
           );
         })}

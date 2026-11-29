@@ -58,7 +58,6 @@ export const App = () => {
     return (
       <div className="center">
         <span className="wordmark big">SPROLL</span>
-        <p className="muted">Preparing the soil…</p>
       </div>
     );
 
@@ -73,7 +72,6 @@ export const App = () => {
         onActions={saveDraft}
         onNext={() => setScreen({ kind: 'daily', run: screen.run + 1 })}
         onMenu={toMenu}
-        footer={init.repeat ? 'This garden is a repeat from an earlier day.' : undefined}
         {...common}
       />
     );
@@ -97,29 +95,20 @@ export const App = () => {
   return (
     <main className="menu">
       <span className="wordmark big">SPROLL</span>
-      <p className="tagline">Roll. Match. Grow.</p>
       {init && (
         <>
-          <p className="muted">
-            Daily garden #{init.dailyNumber} · {init.date} (UTC)
-          </p>
-          {init.best && <p className="muted">Your best today: {init.best.score} pts</p>}
-          <button className="btn primary wide" onClick={() => setScreen({ kind: 'daily', run: init.draft ? 0 : 1 })}>
-            {init.draft ? 'Continue today’s garden' : 'Play today’s garden'}
+          <span className="muted">#{init.dailyNumber}{init.best ? ` · ★ ${init.best.score}` : ''}</span>
+          <button className="btn primary round big" onClick={() => setScreen({ kind: 'daily', run: init.draft ? 0 : 1 })} aria-label="Play">
+            ▶
           </button>
         </>
       )}
-      {offline && (
-        <>
-          <p className="muted small">Offline practice — daily rankings need Reddit.</p>
-          {practice.map((p) => (
-            <button key={p.id} className="btn wide" onClick={() => setScreen({ kind: 'practice', puzzle: p, run: 0 })}>
-              {p.title ?? p.id}
-            </button>
-          ))}
-        </>
-      )}
-      {init && <p className="muted small">Resets {new Date(init.nextResetUtc).toUTCString().slice(17, 22)} UTC</p>}
+      {offline &&
+        practice.map((p, i) => (
+          <button key={p.id} className="btn" onClick={() => setScreen({ kind: 'practice', puzzle: p, run: 0 })} aria-label={p.title ?? p.id}>
+            {i + 1}
+          </button>
+        ))}
     </main>
   );
 };

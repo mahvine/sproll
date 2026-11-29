@@ -7,7 +7,7 @@ import type { Action, Die, FeatureType, GameState, Puzzle } from '../engine/type
 export type SolveResult =
   | { status: 'SOLVED'; actions: Action[]; rolls: number; optimal: boolean; nodes: number }
   | { status: 'UNSOLVABLE'; nodes: number }
-  | { status: 'UNKNOWN'; nodes: number; reason: string };
+  | { status: 'UNKNOWN'; nodes: number; reason: string; closestPath?: Action[] };
 
 export type SolveOptions = {
   maxNodes?: number;
@@ -36,12 +36,36 @@ const unmetTypes = (s: GameState, p: Puzzle): FeatureType[] =>
     .items.filter((i) => !i.met)
     .map((i) => i.type);
 
-/** Crude (inadmissible) guidance: for each unmet type, dice still missing from the best cluster. */
+/** Largest orthogonally connected set of dice showing `face`. */
+const largestCluster = (dice: readonly Die[], face: number): number => {
+  const pool = dice.filter((d) => top(d) === face);
+  const seen = new Set<string>();
+  let best = 0;
+  for (const d of pool) {
+    if (seen.has(d.id)) continue;
+    let size = 0;
+    const stack = [d];
+    seen.add(d.id);
+    while (stack.length > 0) {
+      const c = stack.pop()!;
+      size++;
+      for (const o of pool)
+        if (!seen.has(o.id) && Math.abs(o.x - c.x) + Math.abs(o.y - c.y) === 1) {
+          seen.add(o.id);
+          stack.push(o);
+        }
+    }
+    best = Math.max(best, size);
+  }
+  return best;
+};
+
+/** Inadmissible guidance: missing faces plus missing cluster size per unmet type. */
 const heuristic = (s: GameState, p: Puzzle): number => {
   let h = 0;
   for (const t of unmetTypes(s, p)) {
     const showing = s.dice.filter((d: Die) => top(d) === t).length;
-    h += Math.max(0, t - showing);
+    h += Math.max(0, t - showing) + Math.max(0, t - Math.min(t, largestCluster(s.dice, t)));
   }
   return h;
 };
@@ -94,10 +118,14 @@ class Heap {
  * expanded: an unneeded feature only adds an obstacle, so it never helps.
  * Uses the same pure engine as gameplay.
  */
-export const solve = (p: Puzzle, rules: Ruleset, opts: SolveOptions = {}): SolveResult => {
+export const solve = (p: Puzzle, rules: Ruleset, opts: SolveOptions = {}): SolveResult =>
+  solveFrom(createInitialState(p), p, rules, opts);
+
+/** Same search, starting from any reachable state (used for hints). */
+export const solveFrom = (start: GameState, p: Puzzle, rules: Ruleset, opts: SolveOptions = {}): SolveResult => {
   const maxNodes = opts.maxNodes ?? 200_000;
   const w = opts.heuristicWeight ?? 0;
-  const start = createInitialState(p);
+  let closest: { h: number; g: number; path: Action[] } = { h: Infinity, g: 0, path: [] };
   const best = new Map<string, number>();
   const heap = new Heap();
   heap.push({ s: start, g: 0, f: w * heuristic(start, p), path: [] });
@@ -107,7 +135,9 @@ export const solve = (p: Puzzle, rules: Ruleset, opts: SolveOptions = {}): Solve
     const n = heap.pop()!;
     if ((best.get(stateKey(n.s)) ?? Infinity) < n.g) continue;
     nodes++;
-    if (nodes > maxNodes) return { status: 'UNKNOWN', nodes, reason: 'node limit' };
+    const h = heuristic(n.s, p);
+    if (n.path.length > 0 && (h < closest.h || (h === closest.h && n.g < closest.g))) closest = { h, g: n.g, path: n.path };
+    if (nodes > maxNodes) return { status: 'UNKNOWN', nodes, reason: 'node limit', closestPath: closest.path };
     if (deriveObjectives(n.s, p).allMet) {
       return { status: 'SOLVED', actions: [...n.path, { type: 'FINISH' }], rolls: n.g, optimal: w === 0, nodes };
     }
