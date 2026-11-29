@@ -16,8 +16,9 @@ const useCellSize = (cols: number, rows: number) => {
     const el = ref.current;
     if (!el) return;
     const measure = () => {
-      const w = el.clientWidth;
-      const h = el.clientHeight;
+      // leave room for the board's 3px border and 5px drop shadow
+      const w = el.clientWidth - 8;
+      const h = el.clientHeight - 14;
       setCell(Math.max(36, Math.floor(Math.min(w / cols, h / rows, 84))));
     };
     measure();

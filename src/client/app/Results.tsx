@@ -8,16 +8,21 @@ type Props = {
   game: Game;
   ranked: { dailyId: string; dailyNumber: number; canRank: boolean } | null;
   onReplay: () => void;
-  onClose?: () => void;
 };
 
-export const Results = ({ game, ranked, onReplay, onClose }: Props) => {
+/** Compact result strip shown under the finished garden (the board stays visible). */
+export const Results = ({ game, ranked, onReplay }: Props) => {
   const { score, state, puzzle, session } = game;
-  const [submit, setSubmit] = useState<{ status: 'idle' | 'sending' | 'done' | 'error'; res?: SubmitResponse; error?: string }>({
+  const [submit, setSubmit] = useState<{
+    status: 'idle' | 'sending' | 'done' | 'error';
+    res?: SubmitResponse;
+    error?: string;
+  }>({
     status: ranked?.canRank ? 'sending' : 'idle',
   });
   const [board, setBoard] = useState<LeaderboardResponse | null>(null);
   const [sharing, setSharing] = useState(false);
+  const [showBoard, setShowBoard] = useState(false);
 
   const dailyId = ranked?.canRank ? ranked.dailyId : null;
   const actions = session.actions;
@@ -31,7 +36,12 @@ export const Results = ({ game, ranked, onReplay, onClose }: Props) => {
         setSubmit({ status: 'done', res });
         setBoard(await api.leaderboard(dailyId));
       })
-      .catch((e: unknown) => setSubmit({ status: 'error', error: e instanceof Error ? e.message : 'Submission failed.' }));
+      .catch((e: unknown) =>
+        setSubmit({
+          status: 'error',
+          error: e instanceof Error ? e.message : 'Submission failed.',
+        })
+      );
   }, [dailyId, rulesetVersion, actions]);
 
   // submit once per finished run
@@ -48,7 +58,9 @@ export const Results = ({ game, ranked, onReplay, onClose }: Props) => {
     } catch (e) {
       try {
         await navigator.clipboard.writeText(shareText);
-        showToast(e instanceof ApiError ? 'Copied result to clipboard' : 'Copied result');
+        showToast(
+          e instanceof ApiError ? 'Copied result to clipboard' : 'Copied result'
+        );
       } catch {
         showToast('Could not share right now');
       }
@@ -64,62 +76,96 @@ export const Results = ({ game, ranked, onReplay, onClose }: Props) => {
   ];
 
   return (
-    <div className="sheet" role="dialog" aria-label="Garden complete">
-      <p className="big-score" aria-label={`Score ${score.total}`}>
-        ★ {score.total}
-      </p>
-      <div className="breakdown">
-        {rows.map(([icon, label, v]) => (
-          <span key={label} aria-label={`${label} ${v}`}>
-            <span aria-hidden="true">{icon}</span> {v}
-          </span>
-        ))}
-      </div>
-      {submit.status === 'sending' && <p className="muted" aria-label="Verifying">…</p>}
-      {submit.status === 'error' && (
-        <button
-          className="btn"
-          onClick={() => {
-            setSubmit({ status: 'sending' });
-            send();
-          }}
-          aria-label={`Retry: ${submit.error ?? ''}`}
-        >
-          ⚠ ↻
-        </button>
-      )}
-      {submit.res && (
-        <p className="muted">
-          {submit.res.improved ? '🏅' : `★ ${submit.res.best.score}`}
-          {submit.res.rank !== null && ` · #${submit.res.rank}`}
-        </p>
-      )}
-      {board && board.entries.length > 0 && (
-        <ol className="leaderboard" aria-label="Top gardeners">
-          {board.entries.map((e) => (
-            <li key={`${e.rank}-${e.username}`} className={board.me?.username === e.username ? 'me' : ''}>
-              <span className="rank">{e.rank}</span>
-              <span className="who">u/{e.username}</span>
-              <span className="pts">{e.score}</span>
-            </li>
+    <section className="result-bar" aria-label="Garden complete">
+      <div className="result-score">
+        <span className="big-score" aria-label={`Score ${score.total}`}>
+          ★ {score.total}
+        </span>
+        <span className="breakdown">
+          {rows.map(([icon, label, v]) => (
+            <span key={label} aria-label={`${label} ${v}`}>
+              <span aria-hidden="true">{icon}</span>
+              {v}
+            </span>
           ))}
-        </ol>
-      )}
+        </span>
+        {submit.res && (
+          <span className="muted">
+            {submit.res.improved ? '🏅' : `best ★${submit.res.best.score}`}
+            {submit.res.rank !== null && ` · #${submit.res.rank}`}
+          </span>
+        )}
+        {submit.status === 'sending' && (
+          <span className="muted" aria-label="Verifying">
+            …
+          </span>
+        )}
+      </div>
       <div className="row">
-        {onClose && (
-          <button className="btn round" onClick={onClose} aria-label="Menu">
-            ☰
+        {submit.status === 'error' && (
+          <button
+            className="btn round"
+            onClick={() => {
+              setSubmit({ status: 'sending' });
+              send();
+            }}
+            aria-label={`Retry: ${submit.error ?? ''}`}
+          >
+            ⚠
+          </button>
+        )}
+        {board && board.entries.length > 0 && (
+          <button
+            className="btn round"
+            onClick={() => setShowBoard(true)}
+            aria-label="Leaderboard"
+          >
+            🏆
           </button>
         )}
         {ranked && submit.status === 'done' && (
-          <button className="btn round" onClick={() => void share()} disabled={sharing} aria-label="Share">
+          <button
+            className="btn round"
+            onClick={() => void share()}
+            disabled={sharing}
+            aria-label="Share"
+          >
             ↗
           </button>
         )}
-        <button className="btn round primary" onClick={onReplay} aria-label="Play again">
+        <button
+          className="btn round primary"
+          onClick={onReplay}
+          aria-label="Play again"
+        >
           ↻
         </button>
       </div>
-    </div>
+      {showBoard && board && (
+        <div className="overlay" onClick={() => setShowBoard(false)}>
+          <div className="sheet" role="dialog" aria-label="Leaderboard">
+            <ol className="leaderboard">
+              {board.entries.map((e) => (
+                <li
+                  key={`${e.rank}-${e.username}`}
+                  className={board.me?.username === e.username ? 'me' : ''}
+                >
+                  <span className="rank">{e.rank}</span>
+                  <span className="who">u/{e.username}</span>
+                  <span className="pts">{e.score}</span>
+                </li>
+              ))}
+            </ol>
+            <button
+              className="btn round"
+              onClick={() => setShowBoard(false)}
+              aria-label="Close"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
+    </section>
   );
 };

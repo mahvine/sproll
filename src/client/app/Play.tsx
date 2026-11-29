@@ -6,7 +6,12 @@ import { DiePips, FeatureArt, WaterTile } from './art';
 import { Results } from './Results';
 import { useGame } from './useGame';
 
-const KEY_DIR: Record<string, Direction> = { ArrowUp: 'N', ArrowDown: 'S', ArrowLeft: 'W', ArrowRight: 'E' };
+const KEY_DIR: Record<string, Direction> = {
+  ArrowUp: 'N',
+  ArrowDown: 'S',
+  ArrowLeft: 'W',
+  ArrowRight: 'E',
+};
 
 type Props = {
   puzzle: Puzzle;
@@ -15,13 +20,16 @@ type Props = {
   ranked: { dailyId: string; dailyNumber: number; canRank: boolean } | null;
   onActions?: (actions: readonly Action[], finished: boolean) => void;
   onNext: () => void;
-  onMenu?: () => void;
   reducedMotion: boolean;
   onToggleMotion: () => void;
 };
 
 const ObjectiveIcon = ({ type }: { type: 2 | 3 | 4 | 5 | 6 }) =>
-  type === 4 ? <WaterTile n={false} s={false} e={false} w={false} seed={0.3} /> : <FeatureArt type={type} seed={0.3} />;
+  type === 4 ? (
+    <WaterTile n={false} s={false} e={false} w={false} seed={0.3} />
+  ) : (
+    <FeatureArt type={type} seed={0.3} />
+  );
 
 export const Play = (props: Props) => {
   const { puzzle, ranked } = props;
@@ -57,13 +65,17 @@ export const Play = (props: Props) => {
   const outOfRolls = remaining <= 0 && !objectives.allMet && !game.pending;
 
   return (
-    <div className="play">
+    <div className={`play ${state.status === 'FINISHED' ? 'finished' : ''}`}>
       <header className="top">
         <div className="brand">
           <span className="wordmark">SPROLL</span>
           <span className="daily">{props.label}</span>
         </div>
-        <button className="icon-btn" onClick={props.onToggleMotion} aria-label={props.reducedMotion ? 'Enable motion' : 'Reduce motion'}>
+        <button
+          className="icon-btn"
+          onClick={props.onToggleMotion}
+          aria-label={props.reducedMotion ? 'Enable motion' : 'Reduce motion'}
+        >
           {props.reducedMotion ? '◌' : '≋'}
         </button>
       </header>
@@ -82,13 +94,24 @@ export const Play = (props: Props) => {
               <span className="goal-die" aria-hidden="true">
                 <DiePips face={o.type} />
               </span>
-              {o.required > 1 && <span className="goal-count">{Math.min(o.planted, o.required)}/{o.required}</span>}
-              {o.met && <span className="goal-check" aria-hidden="true">✓</span>}
+              {o.required > 1 && (
+                <span className="goal-count">
+                  {Math.min(o.planted, o.required)}/{o.required}
+                </span>
+              )}
+              {o.met && (
+                <span className="goal-check" aria-hidden="true">
+                  ✓
+                </span>
+              )}
             </div>
           ))}
         </div>
         <div className="counters">
-          <span className={`counter ${outOfRolls ? 'empty' : ''}`} aria-label={`${remaining} rolls left`}>
+          <span
+            className={`counter ${outOfRolls ? 'empty' : ''}`}
+            aria-label={`${remaining} rolls left`}
+          >
             <span aria-hidden="true">🎲</span>
             {remaining}
           </span>
@@ -101,32 +124,45 @@ export const Play = (props: Props) => {
 
       <Board game={game} />
 
-      <nav className="controls" aria-label="Actions">
-        <button className="btn round" onClick={game.undo} disabled={!game.canUndo} aria-label="Undo">
-          ↶
-        </button>
-        <button
-          className={`btn round bulb ${game.thinking ? 'thinking' : ''} ${outOfRolls ? '' : ''}`}
-          onClick={game.askHint}
-          disabled={state.status !== 'ACTIVE' || outOfRolls || game.thinking}
-          aria-label="Hint"
-        >
-          💡
-        </button>
-        <button
-          className={`btn round ${outOfRolls ? 'primary' : ''}`}
-          onClick={() => setConfirmRestart(true)}
-          disabled={game.session.actions.length === 0}
-          aria-label="Restart"
-        >
-          ⟲
-        </button>
-      </nav>
+      {state.status === 'FINISHED' ? (
+        <Results game={game} ranked={ranked} onReplay={props.onNext} />
+      ) : (
+        <nav className="controls" aria-label="Actions">
+          <button
+            className="btn round"
+            onClick={game.undo}
+            disabled={!game.canUndo}
+            aria-label="Undo"
+          >
+            ↶
+          </button>
+          <button
+            className={`btn round bulb ${game.thinking ? 'thinking' : ''} ${outOfRolls ? '' : ''}`}
+            onClick={game.askHint}
+            disabled={state.status !== 'ACTIVE' || outOfRolls || game.thinking}
+            aria-label="Hint"
+          >
+            💡
+          </button>
+          <button
+            className={`btn round ${outOfRolls ? 'primary' : ''}`}
+            onClick={() => setConfirmRestart(true)}
+            disabled={game.session.actions.length === 0}
+            aria-label="Restart"
+          >
+            ⟲
+          </button>
+        </nav>
+      )}
 
       {confirmRestart && (
         <div className="sheet small" role="alertdialog" aria-label="Restart?">
           <div className="row">
-            <button className="btn round" onClick={() => setConfirmRestart(false)} aria-label="Cancel">
+            <button
+              className="btn round"
+              onClick={() => setConfirmRestart(false)}
+              aria-label="Cancel"
+            >
               ✕
             </button>
             <button
@@ -140,12 +176,6 @@ export const Play = (props: Props) => {
               ⟲
             </button>
           </div>
-        </div>
-      )}
-
-      {state.status === 'FINISHED' && (
-        <div className="overlay">
-          <Results game={game} ranked={ranked} onReplay={props.onNext} {...(props.onMenu ? { onClose: props.onMenu } : {})} />
         </div>
       )}
     </div>
