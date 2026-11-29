@@ -190,7 +190,7 @@
    }
   ],
   "blockedCells": [],
-  "moveBudget": 20,
+  "moveBudget": 12,
   "objectives": [
    {
     "type": 2,
@@ -390,7 +390,7 @@
     "y": 1
    }
   ],
-  "moveBudget": 21,
+  "moveBudget": 12,
   "objectives": [
    {
     "type": 2,
@@ -590,7 +590,7 @@
     "y": 1
    }
   ],
-  "moveBudget": 22,
+  "moveBudget": 11,
   "objectives": [
    {
     "type": 3,
@@ -794,7 +794,7 @@
    }
   ],
   "blockedCells": [],
-  "moveBudget": 23,
+  "moveBudget": 17,
   "objectives": [
    {
     "type": 2,
@@ -1003,7 +1003,7 @@
     "y": 2
    }
   ],
-  "moveBudget": 20,
+  "moveBudget": 11,
   "objectives": [
    {
     "type": 2,
@@ -1190,7 +1190,7 @@
     "y": 4
    }
   ],
-  "moveBudget": 21,
+  "moveBudget": 11,
   "objectives": [
    {
     "type": 3,
@@ -1381,7 +1381,7 @@
    }
   ],
   "blockedCells": [],
-  "moveBudget": 22,
+  "moveBudget": 11,
   "objectives": [
    {
     "type": 4,
@@ -1594,7 +1594,7 @@
     "y": 3
    }
   ],
-  "moveBudget": 23,
+  "moveBudget": 12,
   "objectives": [
    {
     "type": 2,
@@ -1798,7 +1798,7 @@
     "y": 2
    }
   ],
-  "moveBudget": 20,
+  "moveBudget": 15,
   "objectives": [
    {
     "type": 2,
@@ -1989,7 +1989,7 @@
    }
   ],
   "blockedCells": [],
-  "moveBudget": 21,
+  "moveBudget": 10,
   "objectives": [
    {
     "type": 3,
@@ -2198,7 +2198,7 @@
     "y": 3
    }
   ],
-  "moveBudget": 22,
+  "moveBudget": 12,
   "objectives": [
    {
     "type": 2,
@@ -2411,7 +2411,7 @@
     "y": 3
    }
   ],
-  "moveBudget": 23,
+  "moveBudget": 17,
   "objectives": [
    {
     "type": 2,
@@ -2593,7 +2593,7 @@
    }
   ],
   "blockedCells": [],
-  "moveBudget": 20,
+  "moveBudget": 11,
   "objectives": [
    {
     "type": 3,
@@ -2789,7 +2789,7 @@
     "y": 1
    }
   ],
-  "moveBudget": 21,
+  "moveBudget": 20,
   "objectives": [
    {
     "type": 4,

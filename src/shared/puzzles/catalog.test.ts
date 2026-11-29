@@ -4,6 +4,7 @@ import type { Action } from '../engine/types';
 import { pickDaily } from './daily';
 import { CATALOG } from './index';
 import { checkWitness, validatePuzzle } from './validate';
+import { playWithHints } from '../../../tools/scripts/budget';
 
 const w = witnesses as Record<string, { witness: Action[] }>;
 
@@ -15,6 +16,13 @@ describe('published puzzles', () => {
       expect(c.ok).toBe(true);
     });
   }
+  it('following the in-game hint finishes every board within its real budget', () => {
+    for (const p of CATALOG) {
+      const log = playWithHints(p, p.moveBudget, true);
+      expect(log, p.id).not.toBeNull();
+      expect(checkWitness(p, log!).ok, p.id).toBe(true);
+    }
+  });
   it('daily pick is deterministic, cycles, and flags repeats', () => {
     const a = pickDaily(CATALOG, '2026-11-29');
     expect(a.number).toBe(1);
