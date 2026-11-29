@@ -1,0 +1,304 @@
+import { describe, expect, it } from 'vitest';
+import {
+  ALL_ORIENTATIONS,
+  CANONICAL,
+  DIRECTIONS,
+  OPPOSITE,
+  RULESET_V1,
+  applyAction,
+  calculateScore,
+  createInitialState,
+  current,
+  dispatch,
+  findPlantCandidates,
+  isValidOrientation,
+  legalRolls,
+  newSession,
+  previewTop,
+  replay,
+  restart,
+  rotate,
+  undo,
+  type Action,
+  type Die,
+  type Face,
+  type GameState,
+  type Orientation,
+  type Puzzle,
+} from './index';
+
+const R = RULESET_V1;
+const withTop = (t: Face): Orientation => ALL_ORIENTATIONS.find((o) => o[0] === t)!;
+const die = (id: string, x: number, y: number, t: Face): Die => ({ id, x, y, orientation: withTop(t) });
+const puzzle = (over: Partial<Puzzle> = {}): Puzzle => ({
+  id: 'p',
+  rulesetVersion: '1',
+  width: 5,
+  height: 6,
+  initialDice: [],
+  blockedCells: [],
+  moveBudget: 10,
+  objectives: [{ type: 2, count: 1 }],
+  wildcardEnabled: false,
+  ...over,
+});
+const must = <T>(r: { ok: true; value: T } | { ok: false; error: { message: string } }): T => {
+  if (!r.ok) throw new Error(r.error.message);
+  return r.value;
+};
+
+describe('orientation', () => {
+  it('generates exactly 24 proper rotations', () => {
+    expect(ALL_ORIENTATIONS).toHaveLength(24);
+    expect(new Set(ALL_ORIENTATIONS.map((o) => o.join(''))).size).toBe(24);
+  });
+  it('preserves opposite faces and the face permutation', () => {
+    for (const o of ALL_ORIENTATIONS) {
+      expect([...o].sort().join('')).toBe('123456');
+      expect(o[0] + o[1]).toBe(7);
+      expect(o[2] + o[3]).toBe(7);
+      expect(o[4] + o[5]).toBe(7);
+    }
+  });
+  it('rejects mirrored orientations (handedness)', () => {
+    const [t, b, n, s, e, w] = CANONICAL;
+    const mirrored = [t, b, n, s, w, e];
+    expect(isValidOrientation(mirrored)).toBe(false);
+    expect(isValidOrientation([1, 1, 2, 5, 3, 4])).toBe(false);
+    expect(isValidOrientation(CANONICAL)).toBe(true);
+  });
+  it('four identical rolls restore; opposite rolls invert', () => {
+    for (const o of ALL_ORIENTATIONS)
+      for (const d of DIRECTIONS) {
+        let x: Orientation = o;
+        for (let i = 0; i < 4; i++) x = rotate(x, d);
+        expect(x).toEqual(o);
+        expect(rotate(rotate(o, d), OPPOSITE[d])).toEqual(o);
+        expect(isValidOrientation(rotate(o, d))).toBe(true);
+      }
+  });
+  it('matches GDD roll table on the canonical die', () => {
+    expect(rotate(CANONICAL, 'N')).toEqual([5, 2, 1, 6, 3, 4]);
+    expect(rotate(CANONICAL, 'S')).toEqual([2, 5, 6, 1, 3, 4]);
+    expect(rotate(CANONICAL, 'E')).toEqual([4, 3, 2, 5, 1, 6]);
+    expect(rotate(CANONICAL, 'W')).toEqual([3, 4, 2, 5, 6, 1]);
+  });
+});
+
+describe('rolling', () => {
+  it('preview equals resulting top for every orientation and direction', () => {
+    for (const o of ALL_ORIENTATIONS) {
+      const p = puzzle({ initialDice: [{ id: 'a', x: 2, y: 2, orientation: o }] });
+      const s = createInitialState(p);
+      for (const lr of legalRolls(s, p, 'a')) {
+        expect(lr.top).toBe(previewTop(o, lr.direction));
+        const n = must(applyAction(s, p, R, { type: 'ROLL', dieId: 'a', direction: lr.direction }));
+        expect(n.dice[0]!.orientation[0]).toBe(lr.top);
+        expect(n.movesUsed).toBe(1);
+      }
+    }
+  });
+  it('rejects out-of-bounds, blocked, occupied and zero-budget rolls without mutation', () => {
+    const p = puzzle({
+      initialDice: [die('a', 0, 0, 2), die('b', 1, 0, 3)],
+      blockedCells: [{ x: 0, y: 1 }],
+      moveBudget: 1,
+    });
+    const s = createInitialState(p);
+    const snapshot = JSON.stringify(s);
+    for (const [dir, code] of [
+      ['N', 'OUT_OF_BOUNDS'],
+      ['W', 'OUT_OF_BOUNDS'],
+      ['S', 'BLOCKED'],
+      ['E', 'OCCUPIED'],
+    ] as const) {
+      const r = applyAction(s, p, R, { type: 'ROLL', dieId: 'a', direction: dir });
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.error.code).toBe(code);
+    }
+    expect(legalRolls(s, p, 'a')).toEqual([]);
+    const s1 = must(applyAction(s, p, R, { type: 'ROLL', dieId: 'b', direction: 'E' }));
+    const r = applyAction(s1, p, R, { type: 'ROLL', dieId: 'b', direction: 'E' });
+    expect(!r.ok && r.error.code).toBe('NO_MOVES');
+    expect(JSON.stringify(s)).toBe(snapshot);
+  });
+});
+
+describe('matching and planting', () => {
+  it('accepts lines and irregular shapes, rejects diagonals and wrong counts', () => {
+    const p = puzzle({
+      initialDice: [die('a', 0, 0, 3), die('b', 1, 0, 3), die('c', 1, 1, 3), die('d', 3, 3, 2), die('e', 4, 4, 2)],
+    });
+    const s = createInitialState(p);
+    expect(applyAction(s, p, R, { type: 'PLANT', dieIds: ['a', 'b', 'c'], target: 3 }).ok).toBe(true);
+    const diag = applyAction(s, p, R, { type: 'PLANT', dieIds: ['d', 'e'], target: 2 });
+    expect(!diag.ok && diag.error.code).toBe('NOT_CONNECTED');
+    const count = applyAction(s, p, R, { type: 'PLANT', dieIds: ['a', 'b'], target: 3 });
+    expect(!count.ok && count.error.code).toBe('BAD_GROUP_SIZE');
+    const mismatch = applyAction(s, p, R, { type: 'PLANT', dieIds: ['a', 'b'], target: 2 });
+    expect(!mismatch.ok && mismatch.error.code).toBe('FACE_MISMATCH');
+  });
+  it('offers exact-size subsets of larger clusters without consuming extras', () => {
+    // L of four 2s: a-b-c in a row, d below c
+    const p = puzzle({ initialDice: [die('a', 0, 0, 2), die('b', 1, 0, 2), die('c', 2, 0, 2), die('d', 2, 1, 2)] });
+    const s = createInitialState(p);
+    const pairs = findPlantCandidates(s, p, R).filter((c) => c.target === 2);
+    expect(pairs.map((c) => c.dieIds.join(''))).toEqual(expect.arrayContaining(['ab', 'bc', 'cd']));
+    expect(pairs).toHaveLength(3);
+    const n = must(applyAction(s, p, R, { type: 'PLANT', dieIds: ['b', 'c'], target: 2 }));
+    expect(n.dice.map((d) => d.id).sort()).toEqual(['a', 'd']);
+    expect(n.features).toHaveLength(1);
+    expect(n.movesUsed).toBe(0);
+    expect(n.features[0]!.cells).toEqual([
+      { x: 1, y: 0 },
+      { x: 2, y: 0 },
+    ]);
+    // planted cells block rolls
+    const r = applyAction(n, p, R, { type: 'ROLL', dieId: 'a', direction: 'E' });
+    expect(!r.ok && r.error.code).toBe('OCCUPIED');
+  });
+  it('wildcard: off is nonmatching; on allows one bridge in groups ≥3, never pairs', () => {
+    const dice = [die('a', 0, 0, 3), die('w', 1, 0, 1), die('b', 2, 0, 3), die('v', 0, 1, 1)];
+    const off = puzzle({ initialDice: dice });
+    const on = puzzle({ initialDice: dice, wildcardEnabled: true });
+    const tri: Action = { type: 'PLANT', dieIds: ['a', 'w', 'b'], target: 3 };
+    expect(applyAction(createInitialState(off), off, R, tri).ok).toBe(false);
+    const planted = must(applyAction(createInitialState(on), on, R, tri));
+    expect(planted.features[0]!.wildcard).toBe(true);
+    const two = applyAction(createInitialState(on), on, R, { type: 'PLANT', dieIds: ['a', 'w'], target: 2 });
+    expect(two.ok).toBe(false);
+    const twoWild = applyAction(createInitialState(on), on, R, { type: 'PLANT', dieIds: ['v', 'a', 'w'], target: 3 });
+    expect(!twoWild.ok && twoWild.error.code).toBe('WILDCARD_NOT_ALLOWED');
+    const cands = findPlantCandidates(createInitialState(on), on, R);
+    expect(cands.map((c) => `${c.target}:${c.dieIds.join('')}`)).toEqual(['3:abw']);
+    expect(findPlantCandidates(createInitialState(off), off, R)).toEqual([]);
+  });
+});
+
+describe('objectives, finish, undo', () => {
+  const p = puzzle({
+    initialDice: [die('a', 0, 0, 2), { id: 'b', x: 2, y: 0, orientation: rotate(withTop(2), 'E') }],
+    moveBudget: 1,
+    objectives: [{ type: 2, count: 1 }],
+  });
+  it('finish only after objectives; planting allowed at zero rolls', () => {
+    let ses = newSession(p, R);
+    expect(dispatch(ses, { type: 'FINISH' }).ok).toBe(false);
+    // b rolls W next to a; preview top decides whether it still shows 2
+    const lr = legalRolls(current(ses), p, 'b').find((l) => l.direction === 'W')!;
+    expect(lr.top).toBe(2);
+    ses = must(dispatch(ses, { type: 'ROLL', dieId: 'b', direction: 'W' }));
+    expect(current(ses).movesUsed).toBe(1);
+    expect(legalRolls(current(ses), p, 'a')).toEqual([]); // zero rolls left
+    ses = must(dispatch(ses, { type: 'PLANT', dieIds: ['a', 'b'], target: 2 }));
+    expect(current(ses).firstCompletionMoves).toBe(1);
+    ses = must(dispatch(ses, { type: 'FINISH' }));
+    expect(current(ses).status).toBe('FINISHED');
+    expect(dispatch(ses, { type: 'ROLL', dieId: 'a', direction: 'S' }).ok).toBe(false);
+  });
+  it('undo restores exact previous state; restart reproduces original', () => {
+    const q = puzzle({ initialDice: [die('a', 0, 0, 2), die('b', 1, 0, 2)], moveBudget: 5 });
+    let ses = newSession(q, R);
+    const s0 = current(ses);
+    ses = must(dispatch(ses, { type: 'PLANT', dieIds: ['a', 'b'], target: 2 }));
+    const s1 = current(ses);
+    expect(s1.firstCompletionMoves).toBe(0);
+    ses = undo(ses);
+    expect(current(ses)).toEqual(s0);
+    ses = must(dispatch(ses, { type: 'ROLL', dieId: 'b', direction: 'S' }));
+    expect(current(ses).movesUsed).toBe(1);
+    ses = undo(ses);
+    expect(current(ses).movesUsed).toBe(0);
+    expect(restart(ses).states).toEqual([createInitialState(q)]);
+    // failed actions don't enter history
+    const bad = dispatch(ses, { type: 'ROLL', dieId: 'a', direction: 'N' });
+    expect(bad.ok).toBe(false);
+    expect(ses.actions).toHaveLength(0);
+  });
+});
+
+describe('scoring', () => {
+  const p = puzzle({ moveBudget: 24 });
+  const feat = (id: string, type: 2 | 3 | 4 | 5 | 6, cells: [number, number][]) => ({
+    id,
+    type,
+    wildcard: false,
+    cells: cells.map(([x, y]) => ({ x, y })),
+  });
+  const state = (features: GameState['features'], movesUsed: number): GameState => ({
+    ...createInitialState(p),
+    features,
+    movesUsed,
+  });
+  it('reproduces GDD example total of 210', () => {
+    // flower bed touches water; tree grove is apart (diagonal contact only)
+    const s = state(
+      [
+        feat('f', 2, [
+          [0, 0],
+          [1, 0],
+        ]),
+        feat('w', 4, [
+          [0, 1],
+          [1, 1],
+          [0, 2],
+          [1, 2],
+        ]),
+        feat('t', 3, [
+          [2, 3],
+          [3, 3],
+          [4, 3],
+        ]),
+      ],
+      18
+    );
+    const sc = calculateScore(s, p, R);
+    expect(sc).toMatchObject({ base: 145, harmony: 15, biodiversity: 20, efficiency: 30, total: 210, final: false });
+  });
+  it('counts each pair once regardless of shared edges; no diagonal or same-type bonus', () => {
+    const s = state(
+      [
+        feat('t', 3, [
+          [0, 0],
+          [1, 0],
+          [2, 0],
+        ]),
+        feat('w', 4, [
+          [0, 1],
+          [1, 1],
+          [2, 1],
+          [3, 1],
+        ]),
+        feat('w2', 4, [
+          [4, 2],
+          [4, 3],
+          [4, 4],
+          [4, 5],
+        ]),
+      ],
+      24
+    );
+    const sc = calculateScore(s, p, R);
+    expect(sc.harmonyPairs).toHaveLength(1);
+    expect(sc.harmony).toBe(20);
+    expect(sc.biodiversity).toBe(0);
+    expect(sc.efficiency).toBe(0);
+  });
+});
+
+describe('replay', () => {
+  const p = puzzle({ initialDice: [die('a', 0, 0, 2), die('b', 1, 0, 2)], moveBudget: 3 });
+  it('same log, same result; rejects illegal, malformed, trailing-after-finish', () => {
+    const log: Action[] = [{ type: 'PLANT', dieIds: ['a', 'b'], target: 2 }, { type: 'FINISH' }];
+    const r1 = must(replay(p, R, log));
+    const r2 = must(replay(p, R, log));
+    expect(r1.state).toEqual(r2.state);
+    expect(r1.state.status).toBe('FINISHED');
+    expect(replay(p, R, [...log, { type: 'FINISH' }]).ok).toBe(false);
+    expect(replay(p, R, [{ type: 'ROLL', dieId: 'a', direction: 'N' }]).ok).toBe(false);
+    expect(replay(p, R, [{ type: 'ROLL', dieId: 'a', direction: 'X' } as unknown as Action]).ok).toBe(false);
+    expect(replay(p, R, [{ type: 'FINISH', score: 9999 } as unknown as Action]).ok).toBe(false);
+    expect(replay(p, R, Array(100).fill({ type: 'FINISH' })).ok).toBe(false);
+    expect(replay({ ...p, rulesetVersion: '2' }, R, log).ok).toBe(false);
+  });
+});

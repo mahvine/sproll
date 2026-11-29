@@ -1,0 +1,180 @@
+import { Hono } from 'hono';
+import type { Context } from 'hono';
+import { context, reddit } from '@devvit/web/server';
+import type {
+  BestResult,
+  DraftResponse,
+  ErrorResponse,
+  InitResponse,
+  LeaderboardResponse,
+  ShareResponse,
+  SubmitResponse,
+} from '../../shared/api';
+import { FEATURE_NAMES } from '../../shared/engine/ruleset';
+import { isDateString, nextResetUtc, utcDate } from '../../shared/puzzles/daily';
+import { verifySubmission } from '../core/verify';
+import {
+  allowRequest,
+  dailyIdForPost,
+  getDaily,
+  loadBest,
+  loadDraft,
+  postForDaily,
+  rankOf,
+  saveDraft,
+  submitBest,
+  topEntries,
+} from '../core/store';
+
+export const api = new Hono();
+
+const MAX_BODY_BYTES = 16_384;
+
+const err = (c: Context, status: 400 | 401 | 404 | 413 | 429 | 500, code: string, message: string) =>
+  c.json<ErrorResponse>({ type: 'error', code, message }, status);
+
+/** The daily this post belongs to; falls back to today's (UTC, server clock). */
+const resolveDailyDate = async (): Promise<string> => {
+  const fromData = context.postData?.date;
+  if (isDateString(fromData)) return fromData;
+  if (context.postId) {
+    const id = await dailyIdForPost(context.postId);
+    const d = id?.replace(/^daily-/, '');
+    if (isDateString(d)) return d;
+  }
+  return utcDate(new Date());
+};
+
+const readJson = async (c: Context): Promise<unknown> => {
+  const text = await c.req.text();
+  if (text.length > MAX_BODY_BYTES) throw new Error('too large');
+  return JSON.parse(text) as unknown;
+};
+
+const dailyFromBody = async (body: unknown) => {
+  const id = typeof body === 'object' && body !== null ? (body as { dailyId?: unknown }).dailyId : undefined;
+  const date = typeof id === 'string' ? id.replace(/^daily-/, '') : null;
+  if (!isDateString(date) || date > utcDate(new Date())) return null;
+  return getDaily(date);
+};
+
+api.get('/init', async (c) => {
+  try {
+    const daily = await getDaily(await resolveDailyDate());
+    const userId = context.userId;
+    const username = userId ? ((await reddit.getCurrentUsername()) ?? null) : null;
+    const [draft, best] = userId
+      ? await Promise.all([loadDraft(daily.dailyId, userId), loadBest(daily.dailyId, userId)])
+      : [null, null];
+    return c.json<InitResponse>({
+      type: 'init',
+      dailyId: daily.dailyId,
+      dailyNumber: daily.number,
+      date: daily.date,
+      repeat: daily.repeat,
+      nextResetUtc: nextResetUtc(new Date()),
+      puzzle: daily.puzzle,
+      username,
+      canRank: Boolean(userId),
+      draft,
+      best,
+    });
+  } catch (e) {
+    console.error('init failed', e);
+    return err(c, 500, 'INIT_FAILED', 'Could not load today’s garden.');
+  }
+});
+
+api.post('/draft', async (c) => {
+  const userId = context.userId;
+  if (!userId) return err(c, 401, 'LOGIN_REQUIRED', 'Log in to save progress.');
+  if (!(await allowRequest(userId, 60))) return err(c, 429, 'RATE_LIMITED', 'Slow down a little.');
+  let body: unknown;
+  try {
+    body = await readJson(c);
+  } catch {
+    return err(c, 413, 'BAD_REQUEST', 'Invalid body.');
+  }
+  const daily = await dailyFromBody(body);
+  if (!daily) return err(c, 404, 'UNKNOWN_PUZZLE', 'Unknown puzzle.');
+  const v = verifySubmission(daily.puzzle, body, { requireFinished: false });
+  if (!v.ok) return err(c, 400, v.error.code, v.error.message);
+  await saveDraft(daily.dailyId, userId, v.value.actions);
+  return c.json<DraftResponse>({ type: 'draft', saved: true });
+});
+
+api.post('/submit', async (c) => {
+  const userId = context.userId;
+  if (!userId) return err(c, 401, 'LOGIN_REQUIRED', 'Log in to submit a ranked garden.');
+  if (!(await allowRequest(userId, 20))) return err(c, 429, 'RATE_LIMITED', 'Slow down a little.');
+  let body: unknown;
+  try {
+    body = await readJson(c);
+  } catch {
+    return err(c, 413, 'BAD_REQUEST', 'Invalid body.');
+  }
+  const daily = await dailyFromBody(body);
+  if (!daily) return err(c, 404, 'UNKNOWN_PUZZLE', 'Unknown puzzle.');
+  const v = verifySubmission(daily.puzzle, body, { requireFinished: true });
+  if (!v.ok) return err(c, 400, v.error.code, v.error.message);
+  const username = (await reddit.getCurrentUsername()) ?? 'gardener';
+  const { actions: _actions, ...rest } = v.value;
+  const result: BestResult = { ...rest, username, submittedAt: new Date().toISOString() };
+  try {
+    const { best, improved } = await submitBest(daily.dailyId, userId, result);
+    const rank = await rankOf(daily.dailyId, userId);
+    return c.json<SubmitResponse>({ type: 'submit', result, best, improved, rank });
+  } catch (e) {
+    console.error('submit failed', e);
+    return err(c, 500, 'SUBMIT_FAILED', 'Could not save your result. Please retry.');
+  }
+});
+
+api.get('/leaderboard', async (c) => {
+  const date = (c.req.query('dailyId') ?? '').replace(/^daily-/, '');
+  if (!isDateString(date)) return err(c, 400, 'BAD_REQUEST', 'Missing dailyId.');
+  const dailyId = `daily-${date}`;
+  const { entries, total } = await topEntries(dailyId, 10);
+  let me: LeaderboardResponse['me'] = null;
+  if (context.userId) {
+    const best = await loadBest(dailyId, context.userId);
+    const rank = await rankOf(dailyId, context.userId);
+    if (best && rank !== null)
+      me = { rank, username: best.username, score: best.score, rollsUsed: best.rollsUsed, harmony: best.harmony };
+  }
+  return c.json<LeaderboardResponse>({ type: 'leaderboard', dailyId, entries, me, total });
+});
+
+/** Explicit, user-initiated share of the verified best as a comment by the user. */
+api.post('/share', async (c) => {
+  const userId = context.userId;
+  if (!userId) return err(c, 401, 'LOGIN_REQUIRED', 'Log in to share.');
+  if (!(await allowRequest(userId, 5))) return err(c, 429, 'RATE_LIMITED', 'Slow down a little.');
+  let body: unknown;
+  try {
+    body = await readJson(c);
+  } catch {
+    return err(c, 413, 'BAD_REQUEST', 'Invalid body.');
+  }
+  const daily = await dailyFromBody(body);
+  if (!daily) return err(c, 404, 'UNKNOWN_PUZZLE', 'Unknown puzzle.');
+  const best = await loadBest(daily.dailyId, userId);
+  if (!best) return err(c, 400, 'NO_RESULT', 'Finish a garden first.');
+  const postId = context.postId ?? (await postForDaily(daily.dailyId));
+  if (!postId || !postId.startsWith('t3_')) return err(c, 404, 'NO_POST', 'No post to comment on.');
+  const goal = daily.puzzle.objectives.map((o) => `${o.count}× ${FEATURE_NAMES[o.type]}`).join(', ');
+  const text = [
+    `🌱 **SPROLL #${daily.number}** — ${best.score} points`,
+    '',
+    `${best.rollsUsed}/${daily.puzzle.moveBudget} rolls · ${best.features} features · harmony +${best.harmony}`,
+    '',
+    `Goal: ${goal}`,
+  ].join('\n');
+  try {
+    const comment = await reddit.submitComment({ id: postId as `t3_${string}`, text, runAs: 'USER' });
+    return c.json<ShareResponse>({ type: 'share', commentUrl: comment.permalink ?? null });
+  } catch (e) {
+    console.error('share failed', e);
+    return err(c, 500, 'SHARE_FAILED', 'Could not post the comment.');
+  }
+});

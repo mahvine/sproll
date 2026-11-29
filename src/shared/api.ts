@@ -1,0 +1,55 @@
+import type { Action, Puzzle } from './engine/types';
+
+export type BestResult = {
+  score: number;
+  base: number;
+  harmony: number;
+  biodiversity: number;
+  efficiency: number;
+  rollsUsed: number;
+  firstCompletionMoves: number;
+  features: number;
+  username: string;
+  submittedAt: string;
+};
+
+export type InitResponse = {
+  type: 'init';
+  dailyId: string;
+  dailyNumber: number;
+  date: string;
+  repeat: boolean;
+  nextResetUtc: string;
+  puzzle: Puzzle;
+  username: string | null;
+  /** Ranked submission requires a logged-in Reddit user. */
+  canRank: boolean;
+  draft: Action[] | null;
+  best: BestResult | null;
+};
+
+export type DraftRequest = { dailyId: string; actions: Action[] };
+export type DraftResponse = { type: 'draft'; saved: boolean };
+
+export type SubmitRequest = { dailyId: string; rulesetVersion: string; actions: Action[] };
+export type SubmitResponse = {
+  type: 'submit';
+  result: BestResult;
+  best: BestResult;
+  improved: boolean;
+  rank: number | null;
+};
+
+export type LeaderboardEntry = { rank: number; username: string; score: number; rollsUsed: number; harmony: number };
+export type LeaderboardResponse = {
+  type: 'leaderboard';
+  dailyId: string;
+  entries: LeaderboardEntry[];
+  me: LeaderboardEntry | null;
+  total: number;
+};
+
+export type ShareRequest = { dailyId: string };
+export type ShareResponse = { type: 'share'; commentUrl: string | null };
+
+export type ErrorResponse = { type: 'error'; code: string; message: string };

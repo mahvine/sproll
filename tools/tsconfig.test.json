@@ -1,0 +1,25 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "../dist/types/test",
+    "tsBuildInfoFile": "../dist/types/test/tsconfig.tsbuildinfo",
+    "types": [
+      "node"
+    ],
+    "lib": [
+      "ES2023"
+    ],
+    "rootDir": "..",
+    "exactOptionalPropertyTypes": false
+  },
+  "include": [
+    "../src/shared/**/*",
+    "../src/server/core/verify.ts",
+    "../src/**/*.test.ts",
+    "../tools/scripts/**/*.ts",
+    "../tools/**/*.json",
+    "../src/shared/**/*.json",
+    "../vitest.config.ts"
+  ],
+  "exclude": []
+}

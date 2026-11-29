@@ -1,0 +1,1638 @@
+{
+ "tutorial-1": {
+  "witness": [
+   {
+    "type": "ROLL",
+    "dieId": "b",
+    "direction": "W"
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "a",
+     "b"
+    ],
+    "target": 2
+   },
+   {
+    "type": "FINISH"
+   }
+  ],
+  "witnessRolls": 1,
+  "solverRolls": 1,
+  "optimal": true
+ },
+ "tutorial-2": {
+  "witness": [
+   {
+    "type": "ROLL",
+    "dieId": "c",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "d",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "d",
+    "direction": "E"
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "b",
+     "c",
+     "d"
+    ],
+    "target": 3
+   },
+   {
+    "type": "FINISH"
+   }
+  ],
+  "witnessRolls": 3,
+  "solverRolls": 3,
+  "optimal": true
+ },
+ "tutorial-3": {
+  "witness": [
+   {
+    "type": "ROLL",
+    "dieId": "d",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "c",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "b",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "a",
+    "direction": "E"
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "b",
+     "d"
+    ],
+    "target": 2
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "c",
+     "e",
+     "f",
+     "g"
+    ],
+    "target": 4
+   },
+   {
+    "type": "FINISH"
+   }
+  ],
+  "witnessRolls": 4,
+  "solverRolls": 3,
+  "optimal": true
+ },
+ "garden-001": {
+  "witness": [
+   {
+    "type": "ROLL",
+    "dieId": "a",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "d",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "g",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "n",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "h",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "m",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "e",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "f",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "i",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "g",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "l",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "f",
+    "direction": "E"
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "i",
+     "l"
+    ],
+    "target": 2
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "b",
+     "c",
+     "e"
+    ],
+    "target": 3
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "h",
+     "k",
+     "m",
+     "n"
+    ],
+    "target": 4
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "a",
+     "d"
+    ],
+    "target": 2
+   },
+   {
+    "type": "FINISH"
+   }
+  ],
+  "witnessRolls": 12,
+  "solverRolls": null,
+  "optimal": false
+ },
+ "garden-002": {
+  "witness": [
+   {
+    "type": "ROLL",
+    "dieId": "k",
+    "direction": "W"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "g",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "c",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "c",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "j",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "g",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "e",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "a",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "l",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "g",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "h",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "j",
+    "direction": "W"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "m",
+    "direction": "W"
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "g",
+     "h"
+    ],
+    "target": 2
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "a",
+     "c"
+    ],
+    "target": 2
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "e",
+     "j",
+     "l"
+    ],
+    "target": 3
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "b",
+     "d",
+     "f",
+     "i"
+    ],
+    "target": 4
+   },
+   {
+    "type": "FINISH"
+   }
+  ],
+  "witnessRolls": 13,
+  "solverRolls": null,
+  "optimal": false
+ },
+ "garden-003": {
+  "witness": [
+   {
+    "type": "ROLL",
+    "dieId": "j",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "h",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "k",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "l",
+    "direction": "W"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "i",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "f",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "g",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "e",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "d",
+    "direction": "W"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "l",
+    "direction": "W"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "j",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "m",
+    "direction": "W"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "d",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "b",
+    "direction": "N"
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "h",
+     "j",
+     "m"
+    ],
+    "target": 3
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "g",
+     "i",
+     "k",
+     "l"
+    ],
+    "target": 4
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "e",
+     "f"
+    ],
+    "target": 2
+   },
+   {
+    "type": "FINISH"
+   }
+  ],
+  "witnessRolls": 14,
+  "solverRolls": null,
+  "optimal": false
+ },
+ "garden-004": {
+  "witness": [
+   {
+    "type": "ROLL",
+    "dieId": "i",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "j",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "h",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "g",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "k",
+    "direction": "W"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "m",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "h",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "i",
+    "direction": "W"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "f",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "m",
+    "direction": "W"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "g",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "n",
+    "direction": "W"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "l",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "l",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "k",
+    "direction": "N"
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "m",
+     "n"
+    ],
+    "target": 2
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "g",
+     "j",
+     "l"
+    ],
+    "target": 3
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "f",
+     "h",
+     "i"
+    ],
+    "target": 3
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "a",
+     "b",
+     "c",
+     "d",
+     "e"
+    ],
+    "target": 5
+   },
+   {
+    "type": "FINISH"
+   }
+  ],
+  "witnessRolls": 15,
+  "solverRolls": null,
+  "optimal": false
+ },
+ "garden-005": {
+  "witness": [
+   {
+    "type": "ROLL",
+    "dieId": "i",
+    "direction": "W"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "b",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "b",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "d",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "i",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "e",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "c",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "f",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "k",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "h",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "c",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "d",
+    "direction": "E"
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "b",
+     "c"
+    ],
+    "target": 2
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "d",
+     "g",
+     "i",
+     "j"
+    ],
+    "target": 4
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "f",
+     "k",
+     "l",
+     "m",
+     "n"
+    ],
+    "target": 5
+   },
+   {
+    "type": "FINISH"
+   }
+  ],
+  "witnessRolls": 12,
+  "solverRolls": null,
+  "optimal": false
+ },
+ "garden-006": {
+  "witness": [
+   {
+    "type": "ROLL",
+    "dieId": "g",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "d",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "j",
+    "direction": "W"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "d",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "e",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "b",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "c",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "f",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "a",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "f",
+    "direction": "W"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "c",
+    "direction": "W"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "f",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "e",
+    "direction": "E"
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "d",
+     "g",
+     "j"
+    ],
+    "target": 3
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "a",
+     "c"
+    ],
+    "target": 2
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "e",
+     "f",
+     "h",
+     "i",
+     "k",
+     "l"
+    ],
+    "target": 6
+   },
+   {
+    "type": "FINISH"
+   }
+  ],
+  "witnessRolls": 13,
+  "solverRolls": null,
+  "optimal": false
+ },
+ "garden-007": {
+  "witness": [
+   {
+    "type": "ROLL",
+    "dieId": "i",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "k",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "g",
+    "direction": "W"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "b",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "e",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "d",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "k",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "j",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "g",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "l",
+    "direction": "W"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "c",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "b",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "f",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "l",
+    "direction": "E"
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "a",
+     "c",
+     "d",
+     "f"
+    ],
+    "target": 4
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "h",
+     "k",
+     "l"
+    ],
+    "target": 3
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "g",
+     "j"
+    ],
+    "target": 2
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "e",
+     "i",
+     "m"
+    ],
+    "target": 3
+   },
+   {
+    "type": "FINISH"
+   }
+  ],
+  "witnessRolls": 14,
+  "solverRolls": null,
+  "optimal": false
+ },
+ "garden-008": {
+  "witness": [
+   {
+    "type": "ROLL",
+    "dieId": "g",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "l",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "f",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "m",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "e",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "b",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "n",
+    "direction": "W"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "l",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "a",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "f",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "g",
+    "direction": "W"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "j",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "b",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "m",
+    "direction": "W"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "k",
+    "direction": "S"
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "a",
+     "e"
+    ],
+    "target": 2
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "c",
+     "d",
+     "f"
+    ],
+    "target": 3
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "k",
+     "l",
+     "m",
+     "n"
+    ],
+    "target": 4
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "b",
+     "h"
+    ],
+    "target": 2
+   },
+   {
+    "type": "FINISH"
+   }
+  ],
+  "witnessRolls": 15,
+  "solverRolls": null,
+  "optimal": false
+ },
+ "garden-009": {
+  "witness": [
+   {
+    "type": "ROLL",
+    "dieId": "g",
+    "direction": "W"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "e",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "b",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "d",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "f",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "h",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "b",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "g",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "m",
+    "direction": "W"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "e",
+    "direction": "W"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "a",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "g",
+    "direction": "W"
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "f",
+     "h"
+    ],
+    "target": 2
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "b",
+     "c"
+    ],
+    "target": 2
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "d",
+     "e",
+     "g"
+    ],
+    "target": 3
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "i",
+     "k",
+     "l",
+     "m"
+    ],
+    "target": 4
+   },
+   {
+    "type": "FINISH"
+   }
+  ],
+  "witnessRolls": 12,
+  "solverRolls": null,
+  "optimal": false
+ },
+ "garden-010": {
+  "witness": [
+   {
+    "type": "ROLL",
+    "dieId": "h",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "l",
+    "direction": "W"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "f",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "j",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "f",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "h",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "g",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "f",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "e",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "e",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "d",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "m",
+    "direction": "W"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "j",
+    "direction": "S"
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "c",
+     "f",
+     "g"
+    ],
+    "target": 3
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "h",
+     "j",
+     "l",
+     "m"
+    ],
+    "target": 4
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "b",
+     "e"
+    ],
+    "target": 2
+   },
+   {
+    "type": "FINISH"
+   }
+  ],
+  "witnessRolls": 13,
+  "solverRolls": null,
+  "optimal": false
+ },
+ "garden-011": {
+  "witness": [
+   {
+    "type": "ROLL",
+    "dieId": "n",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "l",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "m",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "g",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "n",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "f",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "l",
+    "direction": "W"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "h",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "e",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "g",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "l",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "c",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "l",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "n",
+    "direction": "N"
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "a",
+     "e"
+    ],
+    "target": 2
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "i",
+     "k",
+     "m"
+    ],
+    "target": 3
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "d",
+     "g",
+     "h"
+    ],
+    "target": 3
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "b",
+     "c",
+     "f",
+     "l",
+     "n"
+    ],
+    "target": 5
+   },
+   {
+    "type": "FINISH"
+   }
+  ],
+  "witnessRolls": 14,
+  "solverRolls": null,
+  "optimal": false
+ },
+ "garden-012": {
+  "witness": [
+   {
+    "type": "ROLL",
+    "dieId": "k",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "l",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "e",
+    "direction": "W"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "e",
+    "direction": "W"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "l",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "d",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "e",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "j",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "e",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "c",
+    "direction": "W"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "i",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "l",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "b",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "c",
+    "direction": "W"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "h",
+    "direction": "E"
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "a",
+     "c"
+    ],
+    "target": 2
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "i",
+     "j",
+     "k",
+     "n"
+    ],
+    "target": 4
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "e",
+     "g",
+     "h",
+     "l",
+     "m"
+    ],
+    "target": 5
+   },
+   {
+    "type": "FINISH"
+   }
+  ],
+  "witnessRolls": 15,
+  "solverRolls": null,
+  "optimal": false
+ },
+ "garden-013": {
+  "witness": [
+   {
+    "type": "ROLL",
+    "dieId": "i",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "g",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "e",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "f",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "g",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "l",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "k",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "h",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "b",
+    "direction": "W"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "d",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "b",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "l",
+    "direction": "E"
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "d",
+     "g",
+     "k"
+    ],
+    "target": 3
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "b",
+     "c"
+    ],
+    "target": 2
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "e",
+     "f",
+     "h",
+     "i",
+     "j",
+     "l"
+    ],
+    "target": 6
+   },
+   {
+    "type": "FINISH"
+   }
+  ],
+  "witnessRolls": 12,
+  "solverRolls": null,
+  "optimal": false
+ },
+ "garden-014": {
+  "witness": [
+   {
+    "type": "ROLL",
+    "dieId": "l",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "b",
+    "direction": "W"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "g",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "c",
+    "direction": "N"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "j",
+    "direction": "W"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "d",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "g",
+    "direction": "E"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "e",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "f",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "d",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "h",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "f",
+    "direction": "S"
+   },
+   {
+    "type": "ROLL",
+    "dieId": "k",
+    "direction": "E"
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "f",
+     "g",
+     "j",
+     "k"
+    ],
+    "target": 4
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "h",
+     "l",
+     "m"
+    ],
+    "target": 3
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "a",
+     "b"
+    ],
+    "target": 2
+   },
+   {
+    "type": "PLANT",
+    "dieIds": [
+     "d",
+     "e",
+     "i"
+    ],
+    "target": 3
+   },
+   {
+    "type": "FINISH"
+   }
+  ],
+  "witnessRolls": 13,
+  "solverRolls": null,
+  "optimal": false
+ }
+}

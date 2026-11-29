@@ -1,0 +1,131 @@
+import { redis } from '@devvit/web/server';
+import type { BestResult, LeaderboardEntry } from '../../shared/api';
+import type { Action, Puzzle } from '../../shared/engine/types';
+import { CATALOG } from '../../shared/puzzles/index';
+import { pickDaily, type DailyPick } from '../../shared/puzzles/daily';
+
+const k = {
+  puzzle: (dailyId: string) => `puzzle:${dailyId}`,
+  meta: (dailyId: string) => `meta:${dailyId}`,
+  post: (postId: string) => `post:${postId}`,
+  postForDay: (dailyId: string) => `daypost:${dailyId}`,
+  draft: (dailyId: string, userId: string) => `draft:${dailyId}:${userId}`,
+  best: (dailyId: string, userId: string) => `best:${dailyId}:${userId}`,
+  board: (dailyId: string) => `lb:${dailyId}`,
+  rate: (userId: string) => `rate:${userId}`,
+};
+
+const DRAFT_TTL = 3 * 86_400;
+
+/**
+ * Resolve the daily puzzle, persisting it on first use so a published
+ * definition stays immutable even if the catalog code changes later.
+ */
+export const getDaily = async (date: string): Promise<DailyPick> => {
+  const pick = pickDaily(CATALOG, date);
+  // nx: first writer wins, so concurrent first requests agree on one definition
+  await redis.set(k.meta(pick.dailyId), JSON.stringify({ number: pick.number, repeat: pick.repeat }), { nx: true });
+  await redis.set(k.puzzle(pick.dailyId), JSON.stringify(pick.puzzle), { nx: true });
+  const [stored, meta] = await Promise.all([redis.get(k.puzzle(pick.dailyId)), redis.get(k.meta(pick.dailyId))]);
+  const m = meta ? (JSON.parse(meta) as Pick<DailyPick, 'number' | 'repeat'>) : pick;
+  return { ...pick, number: m.number, repeat: m.repeat, puzzle: stored ? (JSON.parse(stored) as Puzzle) : pick.puzzle };
+};
+
+export const linkPost = async (postId: string, dailyId: string) => {
+  await redis.set(k.post(postId), dailyId);
+  await redis.set(k.postForDay(dailyId), postId);
+};
+export const dailyIdForPost = (postId: string) => redis.get(k.post(postId));
+export const postForDaily = (dailyId: string) => redis.get(k.postForDay(dailyId));
+
+export const saveDraft = (dailyId: string, userId: string, actions: Action[]) =>
+  redis.set(k.draft(dailyId, userId), JSON.stringify(actions), { expiration: new Date(Date.now() + DRAFT_TTL * 1000) });
+
+export const loadDraft = async (dailyId: string, userId: string): Promise<Action[] | null> => {
+  const raw = await redis.get(k.draft(dailyId, userId));
+  return raw ? (JSON.parse(raw) as Action[]) : null;
+};
+
+export const loadBest = async (dailyId: string, userId: string): Promise<BestResult | null> => {
+  const raw = await redis.get(k.best(dailyId, userId));
+  return raw ? (JSON.parse(raw) as BestResult) : null;
+};
+
+/** Higher score wins; ties prefer fewer rolls. */
+export const isBetter = (a: BestResult, b: BestResult | null): boolean =>
+  !b || a.score > b.score || (a.score === b.score && a.rollsUsed < b.rollsUsed);
+
+/** Atomic compare-and-set of the personal best and leaderboard entry. */
+export const submitBest = async (
+  dailyId: string,
+  userId: string,
+  result: BestResult
+): Promise<{ best: BestResult; improved: boolean }> => {
+  const key = k.best(dailyId, userId);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const tx = await redis.watch(key);
+    const raw = await redis.get(key);
+    const prev = raw ? (JSON.parse(raw) as BestResult) : null;
+    if (!isBetter(result, prev)) {
+      await tx.unwatch();
+      return { best: prev ?? result, improved: false };
+    }
+    await tx.multi();
+    await tx.set(key, JSON.stringify(result));
+    await tx.zAdd(k.board(dailyId), { member: userId, score: result.score });
+    try {
+      const res: unknown = await tx.exec();
+      if (res !== null && res !== undefined) return { best: result, improved: true };
+    } catch (e) {
+      console.warn('best-result transaction conflict, retrying', e);
+    }
+  }
+  throw new Error('Concurrent submission conflict; please retry.');
+};
+
+/** Rank shared among equal scores: 1 + number of strictly higher scores. */
+export const rankOf = async (dailyId: string, userId: string): Promise<number | null> => {
+  const board = k.board(dailyId);
+  const score = await redis.zScore(board, userId);
+  if (score === undefined) return null;
+  const total = await redis.zCard(board);
+  const ties = await redis.zRange(board, score, score, { by: 'score' });
+  const last = ties[ties.length - 1];
+  if (!last) return null;
+  const highestAscRank = await redis.zRank(board, last.member);
+  if (highestAscRank === undefined) return null;
+  return total - highestAscRank;
+};
+
+export const topEntries = async (dailyId: string, limit: number): Promise<{ entries: LeaderboardEntry[]; total: number }> => {
+  const board = k.board(dailyId);
+  const [rows, total] = await Promise.all([
+    redis.zRange(board, 0, limit - 1, { by: 'rank', reverse: true }),
+    redis.zCard(board),
+  ]);
+  const entries: LeaderboardEntry[] = [];
+  let rank = 0;
+  let prevScore: number | null = null;
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i]!;
+    if (row.score !== prevScore) rank = i + 1;
+    prevScore = row.score;
+    const best = await loadBest(dailyId, row.member);
+    entries.push({
+      rank,
+      username: best?.username ?? 'gardener',
+      score: row.score,
+      rollsUsed: best?.rollsUsed ?? 0,
+      harmony: best?.harmony ?? 0,
+    });
+  }
+  return { entries, total };
+};
+
+/** Fixed-window rate limit; returns false when exceeded. */
+export const allowRequest = async (userId: string, limitPerMinute: number): Promise<boolean> => {
+  const key = `${k.rate(userId)}:${Math.floor(Date.now() / 60_000)}`;
+  const n = await redis.incrBy(key, 1);
+  if (n === 1) await redis.expire(key, 120);
+  return n <= limitPerMinute;
+};

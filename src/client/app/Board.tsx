@@ -1,0 +1,124 @@
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { FEATURE_NAMES } from '../../shared/engine/ruleset';
+import { top } from '../../shared/engine/engine';
+import type { Direction } from '../../shared/engine/types';
+import { DiePips, FeatureArt, WaterTile } from './art';
+import { seedOf } from './seed';
+import type { Game } from './useGame';
+
+const DIR_NAME: Record<Direction, string> = { N: 'north', S: 'south', E: 'east', W: 'west' };
+
+/** Square cell size that fits the board into its container. */
+const useCellSize = (cols: number, rows: number) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [cell, setCell] = useState(56);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => {
+      const w = el.clientWidth;
+      const h = el.clientHeight;
+      setCell(Math.max(36, Math.floor(Math.min(w / cols, h / rows, 84))));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [cols, rows]);
+  return { ref, cell };
+};
+
+export const Board = ({ game }: { game: Game }) => {
+  const { puzzle, state, previews, selected, mode, plantSel, candidates, lastRoll } = game;
+  const { ref, cell } = useCellSize(puzzle.width, puzzle.height);
+  const inCandidate = new Set(candidates.flatMap((c) => c.dieIds));
+  const style = { '--cell': `${cell}px`, width: cell * puzzle.width, height: cell * puzzle.height } as CSSProperties;
+  const featureAt = new Map<string, string>();
+  for (const f of state.features) for (const c of f.cells) featureAt.set(`${c.x},${c.y}`, f.id);
+
+  return (
+    <div className="board-wrap" ref={ref}>
+      <div className={`board mode-${mode}`} style={style} role="grid" aria-label={`Garden board, ${puzzle.width} by ${puzzle.height}`}>
+        {Array.from({ length: puzzle.height }, (_, y) =>
+          Array.from({ length: puzzle.width }, (_, x) => (
+            <div
+              key={`${x},${y}`}
+              className={`cell ${(x + y) % 2 === 0 ? 'even' : 'odd'}`}
+              style={{ transform: `translate(${x * cell}px, ${y * cell}px)` }}
+              aria-hidden="true"
+            />
+          ))
+        )}
+        {puzzle.blockedCells.map((c) => (
+          <div
+            key={`b${c.x},${c.y}`}
+            className="rock"
+            style={{ transform: `translate(${c.x * cell}px, ${c.y * cell}px)` }}
+            role="img"
+            aria-label={`Rock at column ${c.x + 1}, row ${c.y + 1}`}
+          >
+            <svg viewBox="0 0 100 100" aria-hidden="true">
+              <path d="M18 76 Q14 52 30 40 Q42 22 62 30 Q84 34 84 58 Q88 78 66 82 Q40 88 18 76 Z" className="rock-shape" />
+              <path d="M34 48 Q44 40 54 44" className="hl" />
+            </svg>
+          </div>
+        ))}
+        {state.features.map((f) =>
+          f.cells.map((c, i) => {
+            const has = (dx: number, dy: number) => featureAt.get(`${c.x + dx},${c.y + dy}`) === f.id;
+            const seed = seedOf(`${f.id}:${i}`);
+            return (
+              <div
+                key={`${f.id}:${c.x},${c.y}`}
+                className={`feature t${f.type}`}
+                style={{ transform: `translate(${c.x * cell}px, ${c.y * cell}px)`, zIndex: 2 + c.y }}
+                role="img"
+                aria-label={`${FEATURE_NAMES[f.type]} at column ${c.x + 1}, row ${c.y + 1}`}
+              >
+                {f.type === 4 ? (
+                  <WaterTile n={has(0, -1)} s={has(0, 1)} e={has(1, 0)} w={has(-1, 0)} seed={seed} />
+                ) : (
+                  <FeatureArt type={f.type} seed={seed} />
+                )}
+              </div>
+            );
+          })
+        )}
+        {previews.map((p) => (
+          <button
+            key={`g${p.direction}`}
+            className="ghost"
+            style={{ transform: `translate(${p.x * cell}px, ${p.y * cell}px)` }}
+            onClick={() => selected && game.roll(selected, p.direction)}
+            aria-label={`Roll ${DIR_NAME[p.direction]}; top face becomes ${p.top}`}
+          >
+            <DiePips face={p.top} ghost />
+            <span className="ghost-num">{p.top}</span>
+          </button>
+        ))}
+        {state.dice.map((d) => {
+          const t = top(d);
+          const isSel = mode === 'move' && selected === d.id;
+          const inPlant = plantSel.includes(d.id);
+          const hint = mode === 'plant' && inCandidate.has(d.id);
+          const rolling = lastRoll && lastRoll.dieId === d.id ? `roll-${lastRoll.direction} seq${lastRoll.seq % 2}` : '';
+          return (
+            <button
+              key={d.id}
+              className={`die ${isSel ? 'selected' : ''} ${inPlant ? 'chosen' : ''} ${hint ? 'hint' : ''} ${mode === 'plant' && !hint && !inPlant ? 'dim' : ''}`}
+              style={{ transform: `translate(${d.x * cell}px, ${d.y * cell}px)`, zIndex: 20 + d.y }}
+              onClick={() => game.tapDie(d.id)}
+              aria-pressed={isSel || inPlant}
+              aria-label={`Die showing ${t} at column ${d.x + 1}, row ${d.y + 1}${isSel ? ', selected' : ''}${inPlant ? ', in group' : ''}`}
+            >
+              <span className={`die-inner ${rolling}`}>
+                <DiePips face={t} />
+              </span>
+              {(inPlant || isSel) && <span className="die-badge" aria-hidden="true">{inPlant ? '✓' : ''}</span>}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
