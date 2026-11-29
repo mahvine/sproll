@@ -1,19 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { InitResponse } from '../../shared/api';
 import type { Action, Puzzle } from '../../shared/engine/types';
-import tutorialJson from '../../shared/puzzles/tutorial.json';
 import { loadPuzzles } from '../../shared/puzzles/validate';
 import { api } from './api';
 import { Play } from './Play';
 import { useSettings } from './settings';
 
-const TUTORIAL: Puzzle[] = loadPuzzles(tutorialJson);
-
 type Screen =
   | { kind: 'loading' }
   | { kind: 'menu' }
   | { kind: 'daily'; run: number }
-  | { kind: 'tutorial'; index: number; run: number }
   | { kind: 'practice'; puzzle: Puzzle; run: number };
 
 export const App = () => {
@@ -28,7 +24,8 @@ export const App = () => {
       .init()
       .then((r) => {
         setInit(r);
-        setScreen(r.draft && r.draft.length > 0 ? { kind: 'daily', run: 0 } : { kind: 'menu' });
+        // open straight into today's garden (resuming any saved draft)
+        setScreen({ kind: 'daily', run: 0 });
       })
       .catch(async (e: unknown) => {
         setOffline(e instanceof Error ? e.message : 'offline');
@@ -82,23 +79,6 @@ export const App = () => {
     );
   }
 
-  if (screen.kind === 'tutorial') {
-    const p = TUTORIAL[screen.index]!;
-    const last = screen.index >= TUTORIAL.length - 1;
-    return (
-      <Play
-        key={`tut-${screen.index}-${screen.run}`}
-        puzzle={p}
-        initialActions={null}
-        label={`Lesson ${screen.index + 1}/${TUTORIAL.length} · ${p.title ?? ''}`}
-        ranked={null}
-        onNext={() => (last ? (init ? setScreen({ kind: 'daily', run: 1 }) : toMenu()) : setScreen({ kind: 'tutorial', index: screen.index + 1, run: 0 }))}
-        onMenu={toMenu}
-        {...common}
-      />
-    );
-  }
-
   if (screen.kind === 'practice') {
     return (
       <Play
@@ -129,9 +109,6 @@ export const App = () => {
           </button>
         </>
       )}
-      <button className="btn wide" onClick={() => setScreen({ kind: 'tutorial', index: 0, run: 0 })}>
-        How to play (3 short lessons)
-      </button>
       {offline && (
         <>
           <p className="muted small">Offline practice — daily rankings need Reddit.</p>

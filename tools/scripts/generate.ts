@@ -192,12 +192,6 @@ const generate = (spec: Spec, seed: number): Generated | null => {
   return { puzzle, witness, witnessRolls, solverRolls, optimal: sol.status === 'SOLVED' && sol.optimal };
 };
 
-const tutorial: Spec[] = [
-  { id: 'tutorial-1', title: 'First Sprout', width: 4, height: 5, objectives: [{ type: 2, count: 1 }], extraDice: 1, bonusGroups: [], blocked: 0, scramble: 1, slack: 3, wildcardEnabled: false, minRolls: 1 },
-  { id: 'tutorial-2', title: 'A Little Grove', width: 4, height: 5, objectives: [{ type: 3, count: 1 }], extraDice: 2, bonusGroups: [], blocked: 1, scramble: 3, slack: 3, wildcardEnabled: false, minRolls: 2 },
-  { id: 'tutorial-3', title: 'Water Brings Harmony', width: 4, height: 5, objectives: [{ type: 2, count: 1 }, { type: 4, count: 1 }], extraDice: 1, bonusGroups: [], blocked: 0, scramble: 4, slack: 4, wildcardEnabled: false, minRolls: 3 },
-];
-
 const daily = (i: number): Spec => {
   const shapes: { objectives: Objective[]; bonus: FeatureType[]; extra: number }[] = [
     { objectives: [{ type: 2, count: 1 }, { type: 3, count: 1 }, { type: 4, count: 1 }], bonus: [2], extra: 3 },
@@ -239,16 +233,14 @@ const run = (specs: Spec[], baseSeed: number) =>
     throw new Error(`could not generate ${spec.id}`);
   });
 
-const tut = run(tutorial, 7);
 const cat = run(Array.from({ length: 14 }, (_, i) => daily(i)), 2026);
 
-writeFileSync('src/shared/puzzles/tutorial.json', JSON.stringify(tut.map((g) => g.puzzle), null, 1) + '\n');
 writeFileSync('src/shared/puzzles/catalog.json', JSON.stringify(cat.map((g) => g.puzzle), null, 1) + '\n');
 writeFileSync(
   'tools/witnesses.json',
   JSON.stringify(
     Object.fromEntries(
-      [...tut, ...cat].map((g) => [g.puzzle.id, { witness: g.witness, witnessRolls: g.witnessRolls, solverRolls: g.solverRolls, optimal: g.optimal }])
+      cat.map((g) => [g.puzzle.id, { witness: g.witness, witnessRolls: g.witnessRolls, solverRolls: g.solverRolls, optimal: g.optimal }])
     ),
     null,
     1

@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest';
 import witnesses from '../../../tools/witnesses.json';
 import type { Action } from '../engine/types';
 import { pickDaily } from './daily';
-import { CATALOG, TUTORIAL } from './index';
+import { CATALOG } from './index';
 import { checkWitness, validatePuzzle } from './validate';
 
 const w = witnesses as Record<string, { witness: Action[] }>;
 
 describe('published puzzles', () => {
-  for (const p of [...TUTORIAL, ...CATALOG]) {
+  for (const p of CATALOG) {
     it(`${p.id} is valid and its witness completes within budget`, () => {
       expect(validatePuzzle(p)).toEqual([]);
       const c = checkWitness(p, w[p.id]!.witness);

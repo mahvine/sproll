@@ -4,7 +4,6 @@ import type { Action, Direction, Puzzle } from '../../shared/engine/types';
 import { Board } from './Board';
 import { DiePips, FeatureArt, WaterTile } from './art';
 import { Results } from './Results';
-import { TUTORIAL_TIPS } from './tutorial';
 import { useGame } from './useGame';
 
 const KEY_DIR: Record<string, Direction> = { ArrowUp: 'N', ArrowDown: 'S', ArrowLeft: 'W', ArrowRight: 'E' };
@@ -30,8 +29,6 @@ export const Play = (props: Props) => {
   const game = useGame(puzzle, props.initialActions);
   const { state, objectives, score, remaining, candidates, mode } = game;
   const [confirmRestart, setConfirmRestart] = useState(false);
-  const [tipIdx, setTipIdx] = useState(0);
-  const tips = TUTORIAL_TIPS[puzzle.id];
 
   const onActions = props.onActions;
   const lastLen = useRef(game.session.actions.length);
@@ -107,12 +104,6 @@ export const Play = (props: Props) => {
           🌿{score.base} · ♥{score.harmony + score.biodiversity} · ⏱{score.efficiency}
         </div>
       </section>
-
-      {tips && (
-        <button className="tip" onClick={() => setTipIdx((i) => (i + 1) % tips.length)} aria-label={`Tip: ${tips[tipIdx]}. Tap for next tip.`}>
-          {tips[tipIdx]}
-        </button>
-      )}
 
       <Board game={game} />
 
