@@ -4,7 +4,10 @@ export type FeatureType = 2 | 3 | 4 | 5 | 6;
 export type Orientation = readonly [Face, Face, Face, Face, Face, Face];
 export type Direction = 'N' | 'S' | 'E' | 'W';
 export type Cell = { readonly x: number; readonly y: number };
-export type Die = Cell & { readonly id: string; readonly orientation: Orientation };
+export type Die = Cell & {
+  readonly id: string;
+  readonly orientation: Orientation;
+};
 export type Feature = {
   readonly id: string;
   readonly type: FeatureType;
@@ -27,11 +30,23 @@ export type Puzzle = {
   readonly moveBudget: number;
   readonly objectives: readonly Objective[];
   readonly wildcardEnabled: boolean;
+  /** Weekly curve: 1 easy (Mon–Tue) · 2 medium (Wed–Thu) · 3 hard (Fri–Sat) · 4 hardest (Sun). */
+  readonly difficulty?: Difficulty;
 };
 
+export type Difficulty = 1 | 2 | 3 | 4;
+
 export type Action =
-  | { readonly type: 'ROLL'; readonly dieId: string; readonly direction: Direction }
-  | { readonly type: 'PLANT'; readonly dieIds: readonly string[]; readonly target: FeatureType }
+  | {
+      readonly type: 'ROLL';
+      readonly dieId: string;
+      readonly direction: Direction;
+    }
+  | {
+      readonly type: 'PLANT';
+      readonly dieIds: readonly string[];
+      readonly target: FeatureType;
+    }
   | { readonly type: 'FINISH' };
 
 export type RunStatus = 'ACTIVE' | 'FINISHED';
@@ -65,8 +80,13 @@ export type ErrorCode =
   | 'WRONG_RULESET'
   | 'TOO_MANY_ACTIONS';
 
-export type EngineError = { readonly code: ErrorCode; readonly message: string };
-export type Result<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: EngineError };
+export type EngineError = {
+  readonly code: ErrorCode;
+  readonly message: string;
+};
+export type Result<T> =
+  | { readonly ok: true; readonly value: T }
+  | { readonly ok: false; readonly error: EngineError };
 
 export const ok = <T>(value: T): Result<T> => ({ ok: true, value });
 export const fail = <T>(code: ErrorCode, message: string): Result<T> => ({

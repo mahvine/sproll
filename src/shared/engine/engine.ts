@@ -1,4 +1,10 @@
-import { areAdjacent, inBounds, isBlocked, isConnected, occupantAt } from './board';
+import {
+  areAdjacent,
+  inBounds,
+  isBlocked,
+  isConnected,
+  occupantAt,
+} from './board';
 import { DELTA, DIRECTIONS, isValidOrientation, rotate } from './orientation';
 import type { Ruleset } from './ruleset';
 import {
@@ -25,30 +31,54 @@ export const createInitialState = (puzzle: Puzzle): GameState => ({
   firstCompletionMoves: null,
 });
 
-export const remainingMoves = (s: GameState, p: Puzzle): number => p.moveBudget - s.movesUsed;
+export const remainingMoves = (s: GameState, p: Puzzle): number =>
+  p.moveBudget - s.movesUsed;
 
-export type LegalRoll = { direction: Direction; x: number; y: number; top: Face };
+export type LegalRoll = {
+  direction: Direction;
+  x: number;
+  y: number;
+  top: Face;
+};
 
-const checkRoll = (s: GameState, p: Puzzle, dieId: string, dir: Direction): Result<Die> => {
-  if (s.status !== 'ACTIVE') return fail('RUN_FINISHED', 'The run is finished.');
+const checkRoll = (
+  s: GameState,
+  p: Puzzle,
+  dieId: string,
+  dir: Direction
+): Result<Die> => {
+  if (s.status !== 'ACTIVE')
+    return fail('RUN_FINISHED', 'The run is finished.');
   if (remainingMoves(s, p) <= 0) return fail('NO_MOVES', 'No rolls remaining.');
   const die = s.dice.find((d) => d.id === dieId);
   if (!die) return fail('UNKNOWN_DIE', `No die ${dieId}.`);
   const { dx, dy } = DELTA[dir];
   const x = die.x + dx;
   const y = die.y + dy;
-  if (!inBounds(p, x, y)) return fail('OUT_OF_BOUNDS', 'Destination is off the board.');
+  if (!inBounds(p, x, y))
+    return fail('OUT_OF_BOUNDS', 'Destination is off the board.');
   if (isBlocked(p, x, y)) return fail('BLOCKED', 'Destination is blocked.');
-  if (occupantAt(p, s, x, y).kind !== 'empty') return fail('OCCUPIED', 'Destination is occupied.');
+  if (occupantAt(p, s, x, y).kind !== 'empty')
+    return fail('OCCUPIED', 'Destination is occupied.');
   return ok({ ...die, x, y, orientation: rotate(die.orientation, dir) });
 };
 
 /** Legal destinations for a die, each with the resulting top face. */
-export const legalRolls = (s: GameState, p: Puzzle, dieId: string): LegalRoll[] => {
+export const legalRolls = (
+  s: GameState,
+  p: Puzzle,
+  dieId: string
+): LegalRoll[] => {
   const out: LegalRoll[] = [];
   for (const d of DIRECTIONS) {
     const r = checkRoll(s, p, dieId, d);
-    if (r.ok) out.push({ direction: d, x: r.value.x, y: r.value.y, top: r.value.orientation[0] });
+    if (r.ok)
+      out.push({
+        direction: d,
+        x: r.value.x,
+        y: r.value.y,
+        top: r.value.orientation[0],
+      });
   }
   return out;
 };
@@ -63,11 +93,17 @@ export const validatePlant = (
   dieIds: readonly string[],
   target: FeatureType
 ): Result<Die[]> => {
-  if (s.status !== 'ACTIVE') return fail('RUN_FINISHED', 'The run is finished.');
-  if (![2, 3, 4, 5, 6].includes(target)) return fail('BAD_ACTION', 'Invalid target.');
-  if (new Set(dieIds).size !== dieIds.length) return fail('DUPLICATE_DIE', 'A die was selected twice.');
+  if (s.status !== 'ACTIVE')
+    return fail('RUN_FINISHED', 'The run is finished.');
+  if (![2, 3, 4, 5, 6].includes(target))
+    return fail('BAD_ACTION', 'Invalid target.');
+  if (new Set(dieIds).size !== dieIds.length)
+    return fail('DUPLICATE_DIE', 'A die was selected twice.');
   if (dieIds.length !== target)
-    return fail('BAD_GROUP_SIZE', `A ${target}-feature needs exactly ${target} dice.`);
+    return fail(
+      'BAD_GROUP_SIZE',
+      `A ${target}-feature needs exactly ${target} dice.`
+    );
   const dice: Die[] = [];
   for (const id of dieIds) {
     const d = s.dice.find((x) => x.id === id);
@@ -75,18 +111,27 @@ export const validatePlant = (
     dice.push(d);
   }
   const wild = dice.filter((d) => top(d) === 1).length;
-  const mismatched = dice.filter((d) => top(d) !== target && top(d) !== 1).length;
-  if (mismatched > 0) return fail('FACE_MISMATCH', `All dice must show ${target}.`);
+  const mismatched = dice.filter(
+    (d) => top(d) !== target && top(d) !== 1
+  ).length;
+  if (mismatched > 0)
+    return fail('FACE_MISMATCH', `All dice must show ${target}.`);
   if (wild > 0) {
-    if (!p.wildcardEnabled) return fail('FACE_MISMATCH', `All dice must show ${target}.`);
+    if (!p.wildcardEnabled)
+      return fail('FACE_MISMATCH', `All dice must show ${target}.`);
     if (wild > 1 || target < rules.wildcardMinGroup)
-      return fail('WILDCARD_NOT_ALLOWED', 'At most one wildcard, and only in groups of 3 or more.');
+      return fail(
+        'WILDCARD_NOT_ALLOWED',
+        'At most one wildcard, and only in groups of 3 or more.'
+      );
   }
-  if (!isConnected(dice)) return fail('NOT_CONNECTED', 'Dice must be orthogonally connected.');
+  if (!isConnected(dice))
+    return fail('NOT_CONNECTED', 'Dice must be orthogonally connected.');
   return ok(dice);
 };
 
-export const featureId = (dieIds: readonly string[]): string => `f:${[...dieIds].sort().join('+')}`;
+export const featureId = (dieIds: readonly string[]): string =>
+  `f:${[...dieIds].sort().join('+')}`;
 
 /** Count planted features by type. */
 export const featureCounts = (s: GameState): Record<FeatureType, number> => {
@@ -95,9 +140,17 @@ export const featureCounts = (s: GameState): Record<FeatureType, number> => {
   return c;
 };
 
-export type ObjectiveProgress = { type: FeatureType; required: number; planted: number; met: boolean };
+export type ObjectiveProgress = {
+  type: FeatureType;
+  required: number;
+  planted: number;
+  met: boolean;
+};
 
-export const deriveObjectives = (s: GameState, p: Puzzle): { items: ObjectiveProgress[]; allMet: boolean } => {
+export const deriveObjectives = (
+  s: GameState,
+  p: Puzzle
+): { items: ObjectiveProgress[]; allMet: boolean } => {
   const counts = featureCounts(s);
   const items = p.objectives.map((o) => ({
     type: o.type,
@@ -109,15 +162,24 @@ export const deriveObjectives = (s: GameState, p: Puzzle): { items: ObjectivePro
 };
 
 const withCompletion = (s: GameState, p: Puzzle): GameState =>
-  s.firstCompletionMoves === null && deriveObjectives(s, p).allMet ? { ...s, firstCompletionMoves: s.movesUsed } : s;
+  s.firstCompletionMoves === null && deriveObjectives(s, p).allMet
+    ? { ...s, firstCompletionMoves: s.movesUsed }
+    : s;
 
-export const applyAction = (s: GameState, p: Puzzle, rules: Ruleset, a: Action): Result<GameState> => {
-  if (s.puzzleId !== p.id) return fail('WRONG_PUZZLE', 'State belongs to another puzzle.');
+export const applyAction = (
+  s: GameState,
+  p: Puzzle,
+  rules: Ruleset,
+  a: Action
+): Result<GameState> => {
+  if (s.puzzleId !== p.id)
+    return fail('WRONG_PUZZLE', 'State belongs to another puzzle.');
   if (s.rulesetVersion !== rules.version || p.rulesetVersion !== rules.version)
     return fail('WRONG_RULESET', 'Ruleset mismatch.');
   switch (a.type) {
     case 'ROLL': {
-      if (!DIRECTIONS.includes(a.direction)) return fail('BAD_ACTION', 'Invalid direction.');
+      if (!DIRECTIONS.includes(a.direction))
+        return fail('BAD_ACTION', 'Invalid direction.');
       const r = checkRoll(s, p, a.dieId, a.direction);
       if (!r.ok) return r;
       const moved = r.value;
@@ -140,14 +202,20 @@ export const applyAction = (s: GameState, p: Puzzle, rules: Ruleset, a: Action):
       };
       return ok(
         withCompletion(
-          { ...s, dice: s.dice.filter((d) => !ids.has(d.id)), features: [...s.features, feature] },
+          {
+            ...s,
+            dice: s.dice.filter((d) => !ids.has(d.id)),
+            features: [...s.features, feature],
+          },
           p
         )
       );
     }
     case 'FINISH': {
-      if (s.status !== 'ACTIVE') return fail('RUN_FINISHED', 'The run is finished.');
-      if (!deriveObjectives(s, p).allMet) return fail('OBJECTIVES_UNMET', 'Objectives are not met yet.');
+      if (s.status !== 'ACTIVE')
+        return fail('RUN_FINISHED', 'The run is finished.');
+      if (!deriveObjectives(s, p).allMet)
+        return fail('OBJECTIVES_UNMET', 'Objectives are not met yet.');
       return ok({ ...s, status: 'FINISHED' });
     }
     default:
@@ -156,21 +224,37 @@ export const applyAction = (s: GameState, p: Puzzle, rules: Ruleset, a: Action):
 };
 
 /** A plant candidate: exactly-N connected subset, deduplicated by sorted IDs + target. */
-export type PlantCandidate = { target: FeatureType; dieIds: string[]; wildcard: boolean };
+export type PlantCandidate = {
+  target: FeatureType;
+  dieIds: string[];
+  wildcard: boolean;
+};
 
 /**
  * Enumerate every valid exact-size planting subset. Grows connected sets one
  * neighbour at a time with key-based deduplication (boards are small).
  */
-export const findPlantCandidates = (s: GameState, p: Puzzle, rules: Ruleset): PlantCandidate[] => {
+export const findPlantCandidates = (
+  s: GameState,
+  p: Puzzle,
+  rules: Ruleset
+): PlantCandidate[] => {
   if (s.status !== 'ACTIVE') return [];
   const out: PlantCandidate[] = [];
   for (const target of [2, 3, 4, 5, 6] as const) {
     const allowWild = p.wildcardEnabled && target >= rules.wildcardMinGroup;
-    const pool = s.dice.filter((d) => top(d) === target || (allowWild && top(d) === 1));
-    if (pool.filter((d) => top(d) === target).length < target - (allowWild ? 1 : 0)) continue;
+    const pool = s.dice.filter(
+      (d) => top(d) === target || (allowWild && top(d) === 1)
+    );
+    if (
+      pool.filter((d) => top(d) === target).length <
+      target - (allowWild ? 1 : 0)
+    )
+      continue;
     const seen = new Set<string>();
-    let frontier: Die[][] = pool.filter((d) => top(d) === target).map((d) => [d]);
+    let frontier: Die[][] = pool
+      .filter((d) => top(d) === target)
+      .map((d) => [d]);
     for (const f of frontier) seen.add(f[0]!.id);
     for (let size = 1; size < target; size++) {
       const next: Die[][] = [];
@@ -194,7 +278,11 @@ export const findPlantCandidates = (s: GameState, p: Puzzle, rules: Ruleset): Pl
     }
     for (const set of frontier) {
       const ids = set.map((d) => d.id).sort();
-      out.push({ target, dieIds: ids, wildcard: set.some((d) => top(d) === 1) });
+      out.push({
+        target,
+        dieIds: ids,
+        wildcard: set.some((d) => top(d) === 1),
+      });
     }
   }
   return out;
@@ -202,7 +290,8 @@ export const findPlantCandidates = (s: GameState, p: Puzzle, rules: Ruleset): Pl
 
 export type ReplayResult = { state: GameState; states: GameState[] };
 
-export const MAX_ACTIONS = (p: Puzzle): number => p.moveBudget + Math.floor(p.initialDice.length / 2) + 1;
+export const MAX_ACTIONS = (p: Puzzle): number =>
+  p.moveBudget + Math.floor(p.initialDice.length / 2) + 1;
 
 /** Replay a full action log from the initial state. Fails on the first illegal action. */
 export const replay = (
@@ -210,13 +299,19 @@ export const replay = (
   rules: Ruleset,
   actions: readonly Action[]
 ): Result<ReplayResult> & { failedAt?: number } => {
-  if (!Array.isArray(actions)) return fail('BAD_ACTION', 'Actions must be an array.');
-  if (actions.length > MAX_ACTIONS(p)) return fail('TOO_MANY_ACTIONS', 'Action log too long.');
+  if (!Array.isArray(actions))
+    return fail('BAD_ACTION', 'Actions must be an array.');
+  if (actions.length > MAX_ACTIONS(p))
+    return fail('TOO_MANY_ACTIONS', 'Action log too long.');
   let s = createInitialState(p);
   const states = [s];
   for (let i = 0; i < actions.length; i++) {
     const a = actions[i];
-    if (!isActionShape(a)) return { ...fail('BAD_ACTION', `Malformed action at ${i}.`), failedAt: i };
+    if (!isActionShape(a))
+      return {
+        ...fail('BAD_ACTION', `Malformed action at ${i}.`),
+        failedAt: i,
+      };
     const r = applyAction(s, p, rules, a);
     if (!r.ok) return { ...r, failedAt: i };
     s = r.value;
@@ -231,7 +326,11 @@ export const isActionShape = (a: unknown): a is Action => {
   const o = a as Record<string, unknown>;
   if (o.type === 'FINISH') return Object.keys(o).length === 1;
   if (o.type === 'ROLL')
-    return typeof o.dieId === 'string' && typeof o.direction === 'string' && DIRECTIONS.includes(o.direction as Direction);
+    return (
+      typeof o.dieId === 'string' &&
+      typeof o.direction === 'string' &&
+      DIRECTIONS.includes(o.direction as Direction)
+    );
   if (o.type === 'PLANT')
     return (
       Array.isArray(o.dieIds) &&
@@ -243,4 +342,5 @@ export const isActionShape = (a: unknown): a is Action => {
   return false;
 };
 
-export const isValidDieOrientation = (d: Die): boolean => isValidOrientation(d.orientation);
+export const isValidDieOrientation = (d: Die): boolean =>
+  isValidOrientation(d.orientation);

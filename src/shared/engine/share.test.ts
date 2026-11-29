@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import witnesses from '../../../tools/witnesses.json';
 import { CATALOG } from '../puzzles/index';
-import { RULESET_V1, calculateScore, gardenRows, replay, shareText, type Action } from './index';
+import {
+  RULESET_V1,
+  calculateScore,
+  gardenRows,
+  replay,
+  shareText,
+  type Action,
+} from './index';
 
 const p = CATALOG[0]!;
 const log = (witnesses as Record<string, { witness: Action[] }>)[p.id]!.witness;
@@ -13,7 +20,8 @@ describe('share text', () => {
   it('draws one emoji row per board row, every cell accounted for', () => {
     const rows = gardenRows(s, p);
     expect(rows).toHaveLength(p.height);
-    for (const row of rows) expect([...new Intl.Segmenter().segment(row)]).toHaveLength(p.width);
+    for (const row of rows)
+      expect([...new Intl.Segmenter().segment(row)]).toHaveLength(p.width);
     const all = rows.join('');
     expect(all).toContain('🟦'); // a water feature exists in this puzzle's solution
   });
@@ -23,6 +31,8 @@ describe('share text', () => {
     expect(lines[0]).toMatch(/^SPROLL #7 ★\d+ · 🎲\d+\/\d+ · ♥\d+$/);
     expect(lines.slice(2)).toHaveLength(p.height);
     for (const l of lines.slice(2)) expect(l).toMatch(/^>!.+!< {2}$/);
-    expect(shareText(s, p, calculateScore(s, p, RULESET_V1), 7, false)).not.toContain('>!');
+    expect(
+      shareText(s, p, calculateScore(s, p, RULESET_V1), 7, false)
+    ).not.toContain('>!');
   });
 });

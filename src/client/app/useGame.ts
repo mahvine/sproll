@@ -15,11 +15,10 @@ import {
   undo,
   type Action,
   type Direction,
-  type FeatureType,
   type Puzzle,
   type Session,
 } from '../../shared/engine/index';
-import { pickAutoMerge } from './autoMerge';
+import { newlyExact, type MergeGroup } from './autoMerge';
 import type { Hint } from './hint';
 import { requestHint } from './hintClient';
 
@@ -57,15 +56,19 @@ const chain = (s: Session, actions: readonly Action[]): Session => {
   return cur;
 };
 
-/** Planting is followed by an automatic finish once every goal is met. */
-const plantAndMaybeFinish = (
+/** Plant groups in order, then finish automatically once every goal is met. */
+const plantAllAndMaybeFinish = (
   s: Session,
-  dieIds: readonly string[],
-  target: FeatureType
+  groups: readonly MergeGroup[]
 ): Session => {
-  const planted = chain(s, [
-    { type: 'PLANT', dieIds: [...dieIds].sort(), target },
-  ]);
+  const planted = chain(
+    s,
+    groups.map((g) => ({
+      type: 'PLANT',
+      dieIds: [...g.dieIds].sort(),
+      target: g.target,
+    }))
+  );
   if (planted === s) return s;
   return deriveObjectives(current(planted), planted.puzzle).allMet
     ? chain(planted, [{ type: 'FINISH' }])
@@ -81,11 +84,8 @@ export const useGame = (
   );
   const [selected, setSelected] = useState<string | null>(null);
   const [lastRoll, setLastRoll] = useState<LastRoll>(null);
-  /** Group waiting to merge; null when none or when the player held it. */
-  const [pending, setPending] = useState<{
-    dieIds: string[];
-    target: FeatureType;
-  } | null>(null);
+  /** Groups waiting to merge; empty when none or when the player held them. */
+  const [pending, setPending] = useState<MergeGroup[]>([]);
   const [hint, setHint] = useState<Hint | null>(null);
   const [thinking, setThinking] = useState(false);
   const [bump, setBump] = useState(0);
@@ -111,15 +111,15 @@ export const useGame = (
   );
 
   const mergeNow = useCallback(() => {
-    if (!pending) return;
-    setSession((s) => plantAndMaybeFinish(s, pending.dieIds, pending.target));
-    setPending(null);
+    if (pending.length === 0) return;
+    setSession((s) => plantAllAndMaybeFinish(s, pending));
+    setPending([]);
   }, [pending]);
 
   // Pending group merges by itself after a short pause.
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => {
-    if (!pending) return;
+    if (pending.length === 0) return;
     timer.current = window.setTimeout(mergeNow, MERGE_DELAY_MS);
     return () => window.clearTimeout(timer.current);
   }, [pending, mergeNow]);
@@ -135,30 +135,22 @@ export const useGame = (
       setSession(next);
       setHint(null);
       setLastRoll((p) => ({ dieId, direction, seq: (p?.seq ?? 0) + 1 }));
-      const st = current(next);
-      const group = pickAutoMerge(
-        st,
-        findPlantCandidates(st, puzzle, rules),
-        dieId
-      );
-      if (group) {
-        setSelected(null);
-        setPending({ dieIds: group.dieIds, target: group.target });
-      } else {
-        setPending(null);
-      }
+      // a cluster that just became exactly N dice showing N merges on its own
+      const groups = newlyExact(current(session), current(next));
+      if (groups.length > 0) setSelected(null);
+      setPending(groups);
     },
-    [session, puzzle, rules]
+    [session]
   );
 
   const tapDie = useCallback(
     (dieId: string) => {
       if (state.status !== 'ACTIVE') return;
       setHint(null);
-      if (pending) {
-        if (pending.dieIds.includes(dieId)) {
+      if (pending.length > 0) {
+        if (pending.some((g) => g.dieIds.includes(dieId))) {
           // the player wants to keep rolling this group: hold the merge
-          setPending(null);
+          setPending([]);
           setSelected(dieId);
           return;
         }
@@ -171,7 +163,7 @@ export const useGame = (
 
   const reset = () => {
     setSelected(null);
-    setPending(null);
+    setPending([]);
     setLastRoll(null);
     setHint(null);
   };
@@ -189,12 +181,11 @@ export const useGame = (
   const askHint = useCallback(() => {
     if (state.status !== 'ACTIVE') return;
     // tapping the bulb during a merge glow merges first, then hints from there
-    const base = pending
-      ? plantAndMaybeFinish(session, pending.dieIds, pending.target)
-      : session;
-    if (pending) {
+    const base =
+      pending.length > 0 ? plantAllAndMaybeFinish(session, pending) : session;
+    if (pending.length > 0) {
       setSession(base);
-      setPending(null);
+      setPending([]);
     }
     const st = current(base);
     if (st.status !== 'ACTIVE') return;
@@ -208,7 +199,7 @@ export const useGame = (
         const c = findPlantCandidates(st, puzzle, rules).find(
           (k) => k.dieIds.join() === [...h.dieIds].sort().join()
         );
-        if (c) setPending({ dieIds: c.dieIds, target: c.target });
+        if (c) setPending([{ dieIds: c.dieIds, target: c.target }]);
         return;
       }
       setHint(h);

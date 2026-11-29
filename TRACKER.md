@@ -61,10 +61,11 @@ Judges score from the demo post, so the game must explain itself. Criteria are e
 ### Daily content (fresh, recurring)
 - [x] Server picks one puzzle per UTC day; a day's puzzle is frozen once published
 - [x] Cron creates the daily post at 00:05 UTC (`devvit.json` scheduler)
-- [ ] **🚨 The catalog runs out during judging.** 14 puzzles from launch Nov 29 means repeats start **Dec 13**. Generate at least 40 (`npm run generate`, raise the count in `tools/scripts/generate.ts`), or move `LAUNCH_DATE` closer to the deadline.
+- [x] **Catalog covers judging**: 49 puzzles (7 weeks from Nov 29), so no repeats until mid-January
+- [x] **Weekly difficulty curve**: 🌱 Mon–Tue · 🌿 Wed–Thu · 🌳 Fri–Sat (mushrooms) · 🌸 Sun (cherry grove); tight budgets (+3/+2/+1/+1 rolls)
+- [ ] Playtest the hard days (🌳/🌸) to check they're fair; the 💡 hint can get lost on them within such tight budgets
 - [ ] Verify the scheduler actually fires on Reddit (check the post appears at 00:05 UTC)
 - [ ] Decide `LAUNCH_DATE` for the judging period (judges will see "#N"; consider day #1 on Dec 9)
-- [ ] Difficulty variety across days (budgets now 10–20 rolls; playtest a few)
 
 ## 3. Verify on Reddit (written but not yet exercised there)
 

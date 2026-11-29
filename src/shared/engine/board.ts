@@ -8,7 +8,8 @@ export const inBounds = (p: Puzzle, x: number, y: number): boolean =>
 export const isBlocked = (p: Puzzle, x: number, y: number): boolean =>
   p.blockedCells.some((c) => c.x === x && c.y === y);
 
-export const areAdjacent = (a: Cell, b: Cell): boolean => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1;
+export const areAdjacent = (a: Cell, b: Cell): boolean =>
+  Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1;
 
 export type Occupant =
   | { kind: 'empty' }
@@ -16,11 +17,18 @@ export type Occupant =
   | { kind: 'die'; die: Die }
   | { kind: 'feature'; featureId: string };
 
-export const occupantAt = (p: Puzzle, s: GameState, x: number, y: number): Occupant => {
+export const occupantAt = (
+  p: Puzzle,
+  s: GameState,
+  x: number,
+  y: number
+): Occupant => {
   if (isBlocked(p, x, y)) return { kind: 'blocked' };
   const die = s.dice.find((d) => d.x === x && d.y === y);
   if (die) return { kind: 'die', die };
-  const f = s.features.find((ft) => ft.cells.some((c) => c.x === x && c.y === y));
+  const f = s.features.find((ft) =>
+    ft.cells.some((c) => c.x === x && c.y === y)
+  );
   if (f) return { kind: 'feature', featureId: f.id };
   return { kind: 'empty' };
 };

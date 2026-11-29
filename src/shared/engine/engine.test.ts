@@ -28,8 +28,14 @@ import {
 } from './index';
 
 const R = RULESET_V1;
-const withTop = (t: Face): Orientation => ALL_ORIENTATIONS.find((o) => o[0] === t)!;
-const die = (id: string, x: number, y: number, t: Face): Die => ({ id, x, y, orientation: withTop(t) });
+const withTop = (t: Face): Orientation =>
+  ALL_ORIENTATIONS.find((o) => o[0] === t)!;
+const die = (id: string, x: number, y: number, t: Face): Die => ({
+  id,
+  x,
+  y,
+  orientation: withTop(t),
+});
 const puzzle = (over: Partial<Puzzle> = {}): Puzzle => ({
   id: 'p',
   rulesetVersion: '1',
@@ -42,7 +48,9 @@ const puzzle = (over: Partial<Puzzle> = {}): Puzzle => ({
   wildcardEnabled: false,
   ...over,
 });
-const must = <T>(r: { ok: true; value: T } | { ok: false; error: { message: string } }): T => {
+const must = <T>(
+  r: { ok: true; value: T } | { ok: false; error: { message: string } }
+): T => {
   if (!r.ok) throw new Error(r.error.message);
   return r.value;
 };
@@ -88,11 +96,19 @@ describe('orientation', () => {
 describe('rolling', () => {
   it('preview equals resulting top for every orientation and direction', () => {
     for (const o of ALL_ORIENTATIONS) {
-      const p = puzzle({ initialDice: [{ id: 'a', x: 2, y: 2, orientation: o }] });
+      const p = puzzle({
+        initialDice: [{ id: 'a', x: 2, y: 2, orientation: o }],
+      });
       const s = createInitialState(p);
       for (const lr of legalRolls(s, p, 'a')) {
         expect(lr.top).toBe(previewTop(o, lr.direction));
-        const n = must(applyAction(s, p, R, { type: 'ROLL', dieId: 'a', direction: lr.direction }));
+        const n = must(
+          applyAction(s, p, R, {
+            type: 'ROLL',
+            dieId: 'a',
+            direction: lr.direction,
+          })
+        );
         expect(n.dice[0]!.orientation[0]).toBe(lr.top);
         expect(n.movesUsed).toBe(1);
       }
@@ -112,13 +128,23 @@ describe('rolling', () => {
       ['S', 'BLOCKED'],
       ['E', 'OCCUPIED'],
     ] as const) {
-      const r = applyAction(s, p, R, { type: 'ROLL', dieId: 'a', direction: dir });
+      const r = applyAction(s, p, R, {
+        type: 'ROLL',
+        dieId: 'a',
+        direction: dir,
+      });
       expect(r.ok).toBe(false);
       if (!r.ok) expect(r.error.code).toBe(code);
     }
     expect(legalRolls(s, p, 'a')).toEqual([]);
-    const s1 = must(applyAction(s, p, R, { type: 'ROLL', dieId: 'b', direction: 'E' }));
-    const r = applyAction(s1, p, R, { type: 'ROLL', dieId: 'b', direction: 'E' });
+    const s1 = must(
+      applyAction(s, p, R, { type: 'ROLL', dieId: 'b', direction: 'E' })
+    );
+    const r = applyAction(s1, p, R, {
+      type: 'ROLL',
+      dieId: 'b',
+      direction: 'E',
+    });
     expect(!r.ok && r.error.code).toBe('NO_MOVES');
     expect(JSON.stringify(s)).toBe(snapshot);
   });
@@ -127,25 +153,60 @@ describe('rolling', () => {
 describe('matching and planting', () => {
   it('accepts lines and irregular shapes, rejects diagonals and wrong counts', () => {
     const p = puzzle({
-      initialDice: [die('a', 0, 0, 3), die('b', 1, 0, 3), die('c', 1, 1, 3), die('d', 3, 3, 2), die('e', 4, 4, 2)],
+      initialDice: [
+        die('a', 0, 0, 3),
+        die('b', 1, 0, 3),
+        die('c', 1, 1, 3),
+        die('d', 3, 3, 2),
+        die('e', 4, 4, 2),
+      ],
     });
     const s = createInitialState(p);
-    expect(applyAction(s, p, R, { type: 'PLANT', dieIds: ['a', 'b', 'c'], target: 3 }).ok).toBe(true);
-    const diag = applyAction(s, p, R, { type: 'PLANT', dieIds: ['d', 'e'], target: 2 });
+    expect(
+      applyAction(s, p, R, {
+        type: 'PLANT',
+        dieIds: ['a', 'b', 'c'],
+        target: 3,
+      }).ok
+    ).toBe(true);
+    const diag = applyAction(s, p, R, {
+      type: 'PLANT',
+      dieIds: ['d', 'e'],
+      target: 2,
+    });
     expect(!diag.ok && diag.error.code).toBe('NOT_CONNECTED');
-    const count = applyAction(s, p, R, { type: 'PLANT', dieIds: ['a', 'b'], target: 3 });
+    const count = applyAction(s, p, R, {
+      type: 'PLANT',
+      dieIds: ['a', 'b'],
+      target: 3,
+    });
     expect(!count.ok && count.error.code).toBe('BAD_GROUP_SIZE');
-    const mismatch = applyAction(s, p, R, { type: 'PLANT', dieIds: ['a', 'b'], target: 2 });
+    const mismatch = applyAction(s, p, R, {
+      type: 'PLANT',
+      dieIds: ['a', 'b'],
+      target: 2,
+    });
     expect(!mismatch.ok && mismatch.error.code).toBe('FACE_MISMATCH');
   });
   it('offers exact-size subsets of larger clusters without consuming extras', () => {
     // L of four 2s: a-b-c in a row, d below c
-    const p = puzzle({ initialDice: [die('a', 0, 0, 2), die('b', 1, 0, 2), die('c', 2, 0, 2), die('d', 2, 1, 2)] });
+    const p = puzzle({
+      initialDice: [
+        die('a', 0, 0, 2),
+        die('b', 1, 0, 2),
+        die('c', 2, 0, 2),
+        die('d', 2, 1, 2),
+      ],
+    });
     const s = createInitialState(p);
     const pairs = findPlantCandidates(s, p, R).filter((c) => c.target === 2);
-    expect(pairs.map((c) => c.dieIds.join(''))).toEqual(expect.arrayContaining(['ab', 'bc', 'cd']));
+    expect(pairs.map((c) => c.dieIds.join(''))).toEqual(
+      expect.arrayContaining(['ab', 'bc', 'cd'])
+    );
     expect(pairs).toHaveLength(3);
-    const n = must(applyAction(s, p, R, { type: 'PLANT', dieIds: ['b', 'c'], target: 2 }));
+    const n = must(
+      applyAction(s, p, R, { type: 'PLANT', dieIds: ['b', 'c'], target: 2 })
+    );
     expect(n.dice.map((d) => d.id).sort()).toEqual(['a', 'd']);
     expect(n.features).toHaveLength(1);
     expect(n.movesUsed).toBe(0);
@@ -154,30 +215,52 @@ describe('matching and planting', () => {
       { x: 2, y: 0 },
     ]);
     // planted cells block rolls
-    const r = applyAction(n, p, R, { type: 'ROLL', dieId: 'a', direction: 'E' });
+    const r = applyAction(n, p, R, {
+      type: 'ROLL',
+      dieId: 'a',
+      direction: 'E',
+    });
     expect(!r.ok && r.error.code).toBe('OCCUPIED');
   });
   it('wildcard: off is nonmatching; on allows one bridge in groups ≥3, never pairs', () => {
-    const dice = [die('a', 0, 0, 3), die('w', 1, 0, 1), die('b', 2, 0, 3), die('v', 0, 1, 1)];
+    const dice = [
+      die('a', 0, 0, 3),
+      die('w', 1, 0, 1),
+      die('b', 2, 0, 3),
+      die('v', 0, 1, 1),
+    ];
     const off = puzzle({ initialDice: dice });
     const on = puzzle({ initialDice: dice, wildcardEnabled: true });
     const tri: Action = { type: 'PLANT', dieIds: ['a', 'w', 'b'], target: 3 };
     expect(applyAction(createInitialState(off), off, R, tri).ok).toBe(false);
     const planted = must(applyAction(createInitialState(on), on, R, tri));
     expect(planted.features[0]!.wildcard).toBe(true);
-    const two = applyAction(createInitialState(on), on, R, { type: 'PLANT', dieIds: ['a', 'w'], target: 2 });
+    const two = applyAction(createInitialState(on), on, R, {
+      type: 'PLANT',
+      dieIds: ['a', 'w'],
+      target: 2,
+    });
     expect(two.ok).toBe(false);
-    const twoWild = applyAction(createInitialState(on), on, R, { type: 'PLANT', dieIds: ['v', 'a', 'w'], target: 3 });
+    const twoWild = applyAction(createInitialState(on), on, R, {
+      type: 'PLANT',
+      dieIds: ['v', 'a', 'w'],
+      target: 3,
+    });
     expect(!twoWild.ok && twoWild.error.code).toBe('WILDCARD_NOT_ALLOWED');
     const cands = findPlantCandidates(createInitialState(on), on, R);
-    expect(cands.map((c) => `${c.target}:${c.dieIds.join('')}`)).toEqual(['3:abw']);
+    expect(cands.map((c) => `${c.target}:${c.dieIds.join('')}`)).toEqual([
+      '3:abw',
+    ]);
     expect(findPlantCandidates(createInitialState(off), off, R)).toEqual([]);
   });
 });
 
 describe('objectives, finish, undo', () => {
   const p = puzzle({
-    initialDice: [die('a', 0, 0, 2), { id: 'b', x: 2, y: 0, orientation: rotate(withTop(2), 'E') }],
+    initialDice: [
+      die('a', 0, 0, 2),
+      { id: 'b', x: 2, y: 0, orientation: rotate(withTop(2), 'E') },
+    ],
     moveBudget: 1,
     objectives: [{ type: 2, count: 1 }],
   });
@@ -185,7 +268,9 @@ describe('objectives, finish, undo', () => {
     let ses = newSession(p, R);
     expect(dispatch(ses, { type: 'FINISH' }).ok).toBe(false);
     // b rolls W next to a; preview top decides whether it still shows 2
-    const lr = legalRolls(current(ses), p, 'b').find((l) => l.direction === 'W')!;
+    const lr = legalRolls(current(ses), p, 'b').find(
+      (l) => l.direction === 'W'
+    )!;
     expect(lr.top).toBe(2);
     ses = must(dispatch(ses, { type: 'ROLL', dieId: 'b', direction: 'W' }));
     expect(current(ses).movesUsed).toBe(1);
@@ -194,10 +279,15 @@ describe('objectives, finish, undo', () => {
     expect(current(ses).firstCompletionMoves).toBe(1);
     ses = must(dispatch(ses, { type: 'FINISH' }));
     expect(current(ses).status).toBe('FINISHED');
-    expect(dispatch(ses, { type: 'ROLL', dieId: 'a', direction: 'S' }).ok).toBe(false);
+    expect(dispatch(ses, { type: 'ROLL', dieId: 'a', direction: 'S' }).ok).toBe(
+      false
+    );
   });
   it('undo restores exact previous state; restart reproduces original', () => {
-    const q = puzzle({ initialDice: [die('a', 0, 0, 2), die('b', 1, 0, 2)], moveBudget: 5 });
+    const q = puzzle({
+      initialDice: [die('a', 0, 0, 2), die('b', 1, 0, 2)],
+      moveBudget: 5,
+    });
     let ses = newSession(q, R);
     const s0 = current(ses);
     ses = must(dispatch(ses, { type: 'PLANT', dieIds: ['a', 'b'], target: 2 }));
@@ -219,13 +309,20 @@ describe('objectives, finish, undo', () => {
 
 describe('scoring', () => {
   const p = puzzle({ moveBudget: 24 });
-  const feat = (id: string, type: 2 | 3 | 4 | 5 | 6, cells: [number, number][]) => ({
+  const feat = (
+    id: string,
+    type: 2 | 3 | 4 | 5 | 6,
+    cells: [number, number][]
+  ) => ({
     id,
     type,
     wildcard: false,
     cells: cells.map(([x, y]) => ({ x, y })),
   });
-  const state = (features: GameState['features'], movesUsed: number): GameState => ({
+  const state = (
+    features: GameState['features'],
+    movesUsed: number
+  ): GameState => ({
     ...createInitialState(p),
     features,
     movesUsed,
@@ -253,7 +350,14 @@ describe('scoring', () => {
       18
     );
     const sc = calculateScore(s, p, R);
-    expect(sc).toMatchObject({ base: 145, harmony: 15, biodiversity: 20, efficiency: 30, total: 210, final: false });
+    expect(sc).toMatchObject({
+      base: 145,
+      harmony: 15,
+      biodiversity: 20,
+      efficiency: 30,
+      total: 210,
+      final: false,
+    });
   });
   it('counts each pair once regardless of shared edges; no diagonal or same-type bonus', () => {
     const s = state(
@@ -287,17 +391,31 @@ describe('scoring', () => {
 });
 
 describe('replay', () => {
-  const p = puzzle({ initialDice: [die('a', 0, 0, 2), die('b', 1, 0, 2)], moveBudget: 3 });
+  const p = puzzle({
+    initialDice: [die('a', 0, 0, 2), die('b', 1, 0, 2)],
+    moveBudget: 3,
+  });
   it('same log, same result; rejects illegal, malformed, trailing-after-finish', () => {
-    const log: Action[] = [{ type: 'PLANT', dieIds: ['a', 'b'], target: 2 }, { type: 'FINISH' }];
+    const log: Action[] = [
+      { type: 'PLANT', dieIds: ['a', 'b'], target: 2 },
+      { type: 'FINISH' },
+    ];
     const r1 = must(replay(p, R, log));
     const r2 = must(replay(p, R, log));
     expect(r1.state).toEqual(r2.state);
     expect(r1.state.status).toBe('FINISHED');
     expect(replay(p, R, [...log, { type: 'FINISH' }]).ok).toBe(false);
-    expect(replay(p, R, [{ type: 'ROLL', dieId: 'a', direction: 'N' }]).ok).toBe(false);
-    expect(replay(p, R, [{ type: 'ROLL', dieId: 'a', direction: 'X' } as unknown as Action]).ok).toBe(false);
-    expect(replay(p, R, [{ type: 'FINISH', score: 9999 } as unknown as Action]).ok).toBe(false);
+    expect(
+      replay(p, R, [{ type: 'ROLL', dieId: 'a', direction: 'N' }]).ok
+    ).toBe(false);
+    expect(
+      replay(p, R, [
+        { type: 'ROLL', dieId: 'a', direction: 'X' } as unknown as Action,
+      ]).ok
+    ).toBe(false);
+    expect(
+      replay(p, R, [{ type: 'FINISH', score: 9999 } as unknown as Action]).ok
+    ).toBe(false);
     expect(replay(p, R, Array(100).fill({ type: 'FINISH' })).ok).toBe(false);
     expect(replay({ ...p, rulesetVersion: '2' }, R, log).ok).toBe(false);
   });

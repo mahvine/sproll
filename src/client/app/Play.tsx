@@ -9,6 +9,9 @@ import { DiePips, FeatureArt, WaterTile } from './art';
 import { Results } from './Results';
 import { useGame } from './useGame';
 
+const TIER_ICONS = { 1: '🌱', 2: '🌿', 3: '🌳', 4: '🌸' } as const;
+const TIER_NAMES = { 1: 'easy', 2: 'medium', 3: 'hard', 4: 'hardest' } as const;
+
 const KEY_DIR: Record<string, Direction> = {
   ArrowUp: 'N',
   ArrowDown: 'S',
@@ -66,7 +69,7 @@ export const Play = (props: Props) => {
     };
   }, [guiding, suggested, game.state, puzzle, game.rules]);
   const guide = (() => {
-    if (!guiding || game.pending) return null;
+    if (!guiding || game.pending.length > 0) return null;
     if (game.selected) {
       const ghost =
         game.previews.find(
@@ -120,14 +123,26 @@ export const Play = (props: Props) => {
     return () => window.removeEventListener('keydown', onKey);
   }, [game, state.status]);
 
-  const outOfRolls = remaining <= 0 && !objectives.allMet && !game.pending;
+  const outOfRolls =
+    remaining <= 0 && !objectives.allMet && game.pending.length === 0;
 
   return (
     <div className={`play ${state.status === 'FINISHED' ? 'finished' : ''}`}>
       <header className="top">
         <div className="brand">
           <span className="wordmark">SPROLL</span>
-          <span className="daily">{props.label}</span>
+          <span className="daily">
+            {props.label}
+            {puzzle.difficulty && (
+              <span
+                className="tier"
+                aria-label={`Difficulty ${TIER_NAMES[puzzle.difficulty]}`}
+              >
+                {' '}
+                {TIER_ICONS[puzzle.difficulty]}
+              </span>
+            )}
+          </span>
         </div>
         <button
           className="icon-btn"

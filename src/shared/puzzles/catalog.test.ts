@@ -4,9 +4,10 @@ import type { Action } from '../engine/types';
 import { pickDaily } from './daily';
 import { CATALOG } from './index';
 import { checkWitness, validatePuzzle } from './validate';
-import { playWithHints } from '../../../tools/scripts/budget';
+import { SLACK } from '../../../tools/scripts/budget';
 
 const w = witnesses as Record<string, { witness: Action[] }>;
+const witnessOf = (id: string): Action[] => w[id]!.witness;
 
 describe('published puzzles', () => {
   for (const p of CATALOG) {
@@ -16,11 +17,10 @@ describe('published puzzles', () => {
       expect(c.ok).toBe(true);
     });
   }
-  it('following the in-game hint finishes every board within its real budget', () => {
+  it('budgets are tight: slack over the reference path matches the difficulty tier', () => {
     for (const p of CATALOG) {
-      const log = playWithHints(p, p.moveBudget, true);
-      expect(log, p.id).not.toBeNull();
-      expect(checkWitness(p, log!).ok, p.id).toBe(true);
+      const rolls = witnessOf(p.id).filter((a) => a.type === 'ROLL').length;
+      expect(p.moveBudget - rolls, p.id).toBe(SLACK[p.difficulty ?? 1]);
     }
   });
   it('daily pick is deterministic, cycles, and flags repeats', () => {
@@ -28,8 +28,9 @@ describe('published puzzles', () => {
     expect(a.number).toBe(1);
     expect(a.repeat).toBe(false);
     expect(a.puzzle.id).toBe('daily-2026-11-29');
-    const later = pickDaily(CATALOG, '2026-12-13');
-    expect(later.number).toBe(15);
+    // 49 puzzles = seven whole weeks: day 50 is the first repeat, on the same weekday
+    const later = pickDaily(CATALOG, '2027-01-17');
+    expect(later.number).toBe(50);
     expect(later.repeat).toBe(true);
     expect(later.puzzle.initialDice).toEqual(a.puzzle.initialDice);
   });

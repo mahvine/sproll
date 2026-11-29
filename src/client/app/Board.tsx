@@ -43,7 +43,7 @@ export const Board = ({
 }) => {
   const { puzzle, state, previews, selected, pending, hint, lastRoll } = game;
   const { ref, cell } = useCellSize(puzzle.width, puzzle.height);
-  const merging = new Set(pending?.dieIds ?? []);
+  const merging = new Set(pending.flatMap((g) => g.dieIds));
   const hintDir = hint?.kind === 'roll' ? hint.direction : null;
   const style = {
     '--cell': `${cell}px`,

@@ -11,7 +11,9 @@ export const createDailyPost = async (date = utcDate(new Date())) => {
     title: `SPROLL #${daily.number} — grow today's garden (${daily.date})`,
     entry: 'default',
     postData: { dailyId: daily.dailyId, date: daily.date },
-    textFallback: { text: `SPROLL #${daily.number}: a daily dice-rolling garden puzzle. Open on new Reddit or the app to play.` },
+    textFallback: {
+      text: `SPROLL #${daily.number}: a daily dice-rolling garden puzzle. Open on new Reddit or the app to play.`,
+    },
   });
   await linkPost(post.id, daily.dailyId);
   return { postId: post.id, created: true, daily };
