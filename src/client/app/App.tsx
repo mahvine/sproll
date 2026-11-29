@@ -71,7 +71,6 @@ export const App = () => {
         ranked={{ dailyId: init.dailyId, dailyNumber: init.dailyNumber, canRank: init.canRank }}
         onActions={saveDraft}
         onNext={() => setScreen({ kind: 'daily', run: screen.run + 1 })}
-        onMenu={toMenu}
         {...common}
       />
     );
@@ -86,7 +85,6 @@ export const App = () => {
         label={`${screen.puzzle.title ?? screen.puzzle.id} · practice`}
         ranked={null}
         onNext={toMenu}
-        onMenu={toMenu}
         {...common}
       />
     );

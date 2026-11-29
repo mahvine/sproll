@@ -20,7 +20,8 @@ import {
   type Session,
 } from '../../shared/engine/index';
 import { pickAutoMerge } from './autoMerge';
-import { findHint, type Hint } from './hint';
+import type { Hint } from './hint';
+import { requestHint } from './hintClient';
 
 export type LastRoll = { dieId: string; direction: Direction; seq: number } | null;
 
@@ -66,6 +67,10 @@ export const useGame = (puzzle: Puzzle, initialActions: readonly Action[] | null
   const [bump, setBump] = useState(0);
 
   const state = current(session);
+  const latest = useRef(state);
+  useEffect(() => {
+    latest.current = state;
+  }, [state]);
   const rules = session.rules;
   const objectives = useMemo(() => deriveObjectives(state, puzzle), [state, puzzle]);
   const score = useMemo(() => calculateScore(state, puzzle, rules), [state, puzzle, rules]);
@@ -145,24 +150,31 @@ export const useGame = (puzzle: Puzzle, initialActions: readonly Action[] | null
   }, []);
 
   const askHint = useCallback(() => {
-    if (state.status !== 'ACTIVE' || pending) return;
+    if (state.status !== 'ACTIVE') return;
+    // tapping the bulb during a merge glow merges first, then hints from there
+    const base = pending ? plantAndMaybeFinish(session, pending.dieIds, pending.target) : session;
+    if (pending) {
+      setSession(base);
+      setPending(null);
+    }
+    const st = current(base);
+    if (st.status !== 'ACTIVE') return;
     setThinking(true);
     setSelected(null);
-    // let the bulb render its busy state before the short search
-    window.setTimeout(() => {
-      const h = findHint(state, puzzle, rules);
+    void requestHint(st, puzzle, rules).then((h) => {
       setThinking(false);
+      if (latest.current !== st) return; // board changed while thinking
       if (h.kind === 'plant') {
-        // a held group is the best move: merge it
-        const c = findPlantCandidates(state, puzzle, rules).find((k) => k.dieIds.join() === [...h.dieIds].sort().join());
+        // the best move is a group already on the board: merge it
+        const c = findPlantCandidates(st, puzzle, rules).find((k) => k.dieIds.join() === [...h.dieIds].sort().join());
         if (c) setPending({ dieIds: c.dieIds, target: c.target });
         return;
       }
       setHint(h);
       if (h.kind === 'roll') setSelected(h.dieId);
       else setBump((b) => b + 1);
-    }, 30);
-  }, [state, puzzle, rules, pending]);
+    });
+  }, [state.status, session, pending, puzzle, rules]);
 
   return {
     puzzle,

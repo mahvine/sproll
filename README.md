@@ -38,7 +38,7 @@ src/shared/engine/   types, orientation (24 rotations), rules, scoring, session/
 src/shared/puzzles/  validation, solver, daily selection, catalog.json
 src/server/          Hono routes: /api/init, /api/draft, /api/submit, /api/leaderboard, /api/share
                      /internal/menu, /internal/triggers (on install), /internal/scheduler (daily post 00:05 UTC)
-src/client/          game.html (expanded view), splash.html (feed view), app/ (React UI)
+src/client/          game.html (the post itself, inline in the feed, 512px tall; expandable), app/ (React UI)
 tools/scripts/       generate.ts, validate-catalog.ts; tools/witnesses.json (solutions, never sent to clients)
 ```
 
