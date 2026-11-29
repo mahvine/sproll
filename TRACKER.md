@@ -1,0 +1,101 @@
+# SPROLL — Hackathon Submission Tracker
+
+**Event:** [Reddit's Game of the Day Hackathon](https://redditgameofday2026.devpost.com/) (Devpost)
+**Rules:** <https://redditgameofday2026.devpost.com/rules>. Re-read these before submitting. This tracker was built from search summaries because devpost.com was blocked in the build environment. Items marked ⚠️ were not confirmed against the official page.
+
+## Key dates (Pacific Time)
+
+| Date | What |
+|---|---|
+| Nov 11, 12:00 pm | Submission period opened |
+| **Dec 8, 6:00 pm** | **Submission deadline** (= Dec 9, 02:00 UK) |
+| Dec 9 – Dec 16 | Judging (judges play your demo post) |
+| Dec 17, ~3:00 pm | Winners announced |
+
+Prizes ⚠️: Best Daily Game $15k · Best Ported Daily Game $6k · honorable mentions (one prize per project).
+
+---
+
+## 1. Required for submission
+
+- [x] App registered on Reddit's developer platform (`devvit init --force` → `play-sproll`)
+- [ ] **Upload a real version**: `npm run deploy` (= `devvit upload`). A playtest build alone may not count as an uploaded app version.
+- [ ] **Do NOT publish** during the event. Uploaded but unpublished (private) is allowed. Don't run `npm run launch`; it calls `devvit publish`.
+- [ ] **App listing link** from developers.reddit.com (`https://developers.reddit.com/apps/play-sproll`, check the exact URL)
+- [ ] **Public demo subreddit with < 200 members**, app installed, today's SPROLL post live and playable
+  - [ ] Confirm the playtest subreddit is public, or create a dedicated one (e.g. r/sproll_demo)
+  - [ ] Pin a "How to play" or welcome post (optional, helps judges)
+- [ ] **Demo post link**: a post running the game in that subreddit
+- [ ] **README in the app root that describes the game** ⚠️. The current README is developer-focused; add a player-facing section at the top (what it is, how to play, daily loop, scoring).
+- [ ] **Devpost write-up**: inspiration, what it does, how we built it, challenges, accomplishments, what's next
+- [ ] Optional ⚠️: demo video **under 1 minute**
+- [ ] Optional: make the GitHub repo `mahvine/sproll` public and link it
+
+## 2. Judging criteria → gaps
+
+Judges score from the demo post, so the game must explain itself. Criteria are equally weighted ⚠️ (stage 1 is a pass/fail check on theme fit and Devvit usage).
+
+### Delightful UX
+- [ ] **Wordless first-run hint**: no tutorial now, so a first-time judge may not know what to do. Idea: on first visit, an animated hand taps a die, then taps a ghost.
+- [ ] **Harmony feedback**: show a small ♥ popping up between gardens that earn harmony (the ♥ score is currently unexplained)
+- [ ] Merge moment: a stronger sprout or celebration when a group merges; a celebration when the garden completes
+- [ ] Optional: sound (soft roll click, chime on merge), with a mute toggle
+- [ ] Consider a goal hint when a die's face matches no goal (e.g. dim goal chips that are already done)
+
+### Polish (close to launch quality, follows Devvit rules)
+- [ ] **Final art pass**: dice, plants, water, rocks are placeholder SVG
+- [ ] Wordmark and app icon; Devvit `marketingAssets` (icon) in `devvit.json`
+- [ ] Test inline in the feed on **iOS app, Android app, desktop web** (512px tall view, fullscreen expand)
+- [ ] Check dark mode on Reddit (we force a parchment background; confirm it looks intentional)
+- [ ] Logged-out viewer: game playable, ranking hidden gracefully
+- [ ] Error and offline states (server error on init → currently falls back to the menu)
+- [ ] Performance on a low-end Android (hint search runs in a Web Worker; confirm the worker loads in Reddit's webview)
+- [ ] Review the [Devvit rules / content policy](https://developers.reddit.com/docs) for apps
+
+### Reddit-y (community, own identity)
+- [ ] **Verify share-as-comment** (`runAs: 'USER'`) works on Reddit; it needs user consent/permissions, and falls back to clipboard if not
+- [ ] Shareable result text with an emoji grid of the garden (spoiler-free), like Wordle
+- [ ] Leaderboard visible from the post and checked with several accounts (ties share rank)
+- [ ] Ideas: daily "garden of the day" comment pinned by the app; streaks; community vote on a featured garden
+
+### Daily content (fresh, recurring)
+- [x] Server picks one puzzle per UTC day; a day's puzzle is frozen once published
+- [x] Cron creates the daily post at 00:05 UTC (`devvit.json` scheduler)
+- [ ] **🚨 The catalog runs out during judging.** 14 puzzles from launch Nov 29 means repeats start **Dec 13**. Generate at least 40 (`npm run generate`, raise the count in `tools/scripts/generate.ts`), or move `LAUNCH_DATE` closer to the deadline.
+- [ ] Verify the scheduler actually fires on Reddit (check the post appears at 00:05 UTC)
+- [ ] Decide `LAUNCH_DATE` for the judging period (judges will see "#N"; consider day #1 on Dec 9)
+- [ ] Difficulty variety across days (budgets now 10–20 rolls; playtest a few)
+
+## 3. Verify on Reddit (written but not yet exercised there)
+
+- [ ] Draft save/resume across reload
+- [ ] Finished daily reopens to the garden and result (new; finish one fresh run to test)
+- [ ] Submission verification and personal best update; concurrent submits (Redis `watch/multi`)
+- [ ] Leaderboard pagination and limits with many users
+- [ ] Rate limiting doesn't block normal play
+- [ ] Mod menu item "SPROLL: post today's garden" works and is idempotent
+- [ ] App install trigger creates the first post
+
+## 4. Nice to have (from GDD, deferred)
+
+- [ ] Pixi renderer (current DOM/SVG renderer may be good enough; measure first)
+- [ ] Minimalist leaderboard (fewest rolls to complete; `firstCompletionMoves` is already computed server-side)
+- [ ] Swipe to roll
+- [ ] Wildcard rule (implemented, off on every puzzle)
+- [ ] "Keep growing after goals" mode (removed when finishing became automatic)
+
+## 5. Done so far
+
+- [x] Pure deterministic engine plus tests (38 passing)
+- [x] 14 verified daily puzzles; solver; generator; budget tuning
+- [x] Wordless UI: auto-merge, auto-finish, 💡 hint, undo, restart
+- [x] Inline post (no splash), finished-garden view, leaderboard, share
+- [x] Server: verified submissions, best result, rank, draft, daily post cron
+
+## Submission-day checklist (Dec 8)
+
+1. `npm test && npm run test:types && npm run lint && npm run validate:catalog`
+2. `npm run deploy` (upload, not publish)
+3. Open the demo subreddit and confirm today's post loads and plays on mobile and desktop
+4. Fill in Devpost: app listing link, demo post link, description, (video), (repo)
+5. Submit before **6:00 pm PT** (02:00 UK, Dec 9). Leave buffer.
