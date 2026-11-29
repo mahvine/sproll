@@ -782,3 +782,32 @@ button {
   font-weight: 900;
   font-size: 1.1rem;
 }
+
+/* ---------- first-run guide hand ---------- */
+.guide-hand {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--cell);
+  height: var(--cell);
+  z-index: 90;
+  pointer-events: none;
+  transition: transform 350ms ease;
+}
+.guide-hand span {
+  position: absolute;
+  left: 38%;
+  top: 36%;
+  font-size: calc(var(--cell) * 0.48);
+  line-height: 1;
+  filter: drop-shadow(0 2px 0 rgba(43, 33, 24, 0.5));
+  animation: guide-tap 1.1s ease-in-out infinite;
+}
+@keyframes guide-tap {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  45% { transform: translate(-4px, -10px) scale(1.05); }
+  60% { transform: translate(0, 0) scale(0.92); }
+}
+[data-motion='reduced'] .guide-hand span {
+  animation: none !important;
+}

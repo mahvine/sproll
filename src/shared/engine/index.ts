@@ -5,3 +5,4 @@ export * from './board';
 export * from './engine';
 export * from './score';
 export * from './session';
+export * from './share';

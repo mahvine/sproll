@@ -30,6 +30,8 @@ export type InitResponse = {
   /** Verified action log of the best finished garden, to show it again on return. */
   bestActions: Action[] | null;
   rank: number | null;
+  /** True until this account has made its first move (shows the guide hand). */
+  firstRun: boolean;
 };
 
 export type DraftRequest = { dailyId: string; actions: Action[] };
@@ -54,6 +56,6 @@ export type LeaderboardResponse = {
 };
 
 export type ShareRequest = { dailyId: string };
-export type ShareResponse = { type: 'share'; commentUrl: string | null };
+export type ShareResponse = { type: 'share'; commentUrl: string | null; alreadyShared: boolean };
 
 export type ErrorResponse = { type: 'error'; code: string; message: string };

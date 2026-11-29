@@ -22,8 +22,8 @@ const useCellSize = (cols: number, rows: number) => {
     if (!el) return;
     const measure = () => {
       // leave room for the board's 3px border and 5px drop shadow
-      const w = el.clientWidth - 8;
-      const h = el.clientHeight - 14;
+      const w = el.clientWidth - 14;
+      const h = el.clientHeight - 20;
       setCell(Math.max(36, Math.floor(Math.min(w / cols, h / rows, 84))));
     };
     measure();
@@ -34,15 +34,22 @@ const useCellSize = (cols: number, rows: number) => {
   return { ref, cell };
 };
 
-export const Board = ({ game }: { game: Game }) => {
+export const Board = ({
+  game,
+  guide = null,
+}: {
+  game: Game;
+  guide?: { x: number; y: number } | null;
+}) => {
   const { puzzle, state, previews, selected, pending, hint, lastRoll } = game;
   const { ref, cell } = useCellSize(puzzle.width, puzzle.height);
   const merging = new Set(pending?.dieIds ?? []);
   const hintDir = hint?.kind === 'roll' ? hint.direction : null;
   const style = {
     '--cell': `${cell}px`,
-    width: cell * puzzle.width,
-    height: cell * puzzle.height,
+    // + 6: the 3px border sits outside the cell grid (box-sizing: border-box)
+    width: cell * puzzle.width + 6,
+    height: cell * puzzle.height + 6,
   } as CSSProperties;
   const featureAt = new Map<string, string>();
   for (const f of state.features)
@@ -126,6 +133,18 @@ export const Board = ({ game }: { game: Game }) => {
             <span className="ghost-num">{p.top}</span>
           </button>
         ))}
+        {guide && (
+          <div
+            key={`hand-${guide.x},${guide.y}`}
+            className="guide-hand"
+            style={{
+              transform: `translate(${guide.x * cell}px, ${guide.y * cell}px)`,
+            }}
+            aria-hidden="true"
+          >
+            <span>👆</span>
+          </div>
+        )}
         {state.dice.map((d) => {
           const t = top(d);
           const isSel = selected === d.id;

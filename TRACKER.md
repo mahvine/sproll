@@ -36,7 +36,7 @@ Prizes ⚠️: Best Daily Game $15k · Best Ported Daily Game $6k · honorable m
 Judges score from the demo post, so the game must explain itself. Criteria are equally weighted ⚠️ (stage 1 is a pass/fail check on theme fit and Devvit usage).
 
 ### Delightful UX
-- [ ] **Wordless first-run hint**: no tutorial now, so a first-time judge may not know what to do. Idea: on first visit, an animated hand taps a die, then taps a ghost.
+- [x] **Wordless first-run guide**: a 👆 hand taps a suggested die, then its ghost, until the first roll. Tracked per account (`onboarded:{userId}`), local storage when logged out
 - [x] **Bonus legend**: tap ♥ (top bar or result strip) to see the picture legend of bonus pairs and variety; earned rows light up
 - [ ] Merge moment: a stronger sprout or celebration when a group merges; a celebration when the garden completes
 - [ ] Optional: sound (soft roll click, chime on merge), with a mute toggle
@@ -53,8 +53,8 @@ Judges score from the demo post, so the game must explain itself. Criteria are e
 - [ ] Review the [Devvit rules / content policy](https://developers.reddit.com/docs) for apps
 
 ### Reddit-y (community, own identity)
-- [ ] **Verify share-as-comment** (`runAs: 'USER'`) works on Reddit; it needs user consent/permissions, and falls back to clipboard if not
-- [ ] Shareable result text with an emoji grid of the garden (spoiler-free), like Wordle
+- [ ] **Verify share-as-comment** (`runAs: 'USER'`) works on Reddit and that the spoiler rows render; it needs user consent/permissions, and falls back to clipboard if not
+- [x] Wordle-style share: ↗ posts a comment as the player with a header and an emoji garden grid, each row hidden in a `>!spoiler!<`. One comment per day unless the score improves; clipboard fallback
 - [ ] Leaderboard visible from the post and checked with several accounts (ties share rank)
 - [ ] Ideas: daily "garden of the day" comment pinned by the app; streaks; community vote on a featured garden
 

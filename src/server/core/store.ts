@@ -12,6 +12,8 @@ const k = {
   draft: (dailyId: string, userId: string) => `draft:${dailyId}:${userId}`,
   best: (dailyId: string, userId: string) => `best:${dailyId}:${userId}`,
   bestLog: (dailyId: string, userId: string) => `bestlog:${dailyId}:${userId}`,
+  shared: (dailyId: string, userId: string) => `shared:${dailyId}:${userId}`,
+  onboarded: (userId: string) => `onboarded:${userId}`,
   board: (dailyId: string) => `lb:${dailyId}`,
   rate: (userId: string) => `rate:${userId}`,
 };
@@ -46,6 +48,18 @@ export const loadDraft = async (dailyId: string, userId: string): Promise<Action
   const raw = await redis.get(k.draft(dailyId, userId));
   return raw ? (JSON.parse(raw) as Action[]) : null;
 };
+
+/** Has this user ever made a move (first-run guide shown once per account)? */
+export const isOnboarded = async (userId: string): Promise<boolean> => Boolean(await redis.get(k.onboarded(userId)));
+export const markOnboarded = (userId: string) => redis.set(k.onboarded(userId), '1');
+
+/** Score last shared as a comment today, to avoid duplicate share comments. */
+export const lastShared = async (dailyId: string, userId: string): Promise<{ score: number; url: string | null } | null> => {
+  const raw = await redis.get(k.shared(dailyId, userId));
+  return raw ? (JSON.parse(raw) as { score: number; url: string | null }) : null;
+};
+export const recordShared = (dailyId: string, userId: string, score: number, url: string | null) =>
+  redis.set(k.shared(dailyId, userId), JSON.stringify({ score, url }), { expiration: new Date(Date.now() + 7 * 86_400_000) });
 
 export const clearDraft = (dailyId: string, userId: string) => redis.del(k.draft(dailyId, userId));
 

@@ -6,6 +6,7 @@ import type {
   SubmitResponse,
 } from '../../shared/api';
 import type { Game } from './useGame';
+import { shareText as buildShareText } from '../../shared/engine/share';
 import { api, ApiError } from './api';
 import { HarmonyButton } from './HarmonyLegend';
 import { Popup } from './Popup';
@@ -75,20 +76,24 @@ export const Results = ({ game, ranked, prior, onReplay }: Props) => {
         .catch((e: unknown) => console.warn('leaderboard failed', e));
   }, [prior, dailyId, send]);
 
-  const shareText = `🌱 SPROLL${ranked ? ` #${ranked.dailyNumber}` : ''} — ${score.total} pts · ${state.movesUsed}/${puzzle.moveBudget} rolls · ${state.features.length} gardens · harmony +${score.harmony}`;
+  const clipboardText = buildShareText(
+    state,
+    puzzle,
+    score,
+    ranked?.dailyNumber ?? 0,
+    false
+  );
 
   const share = async () => {
     if (!ranked) return;
     setSharing(true);
     try {
-      await api.share({ dailyId: ranked.dailyId });
-      showToast('Shared to the comments 🌿');
+      const res = await api.share({ dailyId: ranked.dailyId });
+      showToast(res.alreadyShared ? '💬 ✓' : '💬 🌱');
     } catch (e) {
       try {
-        await navigator.clipboard.writeText(shareText);
-        showToast(
-          e instanceof ApiError ? 'Copied result to clipboard' : 'Copied result'
-        );
+        await navigator.clipboard.writeText(clipboardText);
+        showToast(e instanceof ApiError ? '📋 ✓' : '📋');
       } catch {
         showToast('Could not share right now');
       }

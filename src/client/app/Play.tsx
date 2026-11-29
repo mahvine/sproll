@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { FEATURE_NAMES } from '../../shared/engine/index';
+import { FEATURE_NAMES, legalRolls } from '../../shared/engine/index';
+import { requestHint } from './hintClient';
 import type { BestResult } from '../../shared/api';
 import type { Action, Direction, Puzzle } from '../../shared/engine/types';
 import { Board } from './Board';
@@ -24,6 +25,9 @@ type Props = {
   ranked: { dailyId: string; dailyNumber: number; canRank: boolean } | null;
   onActions?: (actions: readonly Action[], finished: boolean) => void;
   onNext: () => void;
+  /** Show the wordless guide hand until the first roll. */
+  firstRun?: boolean;
+  onFirstMove?: () => void;
   reducedMotion: boolean;
   onToggleMotion: () => void;
 };
@@ -40,6 +44,56 @@ export const Play = (props: Props) => {
   const game = useGame(puzzle, props.initialActions);
   const { state, objectives, score, remaining } = game;
   const [confirmRestart, setConfirmRestart] = useState(false);
+
+  // First-run guide: a hand taps a good die, then the ghost to roll it into.
+  const guiding =
+    Boolean(props.firstRun) &&
+    game.session.actions.length === 0 &&
+    state.status === 'ACTIVE';
+  const [suggested, setSuggested] = useState<{
+    dieId: string;
+    direction: Direction;
+  } | null>(null);
+  useEffect(() => {
+    if (!guiding || suggested) return;
+    let live = true;
+    void requestHint(game.state, puzzle, game.rules).then((h) => {
+      if (live && h.kind === 'roll')
+        setSuggested({ dieId: h.dieId, direction: h.direction });
+    });
+    return () => {
+      live = false;
+    };
+  }, [guiding, suggested, game.state, puzzle, game.rules]);
+  const guide = (() => {
+    if (!guiding || game.pending) return null;
+    if (game.selected) {
+      const ghost =
+        game.previews.find(
+          (g) =>
+            game.selected === suggested?.dieId &&
+            g.direction === suggested.direction
+        ) ?? game.previews[0];
+      return ghost ? { x: ghost.x, y: ghost.y } : null;
+    }
+    const die =
+      state.dice.find((d) => d.id === suggested?.dieId) ??
+      state.dice.find((d) => legalRolls(state, puzzle, d.id).length > 0);
+    return die ? { x: die.x, y: die.y } : null;
+  })();
+
+  const onFirstMove = props.onFirstMove;
+  const firstMoveSent = useRef(false);
+  useEffect(() => {
+    if (
+      props.firstRun &&
+      !firstMoveSent.current &&
+      game.session.actions.length > 0
+    ) {
+      firstMoveSent.current = true;
+      onFirstMove?.();
+    }
+  }, [props.firstRun, game.session.actions.length, onFirstMove]);
 
   const onActions = props.onActions;
   const lastLen = useRef(game.session.actions.length);
@@ -127,7 +181,7 @@ export const Play = (props: Props) => {
         </div>
       </section>
 
-      <Board game={game} />
+      <Board game={game} guide={guide} />
 
       {state.status === 'FINISHED' ? (
         <Results

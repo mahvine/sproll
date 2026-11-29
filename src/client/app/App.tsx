@@ -53,9 +53,33 @@ export const App = () => {
     [init]
   );
 
+  // First-run guide: server flag for logged-in players, local storage otherwise.
+  const [localOnboarded, setLocalOnboarded] = useState(() => {
+    try {
+      return localStorage.getItem('sproll:onboarded') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const firstRun = !localOnboarded && (init ? init.firstRun : true);
+  const markOnboarded = useCallback(() => {
+    setLocalOnboarded(true);
+    try {
+      localStorage.setItem('sproll:onboarded', '1');
+    } catch {
+      /* storage may be unavailable */
+    }
+    if (init?.canRank)
+      api
+        .onboarded()
+        .catch((e: unknown) => console.warn('onboarded failed', e));
+  }, [init]);
+
   const common = {
     reducedMotion: settings.reducedMotion,
     onToggleMotion: toggleMotion,
+    firstRun,
+    onFirstMove: markOnboarded,
   };
   const toMenu = () => setScreen({ kind: 'menu' });
 

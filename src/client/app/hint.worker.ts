@@ -8,6 +8,8 @@ type Req = { id: number; state: GameState; puzzle: Puzzle };
 self.onmessage = (e: MessageEvent<Req>) => {
   const { id, state, puzzle } = e.data;
   const rules = getRuleset(puzzle.rulesetVersion);
-  const hint = rules ? findHint(state, puzzle, rules) : { kind: 'none' as const };
+  const hint = rules
+    ? findHint(state, puzzle, rules)
+    : { kind: 'none' as const };
   self.postMessage({ id, hint });
 };

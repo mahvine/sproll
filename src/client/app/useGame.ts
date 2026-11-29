@@ -23,13 +23,20 @@ import { pickAutoMerge } from './autoMerge';
 import type { Hint } from './hint';
 import { requestHint } from './hintClient';
 
-export type LastRoll = { dieId: string; direction: Direction; seq: number } | null;
+export type LastRoll = {
+  dieId: string;
+  direction: Direction;
+  seq: number;
+} | null;
 
 /** How long a freshly formed group glows before it merges on its own. */
 export const MERGE_DELAY_MS = 900;
 
 /** Rebuild a session from a saved surviving action log. Invalid logs start fresh. */
-const sessionFrom = (puzzle: Puzzle, actions: readonly Action[] | null): Session => {
+const sessionFrom = (
+  puzzle: Puzzle,
+  actions: readonly Action[] | null
+): Session => {
   const rules = getRuleset(puzzle.rulesetVersion) ?? RULESET_V1;
   const fresh = newSession(puzzle, rules);
   if (!actions || actions.length === 0) return fresh;
@@ -51,18 +58,34 @@ const chain = (s: Session, actions: readonly Action[]): Session => {
 };
 
 /** Planting is followed by an automatic finish once every goal is met. */
-const plantAndMaybeFinish = (s: Session, dieIds: readonly string[], target: FeatureType): Session => {
-  const planted = chain(s, [{ type: 'PLANT', dieIds: [...dieIds].sort(), target }]);
+const plantAndMaybeFinish = (
+  s: Session,
+  dieIds: readonly string[],
+  target: FeatureType
+): Session => {
+  const planted = chain(s, [
+    { type: 'PLANT', dieIds: [...dieIds].sort(), target },
+  ]);
   if (planted === s) return s;
-  return deriveObjectives(current(planted), planted.puzzle).allMet ? chain(planted, [{ type: 'FINISH' }]) : planted;
+  return deriveObjectives(current(planted), planted.puzzle).allMet
+    ? chain(planted, [{ type: 'FINISH' }])
+    : planted;
 };
 
-export const useGame = (puzzle: Puzzle, initialActions: readonly Action[] | null) => {
-  const [session, setSession] = useState<Session>(() => sessionFrom(puzzle, initialActions));
+export const useGame = (
+  puzzle: Puzzle,
+  initialActions: readonly Action[] | null
+) => {
+  const [session, setSession] = useState<Session>(() =>
+    sessionFrom(puzzle, initialActions)
+  );
   const [selected, setSelected] = useState<string | null>(null);
   const [lastRoll, setLastRoll] = useState<LastRoll>(null);
   /** Group waiting to merge; null when none or when the player held it. */
-  const [pending, setPending] = useState<{ dieIds: string[]; target: FeatureType } | null>(null);
+  const [pending, setPending] = useState<{
+    dieIds: string[];
+    target: FeatureType;
+  } | null>(null);
   const [hint, setHint] = useState<Hint | null>(null);
   const [thinking, setThinking] = useState(false);
   const [bump, setBump] = useState(0);
@@ -73,10 +96,19 @@ export const useGame = (puzzle: Puzzle, initialActions: readonly Action[] | null
     latest.current = state;
   }, [state]);
   const rules = session.rules;
-  const objectives = useMemo(() => deriveObjectives(state, puzzle), [state, puzzle]);
-  const score = useMemo(() => calculateScore(state, puzzle, rules), [state, puzzle, rules]);
+  const objectives = useMemo(
+    () => deriveObjectives(state, puzzle),
+    [state, puzzle]
+  );
+  const score = useMemo(
+    () => calculateScore(state, puzzle, rules),
+    [state, puzzle, rules]
+  );
   const remaining = puzzle.moveBudget - state.movesUsed;
-  const previews = useMemo(() => (selected ? legalRolls(state, puzzle, selected) : []), [selected, state, puzzle]);
+  const previews = useMemo(
+    () => (selected ? legalRolls(state, puzzle, selected) : []),
+    [selected, state, puzzle]
+  );
 
   const mergeNow = useCallback(() => {
     if (!pending) return;
@@ -104,7 +136,11 @@ export const useGame = (puzzle: Puzzle, initialActions: readonly Action[] | null
       setHint(null);
       setLastRoll((p) => ({ dieId, direction, seq: (p?.seq ?? 0) + 1 }));
       const st = current(next);
-      const group = pickAutoMerge(st, findPlantCandidates(st, puzzle, rules), dieId);
+      const group = pickAutoMerge(
+        st,
+        findPlantCandidates(st, puzzle, rules),
+        dieId
+      );
       if (group) {
         setSelected(null);
         setPending({ dieIds: group.dieIds, target: group.target });
@@ -153,7 +189,9 @@ export const useGame = (puzzle: Puzzle, initialActions: readonly Action[] | null
   const askHint = useCallback(() => {
     if (state.status !== 'ACTIVE') return;
     // tapping the bulb during a merge glow merges first, then hints from there
-    const base = pending ? plantAndMaybeFinish(session, pending.dieIds, pending.target) : session;
+    const base = pending
+      ? plantAndMaybeFinish(session, pending.dieIds, pending.target)
+      : session;
     if (pending) {
       setSession(base);
       setPending(null);
@@ -167,7 +205,9 @@ export const useGame = (puzzle: Puzzle, initialActions: readonly Action[] | null
       if (latest.current !== st) return; // board changed while thinking
       if (h.kind === 'plant') {
         // the best move is a group already on the board: merge it
-        const c = findPlantCandidates(st, puzzle, rules).find((k) => k.dieIds.join() === [...h.dieIds].sort().join());
+        const c = findPlantCandidates(st, puzzle, rules).find(
+          (k) => k.dieIds.join() === [...h.dieIds].sort().join()
+        );
         if (c) setPending({ dieIds: c.dieIds, target: c.target });
         return;
       }
