@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { FEATURE_NAMES } from '../../shared/engine/index';
+import type { BestResult } from '../../shared/api';
 import type { Action, Direction, Puzzle } from '../../shared/engine/types';
 import { Board } from './Board';
 import { DiePips, FeatureArt, WaterTile } from './art';
@@ -16,6 +17,8 @@ const KEY_DIR: Record<string, Direction> = {
 type Props = {
   puzzle: Puzzle;
   initialActions: Action[] | null;
+  /** Already-verified result being shown again; skips resubmission. */
+  prior?: { best: BestResult; rank: number | null } | null;
   label: string;
   ranked: { dailyId: string; dailyNumber: number; canRank: boolean } | null;
   onActions?: (actions: readonly Action[], finished: boolean) => void;
@@ -125,7 +128,7 @@ export const Play = (props: Props) => {
       <Board game={game} />
 
       {state.status === 'FINISHED' ? (
-        <Results game={game} ranked={ranked} onReplay={props.onNext} />
+        <Results game={game} ranked={ranked} prior={props.prior ?? null} onReplay={props.onNext} />
       ) : (
         <nav className="controls" aria-label="Actions">
           <button

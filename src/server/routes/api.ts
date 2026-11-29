@@ -15,6 +15,8 @@ import { isDateString, nextResetUtc, utcDate } from '../../shared/puzzles/daily'
 import { verifySubmission } from '../core/verify';
 import {
   allowRequest,
+  clearDraft,
+  loadBestActions,
   dailyIdForPost,
   getDaily,
   loadBest,
@@ -63,9 +65,14 @@ api.get('/init', async (c) => {
     const daily = await getDaily(await resolveDailyDate());
     const userId = context.userId;
     const username = userId ? ((await reddit.getCurrentUsername()) ?? null) : null;
-    const [draft, best] = userId
-      ? await Promise.all([loadDraft(daily.dailyId, userId), loadBest(daily.dailyId, userId)])
-      : [null, null];
+    const [draft, best, bestActions, rank] = userId
+      ? await Promise.all([
+          loadDraft(daily.dailyId, userId),
+          loadBest(daily.dailyId, userId),
+          loadBestActions(daily.dailyId, userId),
+          rankOf(daily.dailyId, userId),
+        ])
+      : [null, null, null, null];
     return c.json<InitResponse>({
       type: 'init',
       dailyId: daily.dailyId,
@@ -78,6 +85,8 @@ api.get('/init', async (c) => {
       canRank: Boolean(userId),
       draft,
       best,
+      bestActions,
+      rank,
     });
   } catch (e) {
     console.error('init failed', e);
@@ -118,10 +127,12 @@ api.post('/submit', async (c) => {
   const v = verifySubmission(daily.puzzle, body, { requireFinished: true });
   if (!v.ok) return err(c, 400, v.error.code, v.error.message);
   const username = (await reddit.getCurrentUsername()) ?? 'gardener';
-  const { actions: _actions, ...rest } = v.value;
+  const { actions, ...rest } = v.value;
   const result: BestResult = { ...rest, username, submittedAt: new Date().toISOString() };
   try {
-    const { best, improved } = await submitBest(daily.dailyId, userId, result);
+    const { best, improved } = await submitBest(daily.dailyId, userId, result, actions);
+    // the run is complete: drop the in-progress save so the post reopens to the result
+    await clearDraft(daily.dailyId, userId);
     const rank = await rankOf(daily.dailyId, userId);
     return c.json<SubmitResponse>({ type: 'submit', result, best, improved, rank });
   } catch (e) {

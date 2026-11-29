@@ -24,8 +24,12 @@ export type InitResponse = {
   username: string | null;
   /** Ranked submission requires a logged-in Reddit user. */
   canRank: boolean;
+  /** Unfinished run in progress (e.g. a replay); takes precedence over the finished garden. */
   draft: Action[] | null;
   best: BestResult | null;
+  /** Verified action log of the best finished garden, to show it again on return. */
+  bestActions: Action[] | null;
+  rank: number | null;
 };
 
 export type DraftRequest = { dailyId: string; actions: Action[] };

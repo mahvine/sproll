@@ -42,8 +42,8 @@ export const App = () => {
   const timer = useRef<number | undefined>(undefined);
   const saveDraft = useCallback(
     (actions: readonly Action[], finished: boolean) => {
+      window.clearTimeout(timer.current); // a finished run must not leave a stale save behind
       if (!init?.canRank || finished) return;
-      window.clearTimeout(timer.current);
       timer.current = window.setTimeout(() => {
         api.draft({ dailyId: init.dailyId, actions: [...actions] }).catch((err: unknown) => console.warn('draft save failed', err));
       }, 700);
@@ -66,9 +66,10 @@ export const App = () => {
       <Play
         key={`daily-${screen.run}`}
         puzzle={init.puzzle}
-        initialActions={screen.run === 0 ? init.draft : null}
+        initialActions={screen.run === 0 ? (init.draft ?? init.bestActions) : null}
         label={`#${init.dailyNumber} · ${init.date}`}
         ranked={{ dailyId: init.dailyId, dailyNumber: init.dailyNumber, canRank: init.canRank }}
+        prior={screen.run === 0 && !init.draft && init.best && init.bestActions ? { best: init.best, rank: init.rank } : null}
         onActions={saveDraft}
         onNext={() => setScreen({ kind: 'daily', run: screen.run + 1 })}
         {...common}

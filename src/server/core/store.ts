@@ -11,6 +11,7 @@ const k = {
   postForDay: (dailyId: string) => `daypost:${dailyId}`,
   draft: (dailyId: string, userId: string) => `draft:${dailyId}:${userId}`,
   best: (dailyId: string, userId: string) => `best:${dailyId}:${userId}`,
+  bestLog: (dailyId: string, userId: string) => `bestlog:${dailyId}:${userId}`,
   board: (dailyId: string) => `lb:${dailyId}`,
   rate: (userId: string) => `rate:${userId}`,
 };
@@ -46,6 +47,13 @@ export const loadDraft = async (dailyId: string, userId: string): Promise<Action
   return raw ? (JSON.parse(raw) as Action[]) : null;
 };
 
+export const clearDraft = (dailyId: string, userId: string) => redis.del(k.draft(dailyId, userId));
+
+export const loadBestActions = async (dailyId: string, userId: string): Promise<Action[] | null> => {
+  const raw = await redis.get(k.bestLog(dailyId, userId));
+  return raw ? (JSON.parse(raw) as Action[]) : null;
+};
+
 export const loadBest = async (dailyId: string, userId: string): Promise<BestResult | null> => {
   const raw = await redis.get(k.best(dailyId, userId));
   return raw ? (JSON.parse(raw) as BestResult) : null;
@@ -59,7 +67,8 @@ export const isBetter = (a: BestResult, b: BestResult | null): boolean =>
 export const submitBest = async (
   dailyId: string,
   userId: string,
-  result: BestResult
+  result: BestResult,
+  actions: readonly Action[]
 ): Promise<{ best: BestResult; improved: boolean }> => {
   const key = k.best(dailyId, userId);
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -72,6 +81,7 @@ export const submitBest = async (
     }
     await tx.multi();
     await tx.set(key, JSON.stringify(result));
+    await tx.set(k.bestLog(dailyId, userId), JSON.stringify(actions));
     await tx.zAdd(k.board(dailyId), { member: userId, score: result.score });
     try {
       const res: unknown = await tx.exec();

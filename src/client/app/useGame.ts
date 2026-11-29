@@ -34,7 +34,8 @@ const sessionFrom = (puzzle: Puzzle, actions: readonly Action[] | null): Session
   const fresh = newSession(puzzle, rules);
   if (!actions || actions.length === 0) return fresh;
   const r = replay(puzzle, rules, actions);
-  if (!r.ok || r.value.state.status === 'FINISHED') return fresh;
+  // a finished log is restored too, so a returning player sees their garden
+  if (!r.ok) return fresh;
   return { ...fresh, actions: [...actions], states: r.value.states };
 };
 
