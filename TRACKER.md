@@ -37,7 +37,7 @@ Judges score from the demo post, so the game must explain itself. Criteria are e
 
 ### Delightful UX
 - [ ] **Wordless first-run hint**: no tutorial now, so a first-time judge may not know what to do. Idea: on first visit, an animated hand taps a die, then taps a ghost.
-- [ ] **Harmony feedback**: show a small ♥ popping up between gardens that earn harmony (the ♥ score is currently unexplained)
+- [x] **Bonus legend**: tap ♥ (top bar or result strip) to see the picture legend of bonus pairs and variety; earned rows light up
 - [ ] Merge moment: a stronger sprout or celebration when a group merges; a celebration when the garden completes
 - [ ] Optional: sound (soft roll click, chime on merge), with a mute toggle
 - [ ] Consider a goal hint when a die's face matches no goal (e.g. dim goal chips that are already done)

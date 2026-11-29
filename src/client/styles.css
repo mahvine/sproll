@@ -704,3 +704,81 @@ button {
     height: 44px;
   }
 }
+
+/* ---------- bonus legend ---------- */
+.harmony-btn {
+  border: none;
+  background: none;
+  padding: 0 2px;
+  font: inherit;
+  font-weight: 900;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-bottom: 2px dotted var(--muted);
+}
+.harmony-btn span {
+  color: var(--accent);
+}
+.sheet.legend {
+  max-width: 320px;
+  border-radius: 18px;
+  margin-bottom: auto;
+  margin-top: auto;
+  padding: 10px 14px 14px;
+}
+.overlay.popup {
+  position: fixed;
+  align-items: center;
+  padding: 12px;
+}
+.overlay.popup .sheet {
+  border-radius: 18px;
+}
+.legend-total {
+  margin: 0 0 4px;
+  font-size: 1.5rem;
+  font-weight: 900;
+}
+.legend-total,
+.legend-total::first-letter {
+  color: var(--ink);
+}
+.legend ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  opacity: 0.6;
+}
+.legend li.earned {
+  opacity: 1;
+  background: #fff3c4;
+  outline: 2px solid var(--sun);
+}
+.legend-icon {
+  width: 34px;
+  height: 34px;
+  display: inline-block;
+}
+.legend-icon svg {
+  width: 100%;
+  height: 100%;
+  animation: none !important;
+}
+.legend-touch {
+  font-weight: 900;
+  color: var(--muted);
+}
+.legend-pts {
+  margin-left: auto;
+  font-weight: 900;
+  font-size: 1.1rem;
+}

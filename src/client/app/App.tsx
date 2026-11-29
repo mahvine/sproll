@@ -45,13 +45,18 @@ export const App = () => {
       window.clearTimeout(timer.current); // a finished run must not leave a stale save behind
       if (!init?.canRank || finished) return;
       timer.current = window.setTimeout(() => {
-        api.draft({ dailyId: init.dailyId, actions: [...actions] }).catch((err: unknown) => console.warn('draft save failed', err));
+        api
+          .draft({ dailyId: init.dailyId, actions: [...actions] })
+          .catch((err: unknown) => console.warn('draft save failed', err));
       }, 700);
     },
     [init]
   );
 
-  const common = { reducedMotion: settings.reducedMotion, onToggleMotion: toggleMotion };
+  const common = {
+    reducedMotion: settings.reducedMotion,
+    onToggleMotion: toggleMotion,
+  };
   const toMenu = () => setScreen({ kind: 'menu' });
 
   if (screen.kind === 'loading')
@@ -66,10 +71,20 @@ export const App = () => {
       <Play
         key={`daily-${screen.run}`}
         puzzle={init.puzzle}
-        initialActions={screen.run === 0 ? (init.draft ?? init.bestActions) : null}
+        initialActions={
+          screen.run === 0 ? (init.draft ?? init.bestActions) : null
+        }
         label={`#${init.dailyNumber} · ${init.date}`}
-        ranked={{ dailyId: init.dailyId, dailyNumber: init.dailyNumber, canRank: init.canRank }}
-        prior={screen.run === 0 && !init.draft && init.best && init.bestActions ? { best: init.best, rank: init.rank } : null}
+        ranked={{
+          dailyId: init.dailyId,
+          dailyNumber: init.dailyNumber,
+          canRank: init.canRank,
+        }}
+        prior={
+          screen.run === 0 && !init.draft && init.best && init.bestActions
+            ? { best: init.best, rank: init.rank }
+            : null
+        }
         onActions={saveDraft}
         onNext={() => setScreen({ kind: 'daily', run: screen.run + 1 })}
         {...common}
@@ -96,15 +111,29 @@ export const App = () => {
       <span className="wordmark big">SPROLL</span>
       {init && (
         <>
-          <span className="muted">#{init.dailyNumber}{init.best ? ` · ★ ${init.best.score}` : ''}</span>
-          <button className="btn primary round big" onClick={() => setScreen({ kind: 'daily', run: init.draft ? 0 : 1 })} aria-label="Play">
+          <span className="muted">
+            #{init.dailyNumber}
+            {init.best ? ` · ★ ${init.best.score}` : ''}
+          </span>
+          <button
+            className="btn primary round big"
+            onClick={() =>
+              setScreen({ kind: 'daily', run: init.draft ? 0 : 1 })
+            }
+            aria-label="Play"
+          >
             ▶
           </button>
         </>
       )}
       {offline &&
         practice.map((p, i) => (
-          <button key={p.id} className="btn" onClick={() => setScreen({ kind: 'practice', puzzle: p, run: 0 })} aria-label={p.title ?? p.id}>
+          <button
+            key={p.id}
+            className="btn"
+            onClick={() => setScreen({ kind: 'practice', puzzle: p, run: 0 })}
+            aria-label={p.title ?? p.id}
+          >
             {i + 1}
           </button>
         ))}

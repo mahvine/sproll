@@ -1,8 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { showToast } from '@devvit/web/client';
-import type { BestResult, LeaderboardResponse, SubmitResponse } from '../../shared/api';
+import type {
+  BestResult,
+  LeaderboardResponse,
+  SubmitResponse,
+} from '../../shared/api';
 import type { Game } from './useGame';
 import { api, ApiError } from './api';
+import { HarmonyButton } from './HarmonyLegend';
+import { Popup } from './Popup';
 
 type Props = {
   game: Game;
@@ -20,7 +26,16 @@ export const Results = ({ game, ranked, prior, onReplay }: Props) => {
     error?: string;
   }>({
     ...(prior
-      ? { status: 'done', res: { type: 'submit', result: prior.best, best: prior.best, improved: false, rank: prior.rank } }
+      ? {
+          status: 'done',
+          res: {
+            type: 'submit',
+            result: prior.best,
+            best: prior.best,
+            improved: false,
+            rank: prior.rank,
+          },
+        }
       : { status: ranked?.canRank ? 'sending' : 'idle' }),
   });
   const [board, setBoard] = useState<LeaderboardResponse | null>(null);
@@ -84,7 +99,6 @@ export const Results = ({ game, ranked, prior, onReplay }: Props) => {
 
   const rows: [string, string, number][] = [
     ['🌿', 'Garden', score.base],
-    ['♥', 'Harmony', score.harmony + score.biodiversity],
     ['🎲', 'Unused rolls', score.efficiency],
   ];
 
@@ -101,6 +115,7 @@ export const Results = ({ game, ranked, prior, onReplay }: Props) => {
               {v}
             </span>
           ))}
+          <HarmonyButton score={score} rules={game.rules} />
         </span>
         {submit.res && (
           <span className="muted">
@@ -155,29 +170,27 @@ export const Results = ({ game, ranked, prior, onReplay }: Props) => {
         </button>
       </div>
       {showBoard && board && (
-        <div className="overlay" onClick={() => setShowBoard(false)}>
-          <div className="sheet" role="dialog" aria-label="Leaderboard">
-            <ol className="leaderboard">
-              {board.entries.map((e) => (
-                <li
-                  key={`${e.rank}-${e.username}`}
-                  className={board.me?.username === e.username ? 'me' : ''}
-                >
-                  <span className="rank">{e.rank}</span>
-                  <span className="who">u/{e.username}</span>
-                  <span className="pts">{e.score}</span>
-                </li>
-              ))}
-            </ol>
-            <button
-              className="btn round"
-              onClick={() => setShowBoard(false)}
-              aria-label="Close"
-            >
-              ✕
-            </button>
-          </div>
-        </div>
+        <Popup onClose={() => setShowBoard(false)} label="Leaderboard">
+          <ol className="leaderboard">
+            {board.entries.map((e) => (
+              <li
+                key={`${e.rank}-${e.username}`}
+                className={board.me?.username === e.username ? 'me' : ''}
+              >
+                <span className="rank">{e.rank}</span>
+                <span className="who">u/{e.username}</span>
+                <span className="pts">{e.score}</span>
+              </li>
+            ))}
+          </ol>
+          <button
+            className="btn round"
+            onClick={() => setShowBoard(false)}
+            aria-label="Close"
+          >
+            ✕
+          </button>
+        </Popup>
       )}
     </section>
   );

@@ -3,6 +3,7 @@ import { FEATURE_NAMES } from '../../shared/engine/index';
 import type { BestResult } from '../../shared/api';
 import type { Action, Direction, Puzzle } from '../../shared/engine/types';
 import { Board } from './Board';
+import { HarmonyButton } from './HarmonyLegend';
 import { DiePips, FeatureArt, WaterTile } from './art';
 import { Results } from './Results';
 import { useGame } from './useGame';
@@ -118,6 +119,7 @@ export const Play = (props: Props) => {
             <span aria-hidden="true">🎲</span>
             {remaining}
           </span>
+          <HarmonyButton score={score} rules={game.rules} className="counter" />
           <span className="counter" aria-label={`Score ${score.total}`}>
             <span aria-hidden="true">★</span>
             {score.total}
@@ -128,7 +130,12 @@ export const Play = (props: Props) => {
       <Board game={game} />
 
       {state.status === 'FINISHED' ? (
-        <Results game={game} ranked={ranked} prior={props.prior ?? null} onReplay={props.onNext} />
+        <Results
+          game={game}
+          ranked={ranked}
+          prior={props.prior ?? null}
+          onReplay={props.onNext}
+        />
       ) : (
         <nav className="controls" aria-label="Actions">
           <button
