@@ -1,6 +1,6 @@
 {
   "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
-  "name": "sproll",
+  "name": "play-sproll",
   "post": {
     "dir": "dist/client",
     "entrypoints": {
@@ -49,5 +49,8 @@
         "cron": "5 0 * * *"
       }
     }
+  },
+  "dev": {
+    "subreddit": "play_sproll_dev"
   }
 }
