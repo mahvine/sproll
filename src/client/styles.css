@@ -164,8 +164,11 @@ button {
 }
 .top {
   display: flex;
-  justify-content: space-between;
+  gap: 6px;
   align-items: center;
+}
+.top .brand {
+  margin-right: auto;
 }
 .brand {
   display: flex;
@@ -915,4 +918,118 @@ button {
 }
 [data-motion='reduced'] .guide-hand span {
   animation: none !important;
+}
+
+/* ---------- how to play ---------- */
+.sheet.htp {
+  max-width: 380px;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 10px 14px 14px;
+  text-align: left;
+}
+.htp-title {
+  margin: 0 0 6px;
+  text-align: center;
+  font-size: 1.25rem;
+}
+.htp-steps {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.htp-step {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.htp-num {
+  flex: 0 0 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 900;
+  font-size: 0.8rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 6px;
+}
+.htp-body {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.htp-pic {
+  flex: 0 0 96px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.htp-body p {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.25;
+}
+.htp-die,
+.htp-garden {
+  width: 30px;
+  height: 30px;
+  display: inline-block;
+}
+.htp-die svg,
+.htp-garden svg {
+  width: 100%;
+  height: 100%;
+  animation: none !important;
+}
+.htp-arrow {
+  font-weight: 900;
+  color: var(--muted);
+}
+.htp-goal {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  padding: 0 4px;
+  background: #cfe0b4;
+}
+.htp-check,
+.htp-bonus {
+  font-weight: 900;
+  color: var(--ok);
+}
+.htp-bonus {
+  color: var(--accent);
+  font-size: 1.2rem;
+}
+.htp-tools {
+  font-size: 1.2rem;
+  letter-spacing: 4px;
+}
+.htp-footer {
+  position: sticky;
+  bottom: -14px;
+  margin: 0 -14px -14px;
+  padding: 8px 14px 12px;
+  background: var(--paper);
+  border-top: 2px dashed var(--paper-2);
+}
+.htp .btn.wide {
+  display: block;
+  margin: 0 auto;
+}
+@media (max-height: 560px) {
+  .htp-steps {
+    gap: 5px;
+  }
+  .htp-body p {
+    font-size: 0.78rem;
+  }
 }

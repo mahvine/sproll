@@ -4,6 +4,7 @@ import { requestHint } from './hintClient';
 import type { BestResult } from '../../shared/api';
 import type { Action, Direction, Puzzle } from '../../shared/engine/types';
 import { Board } from './Board';
+import { HowToPlay } from './HowToPlay';
 import { HarmonyButton } from './HarmonyLegend';
 import { DiePips, FeatureArt, WaterTile } from './art';
 import { Results } from './Results';
@@ -49,7 +50,12 @@ export const Play = (props: Props) => {
   const [confirmRestart, setConfirmRestart] = useState(false);
 
   // First-run guide: a hand taps a good die, then the ghost to roll it into.
+  // First visit: the how-to-play card opens by itself; the guide hand follows once it is closed.
+  const [showHelp, setShowHelp] = useState(
+    () => Boolean(props.firstRun) && props.initialActions === null
+  );
   const guiding =
+    !showHelp &&
     Boolean(props.firstRun) &&
     game.session.actions.length === 0 &&
     state.status === 'ACTIVE';
@@ -146,6 +152,13 @@ export const Play = (props: Props) => {
         </div>
         <button
           className="icon-btn"
+          onClick={() => setShowHelp(true)}
+          aria-label="How to play"
+        >
+          ?
+        </button>
+        <button
+          className="icon-btn"
           onClick={props.onToggleMotion}
           aria-label={props.reducedMotion ? 'Enable motion' : 'Reduce motion'}
         >
@@ -233,6 +246,8 @@ export const Play = (props: Props) => {
           </button>
         </nav>
       )}
+
+      {showHelp && <HowToPlay onClose={() => setShowHelp(false)} />}
 
       {confirmRestart && (
         <div className="sheet small" role="alertdialog" aria-label="Restart?">
