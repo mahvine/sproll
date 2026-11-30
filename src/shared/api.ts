@@ -78,6 +78,8 @@ export type ShareResponse = {
   type: 'share';
   commentUrl: string | null;
   alreadyShared: boolean;
+  /** False when Reddit attributed the comment to the app account (app not yet approved). */
+  asPlayer?: boolean;
 };
 
 export type ErrorResponse = { type: 'error'; code: string; message: string };

@@ -62,6 +62,8 @@ Judges score from the demo post, so the game must explain itself. Criteria are e
 - [ ] Review the [Devvit rules / content policy](https://developers.reddit.com/docs) for apps
 
 ### Reddit-y (community, own identity)
+- [x] Comments attributed to the app account (playtest / before Reddit approval) get the player's name added: `🌱 **u/name**'s garden`
+- [ ] Ask Reddit/Devvit (r/Devvit, Discord) whether hackathon apps can get user-action approval so comments come from the player during judging
 - [x] Player flair shows their latest daily result and play streak (e.g. `🌿 SPROLL #12 ★295 · 🔥3`) next to their name on every comment, like other daily games
 - [ ] Verify on Reddit: the app may need flair permission, and user flair must be enabled in the subreddit settings for flair to show
 - [x] Results card remembers your posted comment (shows 'Posted · View'); asks again only if you beat the posted score

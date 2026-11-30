@@ -149,7 +149,11 @@ export const Results = ({
         url: res.commentUrl,
       });
       showToast(
-        res.alreadyShared ? 'Already posted today 💬' : 'Comment posted 💬'
+        res.alreadyShared
+          ? 'Already posted today 💬'
+          : res.asPlayer === false
+            ? 'Posted by SPROLL with your name 💬'
+            : 'Comment posted 💬'
       );
     } catch (e) {
       setPost({

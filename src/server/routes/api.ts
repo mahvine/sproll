@@ -304,12 +304,25 @@ api.post('/share', async (c) => {
       text,
       runAs: 'USER',
     });
+    // Before Reddit approves the app (playtest / unpublished), "as the user"
+    // comments are attributed to the app account for everyone but the owner.
+    // In that case, name the player in the comment so it's still theirs.
+    const player = best.username;
+    const asPlayer = comment.authorName.toLowerCase() === player.toLowerCase();
+    if (!asPlayer) {
+      try {
+        await comment.edit({ text: `🌱 **u/${player}**'s garden\n\n${text}` });
+      } catch (e) {
+        console.warn('could not add player name to app-attributed comment', e);
+      }
+    }
     const url = comment.permalink ?? null;
     await recordShared(daily.dailyId, userId, best.score, url);
     return c.json<ShareResponse>({
       type: 'share',
       commentUrl: url,
       alreadyShared: false,
+      asPlayer,
     });
   } catch (e) {
     console.error('share failed', e);
