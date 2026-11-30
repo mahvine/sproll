@@ -1520,3 +1520,56 @@ body,
 .post-ask .btn {
   min-height: 40px;
 }
+
+/* ---------- percentile standing (30+ players) ---------- */
+.standing {
+  margin: 6px auto 4px;
+  max-width: 280px;
+}
+.standing-top {
+  margin: 0;
+  font-weight: 700;
+  font-size: 1.15rem;
+}
+.standing-top .muted {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.standing-sub {
+  margin: 0 0 6px;
+  font-size: 0.85rem;
+}
+.hist {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 56px;
+  padding: 0 2px;
+  border-bottom: 2px solid var(--ink);
+}
+.hist-bar {
+  position: relative;
+  flex: 1;
+  background: var(--soil-b);
+  border: 1.5px solid var(--ink);
+  border-bottom: none;
+  border-radius: 4px 4px 0 0;
+}
+.hist-bar.mine {
+  background: var(--sun);
+}
+.hist-you {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.hist-axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  margin-top: 2px;
+}

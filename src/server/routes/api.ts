@@ -26,6 +26,7 @@ import {
   type DailyPick,
 } from '../../shared/puzzles/daily';
 import { verifySubmission } from '../core/verify';
+import { PERCENTILE_MIN_PLAYERS, standing } from '../../shared/standing';
 import { flairText, setScoreFlair } from '../core/flair';
 import {
   allowRequest,
@@ -38,6 +39,7 @@ import {
   dailyIdForPost,
   getDaily,
   getLevel,
+  allScores,
   recordPlayDay,
   guideFor,
   loadBest,
@@ -250,12 +252,18 @@ api.get('/leaderboard', async (c) => {
         harmony: best.harmony,
       };
   }
+  // with many players a top list is mostly ties: give the viewer their percentile instead
+  const stand =
+    me && total >= PERCENTILE_MIN_PLAYERS
+      ? standing(await allScores(dailyId), me.score)
+      : undefined;
   return c.json<LeaderboardResponse>({
     type: 'leaderboard',
     dailyId,
     entries,
     me,
     total,
+    ...(stand ? { standing: stand } : {}),
   });
 });
 

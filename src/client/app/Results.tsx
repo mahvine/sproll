@@ -11,6 +11,7 @@ import { api } from './api';
 import { HarmonyButton } from './HarmonyLegend';
 import { Popup } from './Popup';
 import { pickPrompt } from './sharePrompts';
+import { StandingView } from './StandingView';
 
 type Props = {
   game: Game;
@@ -263,7 +264,8 @@ export const Results = ({
             ))}
           </ul>
           <div className="rc-standing">{standing}</div>
-          {board && board.entries.length > 0 && (
+          {board?.standing && <StandingView s={board.standing} />}
+          {board && !board.standing && board.entries.length > 0 && (
             <ol className="leaderboard" aria-label="Top gardeners">
               {board.entries.slice(0, 5).map((e) => (
                 <li

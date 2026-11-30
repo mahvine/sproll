@@ -260,3 +260,9 @@ export const recordPlayDay = async (
   if (next !== prev) await redis.set(k.streak(userId), JSON.stringify(next));
   return next.count;
 };
+
+/** Every score on a puzzle's board (for percentile standing). */
+export const allScores = async (dailyId: string): Promise<number[]> =>
+  (await redis.zRange(k.board(dailyId), 0, -1, { by: 'rank' })).map(
+    (r) => r.score
+  );

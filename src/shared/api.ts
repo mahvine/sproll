@@ -1,3 +1,4 @@
+import type { Standing } from './standing';
 import type { Action, Puzzle } from './engine/types';
 
 export type BestResult = {
@@ -71,6 +72,8 @@ export type LeaderboardResponse = {
   entries: LeaderboardEntry[];
   me: LeaderboardEntry | null;
   total: number;
+  /** From PERCENTILE_MIN_PLAYERS players on: where the viewer stands (instead of a crowded top list). */
+  standing?: Standing;
 };
 
 export type ShareRequest = { dailyId: string };
