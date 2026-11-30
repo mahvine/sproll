@@ -237,12 +237,8 @@ export const Play = (props: Props) => {
             )}
           </span>
         </div>
-        <button
-          className="icon-btn"
-          onClick={() => setShowHelp(true)}
-          aria-label="How to play"
-        >
-          ?
+        <button className="help-btn" onClick={() => setShowHelp(true)}>
+          How to play?
         </button>
         <SoundButton />
         <button

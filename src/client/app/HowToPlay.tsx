@@ -91,18 +91,6 @@ export const HowToPlay = ({ onClose }: { onClose: () => void }) => (
           <p className="htp-note">5 fives → mushrooms · 6 sixes → blossoms</p>
         </div>
       </li>
-      <Step
-        n={3}
-        pic={
-          <span className="htp-goal">
-            <Garden type={3} />
-            <Die face={3} />
-            <span className="htp-check">✓</span>
-          </span>
-        }
-      >
-        Grow every <b>goal</b> before your <b>🎲 rolls</b> run out.
-      </Step>
     </ol>
     <div className="htp-footer">
       <button className="btn primary wide" onClick={onClose}>

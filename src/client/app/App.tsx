@@ -13,6 +13,18 @@ type Screen =
   | { kind: 'daily'; run: number }
   | { kind: 'practice'; puzzle: Puzzle; run: number };
 
+/** `2026-11-30` → `Nov 30` (UTC, the daily's own date). */
+const shortDate = (iso: string): string => {
+  const d = new Date(`${iso}T00:00:00Z`);
+  return Number.isNaN(d.getTime())
+    ? iso
+    : d.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        timeZone: 'UTC',
+      });
+};
+
 export const App = () => {
   const { settings, toggleMotion } = useSettings();
   const [init, setInit] = useState<InitResponse | null>(null);
@@ -103,7 +115,7 @@ export const App = () => {
         label={
           init.kind === 'level'
             ? `Level ${init.dailyNumber}`
-            : `#${init.dailyNumber} · ${init.date}`
+            : `#${init.dailyNumber} · ${shortDate(init.date)}`
         }
         ranked={{
           dailyId: init.dailyId,
