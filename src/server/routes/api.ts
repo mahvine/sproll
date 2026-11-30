@@ -294,7 +294,12 @@ api.post('/share', async (c) => {
     });
   } catch (e) {
     console.error('share failed', e);
-    return err(c, 500, 'SHARE_FAILED', 'Could not post the comment.');
+    // pass Reddit's reason through so the player (and the dev) can see why
+    const reason =
+      e instanceof Error
+        ? e.message.split('\n')[0]!.slice(0, 160)
+        : 'unknown error';
+    return err(c, 500, 'SHARE_FAILED', `Could not post the comment: ${reason}`);
   }
 });
 

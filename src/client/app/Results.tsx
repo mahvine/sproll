@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { showToast } from '@devvit/web/client';
+import { navigateTo, showToast } from '@devvit/web/client';
 import type {
   BestResult,
   LeaderboardResponse,
@@ -7,9 +7,10 @@ import type {
 } from '../../shared/api';
 import type { Game } from './useGame';
 import { shareText as buildShareText } from '../../shared/engine/share';
-import { api, ApiError } from './api';
+import { api } from './api';
 import { HarmonyButton } from './HarmonyLegend';
 import { Popup } from './Popup';
+import { pickPrompt } from './sharePrompts';
 
 type Props = {
   game: Game;
@@ -98,21 +99,56 @@ export const Results = ({
     false
   );
 
-  const share = async () => {
+  // ---- post as a comment: honest prompt, explicit "Post comment" / "Not now" ----
+  const [post, setPost] = useState<
+    | { status: 'ask' }
+    | { status: 'posting' }
+    | { status: 'posted'; url: string | null; already: boolean }
+    | { status: 'declined' }
+    | { status: 'failed'; reason: string }
+  >({ status: 'ask' });
+  const prompt = pickPrompt({
+    key: `${ranked?.dailyId ?? puzzle.id}:${score.total}`,
+    improved: Boolean(submit.res?.improved),
+    rank: submit.res?.rank ?? null,
+    synergy: score.harmony + score.biodiversity,
+    belowAverage:
+      board !== null &&
+      board.entries.length >= 3 &&
+      score.total <
+        board.entries.reduce((n, e) => n + e.score, 0) / board.entries.length,
+  });
+
+  const postComment = async () => {
     if (!ranked) return;
     setSharing(true);
+    setPost({ status: 'posting' });
     try {
       const res = await api.share({ dailyId: ranked.dailyId });
-      showToast(res.alreadyShared ? '💬 ✓' : '💬 🌱');
+      setPost({
+        status: 'posted',
+        url: res.commentUrl,
+        already: res.alreadyShared,
+      });
+      showToast(
+        res.alreadyShared ? 'Already posted today 💬' : 'Comment posted 💬'
+      );
     } catch (e) {
-      try {
-        await navigator.clipboard.writeText(clipboardText);
-        showToast(e instanceof ApiError ? '📋 ✓' : '📋');
-      } catch {
-        showToast('Could not share right now');
-      }
+      setPost({
+        status: 'failed',
+        reason: e instanceof Error ? e.message : 'Unknown error',
+      });
     } finally {
       setSharing(false);
+    }
+  };
+
+  const copyResult = async () => {
+    try {
+      await navigator.clipboard.writeText(clipboardText);
+      showToast('Result copied 📋');
+    } catch {
+      showToast('Could not copy right now');
     }
   };
 
@@ -216,6 +252,67 @@ export const Results = ({
               ))}
             </ol>
           )}
+          {ranked?.canRank && submit.status === 'done' && (
+            <div className="post-ask" aria-live="polite">
+              {post.status === 'ask' && (
+                <>
+                  <p className="post-q">{prompt}</p>
+                  <div className="row">
+                    <button
+                      className="btn primary"
+                      onClick={() => void postComment()}
+                      disabled={sharing}
+                    >
+                      💬 Post comment
+                    </button>
+                    <button
+                      className="btn"
+                      onClick={() => setPost({ status: 'declined' })}
+                    >
+                      Not now
+                    </button>
+                  </div>
+                </>
+              )}
+              {post.status === 'posting' && <p className="post-q">Posting…</p>}
+              {post.status === 'posted' && (
+                <p className="post-q">
+                  {post.already
+                    ? 'Already in today’s thread 💬'
+                    : 'Posted to the comments 💬'}{' '}
+                  {post.url && (
+                    <button
+                      className="link"
+                      onClick={() => post.url && navigateTo(post.url)}
+                    >
+                      View
+                    </button>
+                  )}
+                </p>
+              )}
+              {post.status === 'declined' && (
+                <button
+                  className="link"
+                  onClick={() => setPost({ status: 'ask' })}
+                >
+                  Post a comment after all?
+                </button>
+              )}
+              {post.status === 'failed' && (
+                <div>
+                  <p className="post-q warn">{post.reason}</p>
+                  <div className="row">
+                    <button className="btn" onClick={() => void postComment()}>
+                      Try again
+                    </button>
+                    <button className="btn" onClick={() => void copyResult()}>
+                      📋 Copy instead
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
           <div className="row">
             <button
               className="btn round"
@@ -224,16 +321,6 @@ export const Results = ({
             >
               ✕
             </button>
-            {ranked && submit.status === 'done' && (
-              <button
-                className="btn round"
-                onClick={() => void share()}
-                disabled={sharing}
-                aria-label="Share"
-              >
-                ↗
-              </button>
-            )}
             <button
               className="btn round primary"
               onClick={onReplay}

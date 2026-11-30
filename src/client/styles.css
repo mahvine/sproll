@@ -1500,3 +1500,23 @@ body,
 .die-sprout.ghost {
   opacity: 0.55;
 }
+
+/* ---------- post-a-comment prompt ---------- */
+.post-ask {
+  margin: 8px 0 2px;
+  padding: 8px 10px;
+  border: 2px dashed var(--paper-2);
+  border-radius: 12px;
+  background: #fff8e4;
+}
+.post-q {
+  margin: 0 0 6px;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.post-ask .row {
+  margin-top: 4px;
+}
+.post-ask .btn {
+  min-height: 40px;
+}
