@@ -1,10 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FEATURE_NAMES, legalRolls } from '../../shared/engine/index';
 import { requestHint } from './hintClient';
 import type { BestResult } from '../../shared/api';
-import type { Action, Direction, Puzzle } from '../../shared/engine/types';
+import type {
+  Action,
+  Direction,
+  FeatureType,
+  Puzzle,
+} from '../../shared/engine/types';
 import { Board } from './Board';
 import { HowToPlay } from './HowToPlay';
+import { Celebration, FlyingChecks } from './Effects';
+import { measureFlight, usePops, type Flight } from './effectsUtil';
 import { HarmonyButton } from './HarmonyLegend';
 import { DiePips, FeatureArt, WaterTile } from './art';
 import { Results } from './Results';
@@ -23,10 +30,12 @@ const KEY_DIR: Record<string, Direction> = {
 type Props = {
   puzzle: Puzzle;
   initialActions: Action[] | null;
+  /** Verified solution; the 💡 hint follows it while the player is on its path. */
+  guide?: Action[] | null;
   /** Already-verified result being shown again; skips resubmission. */
   prior?: { best: BestResult; rank: number | null } | null;
   label: string;
-  ranked: { dailyId: string; dailyNumber: number; canRank: boolean } | null;
+  ranked: { dailyId: string; title: string; canRank: boolean } | null;
   onActions?: (actions: readonly Action[], finished: boolean) => void;
   onNext: () => void;
   /** Show the wordless guide hand until the first roll. */
@@ -45,7 +54,7 @@ const ObjectiveIcon = ({ type }: { type: 2 | 3 | 4 | 5 | 6 }) =>
 
 export const Play = (props: Props) => {
   const { puzzle, ranked } = props;
-  const game = useGame(puzzle, props.initialActions);
+  const game = useGame(puzzle, props.initialActions, props.guide ?? null);
   const { state, objectives, score, remaining } = game;
   const [confirmRestart, setConfirmRestart] = useState(false);
 
@@ -63,17 +72,18 @@ export const Play = (props: Props) => {
     dieId: string;
     direction: Direction;
   } | null>(null);
+  const solution = props.guide ?? null;
   useEffect(() => {
     if (!guiding || suggested) return;
     let live = true;
-    void requestHint(game.state, puzzle, game.rules).then((h) => {
+    void requestHint(game.state, puzzle, game.rules, solution).then((h) => {
       if (live && h.kind === 'roll')
         setSuggested({ dieId: h.dieId, direction: h.direction });
     });
     return () => {
       live = false;
     };
-  }, [guiding, suggested, game.state, puzzle, game.rules]);
+  }, [guiding, suggested, game.state, puzzle, game.rules, solution]);
   const guide = (() => {
     if (!guiding || game.pending.length > 0) return null;
     if (game.selected) {
@@ -129,6 +139,77 @@ export const Play = (props: Props) => {
     return () => window.removeEventListener('keydown', onKey);
   }, [game, state.status]);
 
+  // ---- effects: ✓ flies from a new goal garden to its chip; finish → celebration → results card ----
+  const motion = !props.reducedMotion;
+  const goalTypes = useMemo(
+    () => new Set(puzzle.objectives.map((o) => o.type)),
+    [puzzle]
+  );
+  const [flights, setFlights] = useState<Flight[]>([]);
+  const [inFlight, setInFlight] = useState<
+    Partial<Record<FeatureType, number>>
+  >({});
+  const { pops, pop } = usePops();
+  const seen = useRef(new Set(state.features.map((f) => f.id)));
+  const bumpFlight = useCallback(
+    (t: FeatureType, d: number) =>
+      setInFlight((m) => ({ ...m, [t]: Math.max(0, (m[t] ?? 0) + d) })),
+    []
+  );
+  useEffect(() => {
+    const prevCount = seen.current.size;
+    const added = state.features.filter((f) => !seen.current.has(f.id));
+    seen.current = new Set(state.features.map((f) => f.id));
+    if (state.features.length < prevCount) {
+      // undo/restart: drop anything still flying
+      setFlights([]);
+      setInFlight({});
+      return;
+    }
+    const goalAdds = motion ? added.filter((f) => goalTypes.has(f.type)) : [];
+    if (goalAdds.length === 0) return;
+    for (const f of goalAdds) bumpFlight(f.type, 1);
+    // wait for the sprout to pop up, then launch from where it grew
+    window.setTimeout(() => {
+      const launched: Flight[] = [];
+      for (const f of goalAdds) {
+        const fl = measureFlight(f.id, f.type);
+        if (fl) launched.push(fl);
+        else bumpFlight(f.type, -1);
+      }
+      setFlights((cur) => [...cur, ...launched]);
+    }, 420);
+  }, [state.features, motion, goalTypes, bumpFlight]);
+  const land = useCallback(
+    (f: Flight) => {
+      setFlights((cur) => cur.filter((x) => x.key !== f.key));
+      bumpFlight(f.type, -1);
+      pop(f.type);
+    },
+    [bumpFlight, pop]
+  );
+
+  // a garden restored already finished (returning player) skips the celebration
+  const [startedFinished] = useState(() => state.status === 'FINISHED');
+  const finishedHere = state.status === 'FINISHED' && !startedFinished;
+  const [celebrating, setCelebrating] = useState(false);
+  useEffect(() => {
+    if (!finishedHere || !motion) return;
+    const t = window.setTimeout(() => setCelebrating(true), 1000);
+    return () => window.clearTimeout(t);
+  }, [finishedHere, motion]);
+  const endCelebration = useCallback(() => setCelebrating(false), []);
+  const cardDelay = !finishedHere ? null : motion ? 2400 : 300;
+
+  // chips lag behind until the flying ✓ lands
+  const shownPlanted = (o: { type: FeatureType; planted: number }) =>
+    Math.max(0, o.planted - (inFlight[o.type] ?? 0));
+  const shownMet = (o: {
+    type: FeatureType;
+    planted: number;
+    required: number;
+  }) => shownPlanted(o) >= o.required;
+
   const outOfRolls =
     remaining <= 0 && !objectives.allMet && game.pending.length === 0;
 
@@ -170,8 +251,9 @@ export const Play = (props: Props) => {
         <div className="goals" aria-label="Goals">
           {objectives.items.map((o) => (
             <div
-              key={o.type}
-              className={`goal ${o.met ? 'met' : ''}`}
+              key={`${o.type}-${pops[o.type] ?? 0}`}
+              data-goal-type={o.type}
+              className={`goal ${shownMet(o) ? 'met' : ''} ${pops[o.type] ? 'pop' : ''}`}
               aria-label={`${FEATURE_NAMES[o.type]}: ${o.planted} of ${o.required}`}
             >
               <span className="goal-icon" aria-hidden="true">
@@ -182,10 +264,10 @@ export const Play = (props: Props) => {
               </span>
               {o.required > 1 && (
                 <span className="goal-count">
-                  {Math.min(o.planted, o.required)}/{o.required}
+                  {Math.min(shownPlanted(o), o.required)}/{o.required}
                 </span>
               )}
-              {o.met && (
+              {shownMet(o) && (
                 <span className="goal-check" aria-hidden="true">
                   ✓
                 </span>
@@ -209,10 +291,11 @@ export const Play = (props: Props) => {
         </div>
       </section>
 
-      <Board game={game} guide={guide} />
+      <Board game={game} guide={guide} celebrate={celebrating} />
 
       {state.status === 'FINISHED' ? (
         <Results
+          cardDelay={cardDelay}
           game={game}
           ranked={ranked}
           prior={props.prior ?? null}
@@ -247,6 +330,8 @@ export const Play = (props: Props) => {
         </nav>
       )}
 
+      <FlyingChecks flights={flights} onLand={land} />
+      {celebrating && <Celebration onDone={endCelebration} />}
       {showHelp && <HowToPlay onClose={() => setShowHelp(false)} />}
 
       {confirmRestart && (

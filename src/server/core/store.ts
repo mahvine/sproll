@@ -1,8 +1,10 @@
 import { redis } from '@devvit/web/server';
 import type { BestResult, LeaderboardEntry } from '../../shared/api';
 import type { Action, Puzzle } from '../../shared/engine/types';
-import { CATALOG } from '../../shared/puzzles/index';
-import { pickDaily, type DailyPick } from '../../shared/puzzles/daily';
+import { CATALOG, LEVELS } from '../../shared/puzzles/index';
+import { checkWitness } from '../../shared/puzzles/validate';
+import witnessesJson from '../../shared/puzzles/witnesses.json';
+import { levelId, pickDaily, type DailyPick } from '../../shared/puzzles/daily';
 
 const k = {
   puzzle: (dailyId: string) => `puzzle:${dailyId}`,
@@ -48,6 +50,41 @@ export const getDaily = async (date: string): Promise<DailyPick> => {
     repeat: m.repeat,
     puzzle: stored ? (JSON.parse(stored) as Puzzle) : pick.puzzle,
   };
+};
+
+/** Resolve level N from the pack, frozen in Redis on first use like a daily. Null if out of range. */
+export const getLevel = async (n: number): Promise<DailyPick | null> => {
+  const base = Number.isInteger(n) ? LEVELS[n - 1] : undefined;
+  if (!base) return null;
+  const id = levelId(n);
+  const fresh: Puzzle = { ...base, id, title: `Level ${n}` };
+  await redis.set(k.puzzle(id), JSON.stringify(fresh), { nx: true });
+  const stored = await redis.get(k.puzzle(id));
+  return {
+    dailyId: id,
+    number: n,
+    date: '',
+    repeat: false,
+    kind: 'level',
+    baseId: base.id,
+    puzzle: stored ? (JSON.parse(stored) as Puzzle) : fresh,
+  };
+};
+
+export const levelCount = (): number => LEVELS.length;
+
+const WITNESSES = witnessesJson as Record<
+  string,
+  { witness: Action[] } | undefined
+>;
+
+/**
+ * The verified solution for a resolved puzzle, used as the 💡 hint guide.
+ * Re-checked against the (possibly frozen) definition; null if it no longer fits.
+ */
+export const guideFor = (pick: DailyPick): Action[] | null => {
+  const w = pick.baseId ? WITNESSES[pick.baseId]?.witness : undefined;
+  return w && checkWitness(pick.puzzle, w).ok ? w : null;
 };
 
 export const linkPost = async (postId: string, dailyId: string) => {

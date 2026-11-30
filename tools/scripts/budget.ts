@@ -10,7 +10,7 @@ import {
   type Puzzle,
 } from '../../src/shared/engine/index';
 import { newlyExact } from '../../src/client/app/autoMerge';
-import { findHint } from '../../src/client/app/hint';
+import { findHint, guidePlantsHere } from '../../src/client/app/hint';
 
 /** Spare rolls over the hint playthrough, by difficulty tier (tight on purpose). */
 export const SLACK: Readonly<Record<Difficulty, number>> = {
@@ -36,12 +36,16 @@ export const bestPlayablePath = (
   others: readonly (readonly Action[])[]
 ): Action[] | null => {
   // the hint playthrough is already game-faithful (bulb merges included)
+  // loops (a die rolled out and back) are cut first: they only waste rolls
   const playable = [
-    hintLog,
-    ...others.flatMap((c) => [
-      replayWithAutoMerge(p, c),
-      replayWithAutoMerge(p, c, true),
-    ]),
+    hintLog ? removeLoops(p, hintLog) : null,
+    ...others.flatMap((c) => {
+      const clean = removeLoops(p, c);
+      return [
+        replayWithAutoMerge(p, clean),
+        replayWithAutoMerge(p, clean, true),
+      ];
+    }),
   ]
     .filter((c): c is Action[] => c !== null)
     .sort(
@@ -61,7 +65,8 @@ export const playWithHints = (
   p: Puzzle,
   maxRolls = 40,
   useRealBudget = false,
-  hintNodes = 1500
+  hintNodes = 1500,
+  guide: readonly Action[] | null = null
 ): Action[] | null => {
   const rules = RULESET_V1;
   const unbounded: Puzzle = useRealBudget ? p : { ...p, moveBudget: 999 };
@@ -75,7 +80,7 @@ export const playWithHints = (
   };
   while (!deriveObjectives(s, unbounded).allMet) {
     if (s.movesUsed >= maxRolls) return null;
-    const h = findHint(s, unbounded, rules, hintNodes);
+    const h = findHint(s, unbounded, rules, hintNodes, guide);
     if (h.kind === 'plant') {
       const c = findPlantCandidates(s, unbounded, rules).find(
         (k) => k.dieIds.join() === [...h.dieIds].sort().join()
@@ -87,8 +92,11 @@ export const playWithHints = (
     if (h.kind !== 'roll' || s.movesUsed >= unbounded.moveBudget) return null;
     const before = s;
     apply({ type: 'ROLL', dieId: h.dieId, direction: h.direction });
+    // mirror the client: on the guide's path, merge only what the guide merges here
+    const onPath = guide ? guidePlantsHere(s, unbounded, rules, guide) : null;
     for (const g of newlyExact(before, s))
-      apply({ type: 'PLANT', dieIds: g.dieIds, target: g.target });
+      if (!onPath || onPath.has(g.dieIds.join('+')))
+        apply({ type: 'PLANT', dieIds: g.dieIds, target: g.target });
     if (deriveObjectives(s, unbounded).allMet) break;
   }
   apply({ type: 'FINISH' });
@@ -139,4 +147,48 @@ export const replayWithAutoMerge = (
       return [...log, { type: 'FINISH' }];
   }
   return null;
+};
+
+/**
+ * Cut loops out of a path: whenever a position repeats (e.g. a die rolled out
+ * and back), drop the actions in between. Shorter path, same end state.
+ */
+export const removeLoops = (
+  p: Puzzle,
+  actions: readonly Action[]
+): Action[] => {
+  const rules = RULESET_V1;
+  const unbounded: Puzzle = { ...p, moveBudget: 999 };
+  const key = (st: GameState) =>
+    st.status +
+    '|' +
+    [...st.dice]
+      .sort((a, b) => (a.id < b.id ? -1 : 1))
+      .map((d) => `${d.id}${d.x}${d.y}${d.orientation.join('')}`)
+      .join(';') +
+    '#' +
+    st.features
+      .map((f) => f.id)
+      .sort()
+      .join(';');
+  let out = [...actions];
+  for (let changed = true; changed;) {
+    changed = false;
+    let s = createInitialState(unbounded);
+    const seen = new Map<string, number>([[key(s), 0]]);
+    for (let i = 0; i < out.length; i++) {
+      const r = applyAction(s, unbounded, rules, out[i]!);
+      if (!r.ok) return [...actions];
+      s = r.value;
+      const k = key(s);
+      const first = seen.get(k);
+      if (first !== undefined) {
+        out = [...out.slice(0, first), ...out.slice(i + 1)];
+        changed = true;
+        break;
+      }
+      seen.set(k, i + 1);
+    }
+  }
+  return out;
 };

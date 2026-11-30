@@ -13,13 +13,21 @@ import { Popup } from './Popup';
 
 type Props = {
   game: Game;
-  ranked: { dailyId: string; dailyNumber: number; canRank: boolean } | null;
+  ranked: { dailyId: string; title: string; canRank: boolean } | null;
   prior: { best: BestResult; rank: number | null } | null;
   onReplay: () => void;
+  /** ms before the results card opens by itself; null opens it immediately. */
+  cardDelay: number | null;
 };
 
 /** Compact result strip shown under the finished garden (the board stays visible). */
-export const Results = ({ game, ranked, prior, onReplay }: Props) => {
+export const Results = ({
+  game,
+  ranked,
+  prior,
+  onReplay,
+  cardDelay,
+}: Props) => {
   const { score, state, puzzle, session } = game;
   const [submit, setSubmit] = useState<{
     status: 'idle' | 'sending' | 'done' | 'error';
@@ -41,7 +49,13 @@ export const Results = ({ game, ranked, prior, onReplay }: Props) => {
   });
   const [board, setBoard] = useState<LeaderboardResponse | null>(null);
   const [sharing, setSharing] = useState(false);
-  const [showBoard, setShowBoard] = useState(false);
+  // results card: opens after the celebration (or at once for a returning player)
+  const [cardOpen, setCardOpen] = useState(cardDelay === null);
+  useEffect(() => {
+    if (cardDelay === null) return;
+    const t = window.setTimeout(() => setCardOpen(true), cardDelay);
+    return () => window.clearTimeout(t);
+  }, [cardDelay]);
 
   const dailyId = ranked?.canRank ? ranked.dailyId : null;
   const actions = session.actions;
@@ -80,7 +94,7 @@ export const Results = ({ game, ranked, prior, onReplay }: Props) => {
     state,
     puzzle,
     score,
-    ranked?.dailyNumber ?? 0,
+    ranked?.title ?? '',
     false
   );
 
@@ -103,100 +117,133 @@ export const Results = ({ game, ranked, prior, onReplay }: Props) => {
   };
 
   const rows: [string, string, number][] = [
-    ['🌿', 'Garden', score.base],
+    ['🌿', 'Gardens', score.base],
+    ['♥', 'Bonus', score.harmony + score.biodiversity],
     ['🎲', 'Unused rolls', score.efficiency],
   ];
+  const standing = submit.res ? (
+    <span className="muted">
+      {submit.res.improved ? '🏅 New best' : `Best ★${submit.res.best.score}`}
+      {submit.res.rank !== null && ` · #${submit.res.rank}`}
+    </span>
+  ) : submit.status === 'sending' ? (
+    <span className="muted" aria-label="Verifying">
+      …
+    </span>
+  ) : null;
 
   return (
-    <section className="result-bar" aria-label="Garden complete">
-      <div className="result-score">
-        <span className="big-score" aria-label={`Score ${score.total}`}>
-          ★ {score.total}
-        </span>
-        <span className="breakdown">
-          {rows.map(([icon, label, v]) => (
-            <span key={label} aria-label={`${label} ${v}`}>
-              <span aria-hidden="true">{icon}</span>
-              {v}
+    <>
+      <section className="result-bar" aria-label="Garden complete">
+        <div className="result-score">
+          <span className="big-score" aria-label={`Score ${score.total}`}>
+            ★ {score.total}
+          </span>
+          <span className="breakdown">
+            <span aria-label={`Gardens ${score.base}`}>
+              <span aria-hidden="true">🌿</span>
+              {score.base}
             </span>
-          ))}
-          <HarmonyButton score={score} rules={game.rules} />
-        </span>
-        {submit.res && (
-          <span className="muted">
-            {submit.res.improved ? '🏅' : `best ★${submit.res.best.score}`}
-            {submit.res.rank !== null && ` · #${submit.res.rank}`}
+            <span aria-label={`Unused rolls ${score.efficiency}`}>
+              <span aria-hidden="true">🎲</span>
+              {score.efficiency}
+            </span>
+            <HarmonyButton score={score} rules={game.rules} />
           </span>
-        )}
-        {submit.status === 'sending' && (
-          <span className="muted" aria-label="Verifying">
-            …
-          </span>
-        )}
-      </div>
-      <div className="row">
-        {submit.status === 'error' && (
+          {standing}
+        </div>
+        <div className="row">
+          {submit.status === 'error' && (
+            <button
+              className="btn round"
+              onClick={() => {
+                setSubmit({ status: 'sending' });
+                send();
+              }}
+              aria-label={`Retry: ${submit.error ?? ''}`}
+            >
+              ⚠
+            </button>
+          )}
           <button
             className="btn round"
-            onClick={() => {
-              setSubmit({ status: 'sending' });
-              send();
-            }}
-            aria-label={`Retry: ${submit.error ?? ''}`}
-          >
-            ⚠
-          </button>
-        )}
-        {board && board.entries.length > 0 && (
-          <button
-            className="btn round"
-            onClick={() => setShowBoard(true)}
-            aria-label="Leaderboard"
+            onClick={() => setCardOpen(true)}
+            aria-label="Results"
           >
             🏆
           </button>
-        )}
-        {ranked && submit.status === 'done' && (
           <button
-            className="btn round"
-            onClick={() => void share()}
-            disabled={sharing}
-            aria-label="Share"
+            className="btn round primary"
+            onClick={onReplay}
+            aria-label="Play again"
           >
-            ↗
+            ↻
           </button>
-        )}
-        <button
-          className="btn round primary"
-          onClick={onReplay}
-          aria-label="Play again"
+        </div>
+      </section>
+
+      {cardOpen && (
+        <Popup
+          onClose={() => setCardOpen(false)}
+          label="Results"
+          className="result-card"
         >
-          ↻
-        </button>
-      </div>
-      {showBoard && board && (
-        <Popup onClose={() => setShowBoard(false)} label="Leaderboard">
-          <ol className="leaderboard">
-            {board.entries.map((e) => (
-              <li
-                key={`${e.rank}-${e.username}`}
-                className={board.me?.username === e.username ? 'me' : ''}
-              >
-                <span className="rank">{e.rank}</span>
-                <span className="who">u/{e.username}</span>
-                <span className="pts">{e.score}</span>
+          <p className="rc-title">🌸 Garden complete</p>
+          <p className="rc-score" aria-label={`Score ${score.total}`}>
+            ★ {score.total}
+          </p>
+          <ul className="rc-rows">
+            {rows.map(([icon, label, v]) => (
+              <li key={label}>
+                <span aria-hidden="true">{icon}</span>
+                <span>{label}</span>
+                <b>+{v}</b>
               </li>
             ))}
-          </ol>
-          <button
-            className="btn round"
-            onClick={() => setShowBoard(false)}
-            aria-label="Close"
-          >
-            ✕
-          </button>
+          </ul>
+          <div className="rc-standing">{standing}</div>
+          {board && board.entries.length > 0 && (
+            <ol className="leaderboard" aria-label="Top gardeners">
+              {board.entries.slice(0, 5).map((e) => (
+                <li
+                  key={`${e.rank}-${e.username}`}
+                  className={board.me?.username === e.username ? 'me' : ''}
+                >
+                  <span className="rank">{e.rank}</span>
+                  <span className="who">u/{e.username}</span>
+                  <span className="pts">{e.score}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+          <div className="row">
+            <button
+              className="btn round"
+              onClick={() => setCardOpen(false)}
+              aria-label="See my garden"
+            >
+              ✕
+            </button>
+            {ranked && submit.status === 'done' && (
+              <button
+                className="btn round"
+                onClick={() => void share()}
+                disabled={sharing}
+                aria-label="Share"
+              >
+                ↗
+              </button>
+            )}
+            <button
+              className="btn round primary"
+              onClick={onReplay}
+              aria-label="Play again"
+            >
+              ↻
+            </button>
+          </div>
         </Popup>
       )}
-    </section>
+    </>
   );
 };

@@ -37,9 +37,11 @@ const useCellSize = (cols: number, rows: number) => {
 export const Board = ({
   game,
   guide = null,
+  celebrate = false,
 }: {
   game: Game;
   guide?: { x: number; y: number } | null;
+  celebrate?: boolean;
 }) => {
   const { puzzle, state, previews, selected, pending, hint, lastRoll } = game;
   const { ref, cell } = useCellSize(puzzle.width, puzzle.height);
@@ -58,7 +60,7 @@ export const Board = ({
   return (
     <div className="board-wrap" ref={ref}>
       <div
-        className={`board ${game.bump % 2 ? 'bump-a' : game.bump > 0 ? 'bump-b' : ''}`}
+        className={`board ${game.bump % 2 ? 'bump-a' : game.bump > 0 ? 'bump-b' : ''} ${celebrate ? 'celebrate' : ''}`}
         style={style}
         role="grid"
         aria-label={`Garden board, ${puzzle.width} by ${puzzle.height}`}
@@ -99,6 +101,7 @@ export const Board = ({
               <div
                 key={`${f.id}:${c.x},${c.y}`}
                 className={`feature t${f.type}`}
+                data-feature-id={f.id}
                 style={{
                   transform: `translate(${c.x * cell}px, ${c.y * cell}px)`,
                   zIndex: 2 + c.y,

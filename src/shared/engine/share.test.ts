@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import witnesses from '../../../tools/witnesses.json';
+import witnesses from '../puzzles/witnesses.json';
 import { CATALOG } from '../puzzles/index';
 import {
   RULESET_V1,
   calculateScore,
   gardenRows,
   replay,
+  puzzleTitle,
   shareText,
   type Action,
 } from './index';
@@ -26,13 +27,14 @@ describe('share text', () => {
     expect(all).toContain('🟦'); // a water feature exists in this puzzle's solution
   });
   it('wraps rows in Reddit spoilers with hard line breaks; header carries the score', () => {
-    const text = shareText(s, p, calculateScore(s, p, RULESET_V1), 7);
+    const text = shareText(s, p, calculateScore(s, p, RULESET_V1), '#7');
     const lines = text.split('\n');
+    expect(puzzleTitle('level', 7)).toBe('Level 7');
     expect(lines[0]).toMatch(/^SPROLL #7 ★\d+ · 🎲\d+\/\d+ · ♥\d+$/);
     expect(lines.slice(2)).toHaveLength(p.height);
     for (const l of lines.slice(2)) expect(l).toMatch(/^>!.+!< {2}$/);
     expect(
-      shareText(s, p, calculateScore(s, p, RULESET_V1), 7, false)
+      shareText(s, p, calculateScore(s, p, RULESET_V1), 'Level 7', false)
     ).not.toContain('>!');
   });
 });

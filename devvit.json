@@ -22,6 +22,13 @@
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/post-create"
+      },
+      {
+        "label": "SPROLL: post a level",
+        "description": "Post one of the 30 practice levels (easy to hard)",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/post-level"
       }
     ]
   },
@@ -49,5 +56,8 @@
   },
   "dev": {
     "subreddit": "play_sproll_dev"
+  },
+  "forms": {
+    "levelForm": "/internal/form/post-level"
   }
 }

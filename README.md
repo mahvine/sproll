@@ -23,7 +23,8 @@ npm run lint
 npm run build               # vite build -> dist/client, dist/server
 npm run dev:local           # standalone browser dev at http://localhost:5199/game.html (offline practice, no Reddit)
 npm run validate:catalog    # schema + witness replay for every published puzzle (add -- --solve for solver)
-npm run generate            # regenerate catalog JSON + tools/witnesses.json (seeded, deterministic), then tune budgets
+npm run generate:levels     # regenerate the 30-level practice pack (levels.json), separate seeds
+npm run generate            # regenerate catalog JSON + src/shared/puzzles/witnesses.json (seeded, deterministic), then tune budgets
 npm run tune:budgets        # re-tune roll budgets from a hint playthrough
 npm run login               # devvit login
 npm run dev                 # devvit playtest on a test subreddit
@@ -38,9 +39,9 @@ Node ≥ 22.6 works locally. The upstream template's CI uses Node 24.
 src/shared/engine/   types, orientation (24 rotations), rules, scoring, session/undo, replay
 src/shared/puzzles/  validation, solver, daily selection, catalog.json
 src/server/          Hono routes: /api/init, /api/draft, /api/submit, /api/leaderboard, /api/share
-                     /internal/menu, /internal/triggers (on install), /internal/scheduler (daily post 00:05 UTC)
+                     /internal/menu (post today's garden, post a level), /internal/form (level picker), /internal/triggers (on install), /internal/scheduler (daily post 00:05 UTC)
 src/client/          game.html (the post itself, inline in the feed, 512px tall; expandable), app/ (React UI)
-tools/scripts/       generate.ts, validate-catalog.ts; tools/witnesses.json (solutions, never sent to clients)
+tools/scripts/       generate.ts, validate-catalog.ts; src/shared/puzzles/witnesses.json (verified solutions; the server sends one as the 💡 hint guide)
 ```
 
 ## Key decisions

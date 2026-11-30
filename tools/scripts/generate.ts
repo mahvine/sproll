@@ -5,7 +5,7 @@
  *
  *   npx tsx tools/scripts/generate.ts
  */
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import {
   ALL_ORIENTATIONS,
   DELTA,
@@ -390,6 +390,62 @@ const run = (specs: Spec[], baseSeed: number) =>
   });
 
 // 49 = seven whole weeks, so cycling keeps each date on its weekday tier
+/**
+ * Level pack (GEN_LEVELS=1): 30 standalone levels on a smooth ramp, posted by
+ * mods for playtesting. Separate seeds, so they never duplicate a daily.
+ */
+const LEVEL_COUNT = 30;
+const level = (i: number): Spec => {
+  const difficulty = Math.min(4, 1 + Math.floor(i / 8)) as Difficulty;
+  const t = TIERS[difficulty];
+  const sh = t.shapes[i % t.shapes.length]!;
+  return {
+    id: `level-${String(i + 1).padStart(3, '0')}`,
+    title: `Level ${i + 1}`,
+    width: 5,
+    height: 6,
+    objectives: sh.objectives,
+    extraDice: sh.extra,
+    bonusGroups: sh.bonus,
+    blocked: t.blocked,
+    scramble: t.scramble,
+    slack: 0,
+    wildcardEnabled: false,
+    minRolls: t.minRolls,
+    difficulty,
+  };
+};
+
+if (process.env.GEN_LEVELS) {
+  const pack = run(
+    Array.from({ length: LEVEL_COUNT }, (_, i) => level(i)),
+    77_000
+  );
+  writeFileSync(
+    'src/shared/puzzles/levels.json',
+    JSON.stringify(
+      pack.map((g) => g.puzzle),
+      null,
+      1
+    ) + '\n'
+  );
+  const existing = JSON.parse(
+    readFileSync('src/shared/puzzles/witnesses.json', 'utf8')
+  ) as Record<string, unknown>;
+  for (const g of pack)
+    existing[g.puzzle.id] = {
+      witness: g.witness,
+      witnessRolls: g.witnessRolls,
+      solverRolls: g.solverRolls,
+      optimal: g.optimal,
+    };
+  writeFileSync(
+    'src/shared/puzzles/witnesses.json',
+    JSON.stringify(existing, null, 1) + '\n'
+  );
+  process.exit(0);
+}
+
 if (ONLY) {
   // seeds depend on the index, so a dry run reproduces the full run's choices
   for (const i of ONLY) run([daily(i)], 2026 + i * 1000);
@@ -409,7 +465,7 @@ writeFileSync(
   ) + '\n'
 );
 writeFileSync(
-  'tools/witnesses.json',
+  'src/shared/puzzles/witnesses.json',
   JSON.stringify(
     Object.fromEntries(
       cat.map((g) => [

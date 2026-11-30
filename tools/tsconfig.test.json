@@ -17,7 +17,6 @@
     "../src/server/core/verify.ts",
     "../src/**/*.test.ts",
     "../tools/scripts/**/*.ts",
-    "../tools/**/*.json",
     "../src/shared/**/*.json",
     "../vitest.config.ts",
     "../src/client/app/autoMerge.ts",

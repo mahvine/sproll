@@ -26,12 +26,26 @@ export const dailyNumber = (date: string): number =>
 export const nextResetUtc = (now: Date): string =>
   new Date(Math.floor(now.getTime() / DAY_MS) * DAY_MS + DAY_MS).toISOString();
 
+export type PuzzleKind = 'daily' | 'level';
+
 export type DailyPick = {
+  /** Puzzle key: `daily-YYYY-MM-DD` or `level-NNN`; scopes drafts, bests and leaderboards. */
   dailyId: string;
   number: number;
   date: string;
   puzzle: Puzzle;
   repeat: boolean;
+  kind?: PuzzleKind;
+  /** Catalog/pack id the puzzle came from (keys its verified solution). */
+  baseId?: string;
+};
+
+export const levelId = (n: number): string =>
+  `level-${String(n).padStart(3, '0')}`;
+
+export const parseLevelId = (id: unknown): number | null => {
+  const m = typeof id === 'string' ? /^level-(\d{1,4})$/.exec(id) : null;
+  return m ? Number(m[1]) : null;
 };
 
 /**
@@ -51,6 +65,7 @@ export const pickDaily = (
     number,
     date,
     repeat: number > catalog.length,
+    baseId: base.id,
     puzzle: { ...base, id: dailyId, date, title: `SPROLL #${number}` },
   };
 };

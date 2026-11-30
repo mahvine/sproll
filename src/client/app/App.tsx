@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { InitResponse } from '../../shared/api';
 import type { Action, Puzzle } from '../../shared/engine/types';
 import { loadPuzzles } from '../../shared/puzzles/validate';
+import { puzzleTitle } from '../../shared/engine/share';
 import { api } from './api';
 import { Play } from './Play';
 import { useSettings } from './settings';
@@ -98,10 +99,15 @@ export const App = () => {
         initialActions={
           screen.run === 0 ? (init.draft ?? init.bestActions) : null
         }
-        label={`#${init.dailyNumber} · ${init.date}`}
+        guide={init.guide}
+        label={
+          init.kind === 'level'
+            ? `Level ${init.dailyNumber}`
+            : `#${init.dailyNumber} · ${init.date}`
+        }
         ranked={{
           dailyId: init.dailyId,
-          dailyNumber: init.dailyNumber,
+          title: puzzleTitle(init.kind, init.dailyNumber),
           canRank: init.canRank,
         }}
         prior={
@@ -136,7 +142,7 @@ export const App = () => {
       {init && (
         <>
           <span className="muted">
-            #{init.dailyNumber}
+            {puzzleTitle(init.kind, init.dailyNumber)}
             {init.best ? ` · ★ ${init.best.score}` : ''}
           </span>
           <button

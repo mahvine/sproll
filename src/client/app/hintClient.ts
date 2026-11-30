@@ -1,5 +1,5 @@
 import type { Ruleset } from '../../shared/engine/ruleset';
-import type { GameState, Puzzle } from '../../shared/engine/types';
+import type { Action, GameState, Puzzle } from '../../shared/engine/types';
 import { findHint, type Hint } from './hint';
 
 let worker: Worker | null | undefined;
@@ -21,19 +21,23 @@ const getWorker = (): Worker | null => {
 export const requestHint = (
   state: GameState,
   puzzle: Puzzle,
-  rules: Ruleset
+  rules: Ruleset,
+  guide: readonly Action[] | null = null
 ): Promise<Hint> => {
   const w = getWorker();
   if (!w)
     return new Promise((resolve) =>
-      setTimeout(() => resolve(findHint(state, puzzle, rules)), 30)
+      setTimeout(
+        () => resolve(findHint(state, puzzle, rules, undefined, guide)),
+        30
+      )
     );
   const id = ++seq;
   return new Promise((resolve) => {
     const fallback = () => {
       w.removeEventListener('message', onMsg);
       worker = null;
-      resolve(findHint(state, puzzle, rules));
+      resolve(findHint(state, puzzle, rules, undefined, guide));
     };
     const onMsg = (e: MessageEvent<{ id: number; hint: Hint }>) => {
       if (e.data.id !== id) return;
@@ -43,6 +47,6 @@ export const requestHint = (
     };
     w.addEventListener('message', onMsg);
     w.addEventListener('error', fallback, { once: true });
-    w.postMessage({ id, state, puzzle });
+    w.postMessage({ id, state, puzzle, guide: guide ? [...guide] : null });
   });
 };

@@ -15,9 +15,12 @@ import {
 import { solve } from '../../src/shared/puzzles/solver';
 
 const read = <T>(p: string): T => JSON.parse(readFileSync(p, 'utf8')) as T;
-const puzzles = read<Puzzle[]>('src/shared/puzzles/catalog.json');
+const puzzles = [
+  ...read<Puzzle[]>('src/shared/puzzles/catalog.json'),
+  ...read<Puzzle[]>('src/shared/puzzles/levels.json'),
+];
 const witnesses = read<Record<string, { witness: Action[] }>>(
-  'tools/witnesses.json'
+  'src/shared/puzzles/witnesses.json'
 );
 const runSolver = process.argv.includes('--solve');
 

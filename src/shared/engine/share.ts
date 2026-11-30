@@ -29,14 +29,18 @@ export const gardenRows = (s: GameState, p: Puzzle): string[] => {
  * so the layout stays hidden until tapped; rows end with two spaces to force
  * line breaks.
  */
+/** Short title: `#12` for a daily, `Level 7` for a pack level. */
+export const puzzleTitle = (kind: 'daily' | 'level', n: number): string =>
+  kind === 'level' ? `Level ${n}` : `#${n}`;
+
 export const shareText = (
   s: GameState,
   p: Puzzle,
   score: ScoreBreakdown,
-  dailyNumber: number,
+  title: string,
   spoiler = true
 ): string => {
-  const head = `SPROLL #${dailyNumber} ★${score.total} · 🎲${s.movesUsed}/${p.moveBudget} · ♥${score.harmony + score.biodiversity}`;
+  const head = `SPROLL ${title} ★${score.total} · 🎲${s.movesUsed}/${p.moveBudget} · ♥${score.harmony + score.biodiversity}`;
   const rows = gardenRows(s, p).map((r) => (spoiler ? `>!${r}!<` : r));
   return [head, '', ...rows.map((r) => `${r}  `)].join('\n');
 };

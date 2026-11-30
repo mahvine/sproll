@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import witnesses from '../../../tools/witnesses.json';
+import witnesses from '../../shared/puzzles/witnesses.json';
 import type { Action } from '../../shared/engine/types';
 import { CATALOG } from '../../shared/puzzles/index';
 import { pickDaily } from '../../shared/puzzles/daily';

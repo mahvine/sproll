@@ -14,12 +14,16 @@ import {
   calculateScore,
   getRuleset,
   replay,
+  puzzleTitle,
   shareText,
 } from '../../shared/engine/index';
 import {
   isDateString,
+  levelId,
   nextResetUtc,
+  parseLevelId,
   utcDate,
+  type DailyPick,
 } from '../../shared/puzzles/daily';
 import { verifySubmission } from '../core/verify';
 import {
@@ -32,6 +36,8 @@ import {
   recordShared,
   dailyIdForPost,
   getDaily,
+  getLevel,
+  guideFor,
   loadBest,
   loadDraft,
   postForDaily,
@@ -52,16 +58,26 @@ const err = (
   message: string
 ) => c.json<ErrorResponse>({ type: 'error', code, message }, status);
 
-/** The daily this post belongs to; falls back to today's (UTC, server clock). */
-const resolveDailyDate = async (): Promise<string> => {
+/** The puzzle this post shows: a level (postData.level) or a daily; falls back to today's (UTC). */
+const resolvePostPuzzle = async (): Promise<DailyPick> => {
+  const lvl = context.postData?.level;
+  if (typeof lvl === 'number') {
+    const p = await getLevel(lvl);
+    if (p) return p;
+  }
   const fromData = context.postData?.date;
-  if (isDateString(fromData)) return fromData;
+  if (isDateString(fromData)) return getDaily(fromData);
   if (context.postId) {
     const id = await dailyIdForPost(context.postId);
+    const n = parseLevelId(id);
+    if (n !== null) {
+      const p = await getLevel(n);
+      if (p) return p;
+    }
     const d = id?.replace(/^daily-/, '');
-    if (isDateString(d)) return d;
+    if (isDateString(d)) return getDaily(d);
   }
-  return utcDate(new Date());
+  return getDaily(utcDate(new Date()));
 };
 
 const readJson = async (c: Context): Promise<unknown> => {
@@ -70,11 +86,14 @@ const readJson = async (c: Context): Promise<unknown> => {
   return JSON.parse(text) as unknown;
 };
 
-const dailyFromBody = async (body: unknown) => {
+/** Resolve the puzzle named in a request body; future dailies are never served. */
+const dailyFromBody = async (body: unknown): Promise<DailyPick | null> => {
   const id =
     typeof body === 'object' && body !== null
       ? (body as { dailyId?: unknown }).dailyId
       : undefined;
+  const n = parseLevelId(id);
+  if (n !== null) return getLevel(n);
   const date = typeof id === 'string' ? id.replace(/^daily-/, '') : null;
   if (!isDateString(date) || date > utcDate(new Date())) return null;
   return getDaily(date);
@@ -82,7 +101,7 @@ const dailyFromBody = async (body: unknown) => {
 
 api.get('/init', async (c) => {
   try {
-    const daily = await getDaily(await resolveDailyDate());
+    const daily = await resolvePostPuzzle();
     const userId = context.userId;
     const username = userId
       ? ((await reddit.getCurrentUsername()) ?? null)
@@ -100,6 +119,7 @@ api.get('/init', async (c) => {
       type: 'init',
       dailyId: daily.dailyId,
       dailyNumber: daily.number,
+      kind: daily.kind ?? 'daily',
       date: daily.date,
       repeat: daily.repeat,
       nextResetUtc: nextResetUtc(new Date()),
@@ -110,6 +130,7 @@ api.get('/init', async (c) => {
       best,
       bestActions,
       rank,
+      guide: guideFor(daily),
       // logged-out viewers: the client decides from local storage
       firstRun: userId ? !onboarded && !best : true,
     });
@@ -190,10 +211,12 @@ api.post('/submit', async (c) => {
 });
 
 api.get('/leaderboard', async (c) => {
-  const date = (c.req.query('dailyId') ?? '').replace(/^daily-/, '');
-  if (!isDateString(date))
+  const raw = c.req.query('dailyId') ?? '';
+  const lvl = parseLevelId(raw);
+  const date = raw.replace(/^daily-/, '');
+  if (lvl === null && !isDateString(date))
     return err(c, 400, 'BAD_REQUEST', 'Missing dailyId.');
-  const dailyId = `daily-${date}`;
+  const dailyId = lvl !== null ? levelId(lvl) : `daily-${date}`;
   const { entries, total } = await topEntries(dailyId, 10);
   let me: LeaderboardResponse['me'] = null;
   if (context.userId) {
@@ -254,7 +277,7 @@ api.post('/share', async (c) => {
     state,
     daily.puzzle,
     calculateScore(state, daily.puzzle, rules),
-    daily.number
+    puzzleTitle(daily.kind ?? 'daily', daily.number)
   );
   try {
     const comment = await reddit.submitComment({

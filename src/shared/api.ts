@@ -17,6 +17,8 @@ export type InitResponse = {
   type: 'init';
   dailyId: string;
   dailyNumber: number;
+  /** 'level' posts show a pack level instead of the daily. */
+  kind: 'daily' | 'level';
   date: string;
   repeat: boolean;
   nextResetUtc: string;
@@ -30,6 +32,8 @@ export type InitResponse = {
   /** Verified action log of the best finished garden, to show it again on return. */
   bestActions: Action[] | null;
   rank: number | null;
+  /** Verified solution for this puzzle; the 💡 hint follows it while the player is on its path. */
+  guide: Action[] | null;
   /** True until this account has made its first move (shows the guide hand). */
   firstRun: boolean;
 };

@@ -61,9 +61,16 @@ const Flower = ({ seed }: { seed: number }) => {
   ];
   const petal = seed > 0.5 ? 'var(--petal-a)' : 'var(--petal-b)';
   return (
-    <g className="sway" style={{ animationDelay: `${-seed * 4}s` }}>
+    <g className="sway flower" style={{ animationDelay: `${-seed * 4}s` }}>
       {heads.map(([x, y], i) => (
-        <g key={i}>
+        <g
+          key={i}
+          className="nod"
+          style={{
+            animationDelay: `${-(seed * 3 + i * 0.7)}s`,
+            transformOrigin: `${x}px ${y! + 20}px`,
+          }}
+        >
           <path
             d={`M${x} ${y! + 6} Q${x! + 3} ${y! + 25} ${x! - 2} 92`}
             className="stem"
@@ -105,6 +112,10 @@ const Tree = ({ seed }: { seed: number }) => (
         className="ink"
       />
       <path d="M36 34 Q42 28 50 30" className="hl" />
+      <g className="rustle" style={{ animationDelay: `${-seed * 2}s` }}>
+        <ellipse cx="62" cy="30" rx="5" ry="3" className="leaf-glint" />
+        <ellipse cx="34" cy="50" rx="4" ry="2.5" className="leaf-glint" />
+      </g>
     </g>
   </g>
 );
@@ -148,6 +159,22 @@ const Cherry = ({ seed }: { seed: number }) => (
       <circle cx="62" cy="28" r="3" fill="var(--blossom-dark)" />
       <circle cx="56" cy="46" r="3" fill="var(--blossom-dark)" />
     </g>
+    <ellipse
+      cx={34 + seed * 30}
+      cy="44"
+      rx="3.5"
+      ry="2.2"
+      className="petal-fall"
+      style={{ animationDelay: `${-seed * 7}s` }}
+    />
+    <ellipse
+      cx={60 - seed * 20}
+      cy="40"
+      rx="3"
+      ry="2"
+      className="petal-fall slow"
+      style={{ animationDelay: `${-(seed * 7 + 3)}s` }}
+    />
   </g>
 );
 
@@ -213,7 +240,23 @@ export const WaterTile = ({
         className="ripple"
         style={{ animationDelay: `${-seed * 4}s` }}
       />
-      <path d="M24 66 Q34 62 44 66" className="wave" />
+      <path
+        d="M24 66 Q34 62 44 66"
+        className="wave drift"
+        style={{ animationDelay: `${-seed * 3}s` }}
+      />
+      <path
+        d="M54 34 Q62 31 70 34"
+        className="wave drift slow"
+        style={{ animationDelay: `${-seed * 5}s` }}
+      />
+      <circle
+        cx={64 - seed * 30}
+        cy={56 + seed * 10}
+        r="2.5"
+        className="glint"
+        style={{ animationDelay: `${-seed * 4}s` }}
+      />
     </svg>
   );
 };

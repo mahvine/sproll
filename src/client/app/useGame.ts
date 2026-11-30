@@ -19,7 +19,7 @@ import {
   type Session,
 } from '../../shared/engine/index';
 import { newlyExact, type MergeGroup } from './autoMerge';
-import type { Hint } from './hint';
+import { guidePlantsHere, type Hint } from './hint';
 import { requestHint } from './hintClient';
 
 export type LastRoll = {
@@ -77,7 +77,8 @@ const plantAllAndMaybeFinish = (
 
 export const useGame = (
   puzzle: Puzzle,
-  initialActions: readonly Action[] | null
+  initialActions: readonly Action[] | null,
+  guide: readonly Action[] | null = null
 ) => {
   const [session, setSession] = useState<Session>(() =>
     sessionFrom(puzzle, initialActions)
@@ -136,11 +137,18 @@ export const useGame = (
       setHint(null);
       setLastRoll((p) => ({ dieId, direction, seq: (p?.seq ?? 0) + 1 }));
       // a cluster that just became exactly N dice showing N merges on its own
-      const groups = newlyExact(current(session), current(next));
+      const after = current(next);
+      const onPath = guide
+        ? guidePlantsHere(after, puzzle, rules, guide)
+        : null;
+      // on the solution path, only merge what the solution merges here
+      const groups = newlyExact(current(session), after).filter(
+        (g) => !onPath || onPath.has(g.dieIds.join('+'))
+      );
       if (groups.length > 0) setSelected(null);
       setPending(groups);
     },
-    [session]
+    [session, guide, puzzle, rules]
   );
 
   const tapDie = useCallback(
@@ -191,7 +199,7 @@ export const useGame = (
     if (st.status !== 'ACTIVE') return;
     setThinking(true);
     setSelected(null);
-    void requestHint(st, puzzle, rules).then((h) => {
+    void requestHint(st, puzzle, rules, guide).then((h) => {
       setThinking(false);
       if (latest.current !== st) return; // board changed while thinking
       if (h.kind === 'plant') {
@@ -206,7 +214,7 @@ export const useGame = (
       if (h.kind === 'roll') setSelected(h.dieId);
       else setBump((b) => b + 1);
     });
-  }, [state.status, session, pending, puzzle, rules]);
+  }, [state.status, session, pending, puzzle, rules, guide]);
 
   return {
     puzzle,

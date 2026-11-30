@@ -18,7 +18,8 @@
     "test": "vitest run",
     "generate": "tsx tools/scripts/generate.ts",
     "validate:catalog": "tsx tools/scripts/validate-catalog.ts",
-    "tune:budgets": "tsx tools/scripts/tune-budgets.ts"
+    "tune:budgets": "tsx tools/scripts/tune-budgets.ts",
+    "generate:levels": "GEN_LEVELS=1 tsx tools/scripts/generate.ts"
   },
   "engines": {
     "node": ">=22.6.0"

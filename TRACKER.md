@@ -44,6 +44,9 @@ Judges score from the demo post, so the game must explain itself. Criteria are e
 - [ ] Consider a goal hint when a die's face matches no goal (e.g. dim goal chips that are already done)
 
 ### Polish (close to launch quality, follows Devvit rules)
+- [x] Finish celebration (petal/leaf burst, gardens hop), then a results card (score breakdown, best/rank, top 5, share, replay); ✕ shows the garden with a score strip
+- [x] ✓ flies from each new goal garden to its goal chip; the chip pops when it lands
+- [x] Livelier idle garden: swaying/nodding flowers, rustling trees, drifting pond waves and glints, falling cherry petals (off with Reduce Motion)
 - [ ] **Final art pass**: dice, plants, water, rocks are placeholder SVG
 - [ ] Wordmark and app icon; Devvit `marketingAssets` (icon) in `devvit.json`
 - [ ] Test inline in the feed on **iOS app, Android app, desktop web** (512px tall view, fullscreen expand)
@@ -64,9 +67,17 @@ Judges score from the demo post, so the game must explain itself. Criteria are e
 - [x] Cron creates the daily post at 00:05 UTC (`devvit.json` scheduler)
 - [x] **Catalog covers judging**: 49 puzzles (7 weeks from Nov 29), so no repeats until mid-January
 - [x] **Weekly difficulty curve**: 🌱 Mon–Tue · 🌿 Wed–Thu · 🌳 Fri–Sat (mushrooms) · 🌸 Sun (cherry grove); tight budgets (+3/+2/+1/+1 rolls)
-- [ ] Playtest the hard days (🌳/🌸) to check they're fair; the 💡 hint can get lost on them within such tight budgets
+- [ ] Playtest the hard days (🌳/🌸) to check they're fair (the 💡 hint is guaranteed to finish from the start; off-path it falls back to a search)
 - [ ] Verify the scheduler actually fires on Reddit (check the post appears at 00:05 UTC)
 - [ ] Decide `LAUNCH_DATE` for the judging period (judges will see "#N"; consider day #1 on Dec 9)
+
+## 2b. Playtest levels
+
+- [x] 30-level practice pack (`levels.json`): 1–8 🌱, 9–16 🌿, 17–24 🌳, 25–30 🌸; separate from the dailies
+- [x] Mod menu **"SPROLL: post a level"** → form (level 1–30) → a post that opens that level, with its own leaderboard and saves
+- [x] 💡 hint follows each puzzle's verified solution while the player is on its path, so following it from the start always finishes (budgets stay tight)
+- [ ] Post a spread of levels (e.g. 1, 5, 10, 18, 26) and collect feedback per level
+- [ ] Decide whether levels stay after the hackathon (an extra mode) or are playtest-only
 
 ## 3. Verify on Reddit (written but not yet exercised there)
 
@@ -75,7 +86,7 @@ Judges score from the demo post, so the game must explain itself. Criteria are e
 - [ ] Submission verification and personal best update; concurrent submits (Redis `watch/multi`)
 - [ ] Leaderboard pagination and limits with many users
 - [ ] Rate limiting doesn't block normal play
-- [ ] Mod menu item "SPROLL: post today's garden" works and is idempotent
+- [ ] Mod menu items "SPROLL: post today's garden" and "SPROLL: post a level" work and are idempotent (re-posting opens the existing post)
 - [ ] App install trigger creates the first post
 
 ## 4. Nice to have (from GDD, deferred)
