@@ -21,6 +21,7 @@ import {
 import { newlyExact, type MergeGroup } from './autoMerge';
 import { guidePlantsHere, type Hint } from './hint';
 import { requestHint } from './hintClient';
+import { sfx } from './sound';
 
 export type LastRoll = {
   dieId: string;
@@ -115,6 +116,7 @@ export const useGame = (
     if (pending.length === 0) return;
     setSession((s) => plantAllAndMaybeFinish(s, pending));
     setPending([]);
+    sfx('merge');
   }, [pending]);
 
   // Pending group merges by itself after a short pause.
@@ -130,8 +132,10 @@ export const useGame = (
       const r = dispatch(session, { type: 'ROLL', dieId, direction });
       if (!r.ok) {
         setBump((b) => b + 1);
+        sfx('bump');
         return;
       }
+      sfx('roll');
       const next = r.value;
       setSession(next);
       setHint(null);
@@ -164,9 +168,10 @@ export const useGame = (
         }
         mergeNow();
       }
-      setSelected((s) => (s === dieId ? null : dieId));
+      if (selected !== dieId) sfx('select');
+      setSelected(selected === dieId ? null : dieId);
     },
-    [state.status, pending, mergeNow]
+    [state.status, pending, mergeNow, selected]
   );
 
   const reset = () => {
@@ -211,6 +216,7 @@ export const useGame = (
         return;
       }
       setHint(h);
+      if (h.kind === 'roll') sfx('hint');
       if (h.kind === 'roll') setSelected(h.dieId);
       else setBump((b) => b + 1);
     });

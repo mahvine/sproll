@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { FEATURE_NAMES } from '../../shared/engine/ruleset';
 import { top } from '../../shared/engine/engine';
 import type { Direction } from '../../shared/engine/types';
-import { DiePips, FeatureArt, WaterTile } from './art';
+import { CellDecor, DiePips, FeatureCell, RockArt } from './art';
 import { seedOf } from './seed';
 import type { Game } from './useGame';
 
@@ -22,8 +22,8 @@ const useCellSize = (cols: number, rows: number) => {
     if (!el) return;
     const measure = () => {
       // leave room for the board's 3px border and 5px drop shadow
-      const w = el.clientWidth - 14;
-      const h = el.clientHeight - 20;
+      const w = el.clientWidth - 40; // border + hedge frame + margin
+      const h = el.clientHeight - 44;
       setCell(Math.max(36, Math.floor(Math.min(w / cols, h / rows, 84))));
     };
     measure();
@@ -72,7 +72,9 @@ export const Board = ({
               className={`cell ${(x + y) % 2 === 0 ? 'even' : 'odd'}`}
               style={{ transform: `translate(${x * cell}px, ${y * cell}px)` }}
               aria-hidden="true"
-            />
+            >
+              <CellDecor seed={seedOf(`decor:${puzzle.id}:${x},${y}`)} />
+            </div>
           ))
         )}
         {puzzle.blockedCells.map((c) => (
@@ -83,20 +85,19 @@ export const Board = ({
             role="img"
             aria-label={`Rock at column ${c.x + 1}, row ${c.y + 1}`}
           >
-            <svg viewBox="0 0 100 100" aria-hidden="true">
-              <path
-                d="M18 76 Q14 52 30 40 Q42 22 62 30 Q84 34 84 58 Q88 78 66 82 Q40 88 18 76 Z"
-                className="rock-shape"
-              />
-              <path d="M34 48 Q44 40 54 44" className="hl" />
-            </svg>
+            <RockArt seed={seedOf(`rock:${c.x},${c.y}`)} />
           </div>
         ))}
         {state.features.map((f) =>
           f.cells.map((c, i) => {
             const has = (dx: number, dy: number) =>
               featureAt.get(`${c.x + dx},${c.y + dy}`) === f.id;
-            const seed = seedOf(`${f.id}:${i}`);
+            // one variant per garden (stable), phase varies per cell
+            const seed =
+              (Math.floor(seedOf(f.id) * 3) +
+                0.1 +
+                0.8 * seedOf(`${f.id}:${i}`)) /
+              3;
             return (
               <div
                 key={`${f.id}:${c.x},${c.y}`}
@@ -109,17 +110,16 @@ export const Board = ({
                 role="img"
                 aria-label={`${FEATURE_NAMES[f.type]} at column ${c.x + 1}, row ${c.y + 1}`}
               >
-                {f.type === 4 ? (
-                  <WaterTile
-                    n={has(0, -1)}
-                    s={has(0, 1)}
-                    e={has(1, 0)}
-                    w={has(-1, 0)}
-                    seed={seed}
-                  />
-                ) : (
-                  <FeatureArt type={f.type} seed={seed} />
-                )}
+                <FeatureCell
+                  type={f.type}
+                  sides={{
+                    n: has(0, -1),
+                    s: has(0, 1),
+                    e: has(1, 0),
+                    w: has(-1, 0),
+                  }}
+                  seed={seed}
+                />
               </div>
             );
           })

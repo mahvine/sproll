@@ -1,40 +1,52 @@
+/**
+ * SPROLL art: original "living botanical cutout" set, drawn as inline SVG on a
+ * 100×100 cell. Flat colour shapes, slightly irregular dark outlines, muted
+ * earthy palette. Variants are picked from a stable per-feature seed, so the
+ * same garden always looks the same (decoration never affects rules).
+ */
 import type { Face, FeatureType } from '../../shared/engine/types';
 
-/** Pip layout on a 100×100 face. */
+/* ---------------------------------------------------------------- dice */
+
+/** Pip centres on a 100×100 face. */
 const PIPS: Record<Face, [number, number][]> = {
   1: [[50, 50]],
   2: [
-    [28, 28],
-    [72, 72],
+    [29, 29],
+    [71, 71],
   ],
   3: [
-    [26, 26],
+    [27, 27],
     [50, 50],
-    [74, 74],
+    [73, 73],
   ],
   4: [
+    [29, 29],
+    [71, 29],
+    [29, 71],
+    [71, 71],
+  ],
+  5: [
     [28, 28],
     [72, 28],
+    [50, 50],
     [28, 72],
     [72, 72],
   ],
-  5: [
-    [27, 27],
-    [73, 27],
-    [50, 50],
-    [27, 73],
-    [73, 73],
-  ],
   6: [
-    [28, 24],
-    [72, 24],
-    [28, 50],
-    [72, 50],
-    [28, 76],
-    [72, 76],
+    [29, 25],
+    [71, 25],
+    [29, 50],
+    [71, 50],
+    [29, 75],
+    [71, 75],
   ],
 };
 
+const DIE_BODY =
+  'M15 9 Q50 5 86 9 Q93 11 92 19 Q95 50 91 83 Q89 92 80 92 Q50 95 19 91 Q9 90 9 81 Q6 50 8 17 Q9 10 15 9 Z';
+
+/** Paper-cutout die: tinted face, top highlight, bottom shade and seed-shaped pips. */
 export const DiePips = ({
   face,
   ghost = false,
@@ -44,120 +56,336 @@ export const DiePips = ({
 }) => (
   <svg viewBox="0 0 100 100" className="die-svg" aria-hidden="true">
     <path
-      d="M14 9 Q50 5 87 10 Q93 12 92 20 Q95 50 91 84 Q89 92 80 92 Q50 95 18 91 Q9 90 9 81 Q6 50 8 17 Q9 10 14 9 Z"
+      d={DIE_BODY}
       className={ghost ? 'die-body ghost' : `die-body f${face}`}
     />
+    {!ghost && (
+      <>
+        <path
+          d="M18 16 Q50 12 82 16 Q84 26 82 30 Q50 26 18 30 Q16 24 18 16 Z"
+          className="die-shine"
+        />
+        <path
+          d="M14 78 Q50 84 86 78 Q86 86 80 88 Q50 91 20 88 Q14 86 14 78 Z"
+          className="die-shade"
+        />
+      </>
+    )}
     {PIPS[face].map(([x, y], i) => (
-      <circle key={i} cx={x} cy={y} r={face === 1 ? 11 : 8.5} className="pip" />
+      <g
+        key={i}
+        transform={`rotate(${(x + y) % 2 === 0 ? -18 : 22} ${x} ${y})`}
+      >
+        <ellipse
+          cx={x}
+          cy={y}
+          rx={face === 1 ? 10 : 7.2}
+          ry={face === 1 ? 12.5 : 9}
+          className="pip"
+        />
+        {!ghost && (
+          <ellipse
+            cx={x - 2}
+            cy={y - 3.5}
+            rx="1.8"
+            ry="2.6"
+            className="pip-shine"
+          />
+        )}
+      </g>
     ))}
   </svg>
 );
 
+/* ---------------------------------------------------------------- plants */
+
+const pick = <T,>(seed: number, options: readonly T[]): T =>
+  options[Math.floor(seed * options.length) % options.length]!;
+
+const Stem = ({ x, y, bend = 3 }: { x: number; y: number; bend?: number }) => (
+  <path
+    d={`M${x} ${y} Q${x + bend} ${(y + 92) / 2} ${x - 1} 92`}
+    className="stem"
+  />
+);
+
+const Leaf = ({
+  x,
+  y,
+  flip = false,
+}: {
+  x: number;
+  y: number;
+  flip?: boolean;
+}) => (
+  <path
+    d={
+      flip
+        ? `M${x} ${y} q-12 -2 -14 -10 q10 -1 14 10 z`
+        : `M${x} ${y} q12 -2 14 -10 q-10 -1 -14 10 z`
+    }
+    fill="var(--leaf-b)"
+    className="ink thin"
+  />
+);
+
+const BloomHead = ({
+  x,
+  y,
+  petal,
+  center,
+}: {
+  x: number;
+  y: number;
+  petal: string;
+  center: string;
+}) => (
+  <g>
+    {[0, 72, 144, 216, 288].map((a) => (
+      <ellipse
+        key={a}
+        cx={x}
+        cy={y - 8}
+        rx="5.5"
+        ry="8.5"
+        fill={petal}
+        className="ink thin"
+        transform={`rotate(${a} ${x} ${y})`}
+      />
+    ))}
+    <circle cx={x} cy={y} r="4.5" fill={center} className="ink thin" />
+  </g>
+);
+
+const DaisyHead = ({ x, y }: { x: number; y: number }) => (
+  <g>
+    {[0, 40, 80, 120, 160, 200, 240, 280, 320].map((a) => (
+      <ellipse
+        key={a}
+        cx={x}
+        cy={y - 7}
+        rx="2.8"
+        ry="7"
+        fill="#fffaf0"
+        className="ink hair"
+        transform={`rotate(${a} ${x} ${y})`}
+      />
+    ))}
+    <circle cx={x} cy={y} r="4" fill="var(--sun)" className="ink thin" />
+  </g>
+);
+
+const TulipHead = ({
+  x,
+  y,
+  color,
+}: {
+  x: number;
+  y: number;
+  color: string;
+}) => (
+  <path
+    d={`M${x - 8} ${y - 8} q2 12 8 12 q6 0 8 -12 l-4 4 l-4 -7 l-4 7 z`}
+    fill={color}
+    className="ink thin"
+  />
+);
+
+const HEADS = [
+  [30, 42],
+  [62, 32],
+  [48, 60],
+] as const;
+
 const Flower = ({ seed }: { seed: number }) => {
-  const heads = [
-    [30, 40],
-    [62, 30],
-    [50, 58],
-  ];
-  const petal = seed > 0.5 ? 'var(--petal-a)' : 'var(--petal-b)';
+  const variant = pick(seed, ['bloom', 'daisy', 'tulip'] as const);
+  const color = pick((seed * 7) % 1, [
+    'var(--petal-a)',
+    'var(--petal-b)',
+    'var(--petal-c)',
+  ]);
   return (
     <g className="sway flower" style={{ animationDelay: `${-seed * 4}s` }}>
-      {heads.map(([x, y], i) => (
+      <Leaf x={36} y={80} />
+      <Leaf x={58} y={78} flip />
+      {HEADS.map(([x, y], i) => (
         <g
           key={i}
           className="nod"
           style={{
             animationDelay: `${-(seed * 3 + i * 0.7)}s`,
-            transformOrigin: `${x}px ${y! + 20}px`,
+            transformOrigin: `${x}px ${y + 20}px`,
           }}
         >
-          <path
-            d={`M${x} ${y! + 6} Q${x! + 3} ${y! + 25} ${x! - 2} 92`}
-            className="stem"
-          />
-          {[0, 72, 144, 216, 288].map((a) => (
-            <ellipse
-              key={a}
-              cx={x}
-              cy={y! - 9}
-              rx="6"
-              ry="9"
-              fill={petal}
-              className="ink"
-              transform={`rotate(${a} ${x} ${y})`}
-            />
-          ))}
-          <circle cx={x} cy={y} r="5" fill="var(--sun)" className="ink" />
+          <Stem x={x} y={y + 5} bend={i === 1 ? -3 : 3} />
+          {variant === 'daisy' ? (
+            <DaisyHead x={x} y={y} />
+          ) : variant === 'tulip' ? (
+            <TulipHead x={x} y={y} color={color} />
+          ) : (
+            <BloomHead x={x} y={y} petal={color} center="var(--sun)" />
+          )}
         </g>
       ))}
     </g>
   );
 };
 
-const Tree = ({ seed }: { seed: number }) => (
-  <g>
-    <ellipse cx="50" cy="88" rx="26" ry="6" className="shadow" />
-    <path
-      d="M45 88 L47 58 L53 58 L56 88 Z"
-      fill="var(--bark)"
-      className="ink"
-    />
-    <g
-      className="sway slow"
-      style={{ animationDelay: `${-seed * 5}s`, transformOrigin: '50px 60px' }}
-    >
-      <path
-        d={`M50 ${10 + seed * 6} Q78 14 80 42 Q84 64 58 66 Q50 70 40 66 Q16 64 20 42 Q22 16 50 ${10 + seed * 6} Z`}
-        fill={seed > 0.5 ? 'var(--leaf-a)' : 'var(--leaf-b)'}
-        className="ink"
-      />
-      <path d="M36 34 Q42 28 50 30" className="hl" />
-      <g className="rustle" style={{ animationDelay: `${-seed * 2}s` }}>
-        <ellipse cx="62" cy="30" rx="5" ry="3" className="leaf-glint" />
-        <ellipse cx="34" cy="50" rx="4" ry="2.5" className="leaf-glint" />
-      </g>
-    </g>
-  </g>
+const Trunk = () => (
+  <path
+    d="M45 90 Q47 72 46 58 L54 58 Q53 72 56 90 Z"
+    fill="var(--bark)"
+    className="ink"
+  />
 );
 
-const Mushroom = ({ seed }: { seed: number }) => (
-  <g className="breathe" style={{ animationDelay: `${-seed * 3}s` }}>
-    <ellipse cx="50" cy="88" rx="22" ry="5" className="shadow" />
+const Tree = ({ seed }: { seed: number }) => {
+  const variant = pick(seed, ['oak', 'bush', 'pine'] as const);
+  const leaf = seed > 0.5 ? 'var(--leaf-a)' : 'var(--leaf-b)';
+  return (
+    <g>
+      <ellipse cx="50" cy="89" rx="26" ry="6" className="shadow" />
+      <Trunk />
+      <g
+        className="sway slow"
+        style={{
+          animationDelay: `${-seed * 5}s`,
+          transformOrigin: '50px 62px',
+        }}
+      >
+        {variant === 'pine' ? (
+          <>
+            <path
+              d="M50 8 L74 40 L60 40 L80 64 L20 64 L40 40 L26 40 Z"
+              fill="var(--pine)"
+              className="ink"
+            />
+            <path d="M50 16 L60 32" className="hl" />
+          </>
+        ) : variant === 'bush' ? (
+          <>
+            <circle cx="34" cy="46" r="18" fill={leaf} className="ink" />
+            <circle cx="66" cy="46" r="18" fill={leaf} className="ink" />
+            <circle
+              cx="50"
+              cy="30"
+              r="20"
+              fill="var(--leaf-a)"
+              className="ink"
+            />
+            <path d="M40 24 Q46 18 54 20" className="hl" />
+          </>
+        ) : (
+          <>
+            <path
+              d="M50 10 Q78 13 80 40 Q84 64 58 66 Q50 70 40 66 Q16 64 20 40 Q22 14 50 10 Z"
+              fill={leaf}
+              className="ink"
+            />
+            <path
+              d="M28 46 Q40 58 58 54 Q72 52 76 42"
+              className="canopy-fold"
+            />
+            <path d="M36 30 Q42 24 50 26" className="hl" />
+          </>
+        )}
+        <g className="rustle" style={{ animationDelay: `${-seed * 2}s` }}>
+          <ellipse cx="62" cy="30" rx="5" ry="3" className="leaf-glint" />
+          <ellipse cx="34" cy="50" rx="4" ry="2.5" className="leaf-glint" />
+        </g>
+      </g>
+    </g>
+  );
+};
+
+const Shroom = ({
+  x,
+  s,
+  cap,
+  spots,
+}: {
+  x: number;
+  s: number;
+  cap: string;
+  spots: boolean;
+}) => (
+  <g
+    transform={`translate(${x} 0) scale(${s}) translate(${-x} 0)`}
+    style={{ transformOrigin: `${x}px 90px` }}
+  >
     <path
-      d="M42 86 Q40 64 44 56 L58 56 Q61 66 58 86 Z"
+      d={`M${x - 8} 88 Q${x - 10} 66 ${x - 6} 58 L${x + 7} 58 Q${x + 10} 68 ${x + 8} 88 Z`}
       fill="var(--stalk)"
       className="ink"
     />
     <path
-      d="M16 58 Q18 24 50 22 Q84 24 84 58 Q50 66 16 58 Z"
-      fill="var(--cap)"
+      d={`M${x - 32} 60 Q${x - 30} 26 ${x} 24 Q${x + 32} 26 ${x + 32} 60 Q${x} 67 ${x - 32} 60 Z`}
+      fill={cap}
       className="ink"
     />
-    <circle cx="36" cy="42" r="5" fill="var(--stalk)" />
-    <circle cx="58" cy="34" r="4" fill="var(--stalk)" />
-    <circle cx="66" cy="48" r="3.5" fill="var(--stalk)" />
+    {spots && (
+      <>
+        <ellipse cx={x - 14} cy={44} rx="5" ry="4" fill="var(--stalk)" />
+        <ellipse cx={x + 8} cy={36} rx="4" ry="3" fill="var(--stalk)" />
+        <ellipse cx={x + 16} cy={50} rx="3.5" ry="3" fill="var(--stalk)" />
+      </>
+    )}
+    <path d={`M${x - 20} 36 Q${x - 12} 29 ${x - 2} 29`} className="hl" />
   </g>
 );
 
+const Mushroom = ({ seed }: { seed: number }) => {
+  const variant = pick(seed, ['red', 'brown', 'cluster'] as const);
+  return (
+    <g className="breathe" style={{ animationDelay: `${-seed * 3}s` }}>
+      <ellipse cx="50" cy="89" rx="24" ry="5" className="shadow" />
+      {variant === 'cluster' ? (
+        <>
+          <Shroom x={36} s={0.62} cap="var(--cap)" spots />
+          <Shroom x={64} s={0.78} cap="var(--cap-brown)" spots={false} />
+        </>
+      ) : (
+        <Shroom
+          x={50}
+          s={1}
+          cap={variant === 'red' ? 'var(--cap)' : 'var(--cap-brown)'}
+          spots={variant === 'red'}
+        />
+      )}
+    </g>
+  );
+};
+
 const Cherry = ({ seed }: { seed: number }) => (
   <g>
-    <ellipse cx="50" cy="88" rx="26" ry="6" className="shadow" />
+    <ellipse cx="50" cy="89" rx="26" ry="6" className="shadow" />
     <path
-      d="M46 88 Q44 70 38 58 M50 88 L52 56 Q58 50 64 46"
+      d={`M48 90 Q${44 - seed * 6} 72 38 58 M50 90 L52 58 Q58 50 ${64 + seed * 4} 46`}
       className="branch"
     />
     <g
       className="sway slow"
-      style={{ animationDelay: `${-seed * 6}s`, transformOrigin: '50px 60px' }}
+      style={{ animationDelay: `${-seed * 6}s`, transformOrigin: '50px 62px' }}
     >
-      <path
-        d="M22 48 Q18 22 44 18 Q60 8 76 24 Q90 40 78 56 Q60 66 44 60 Q26 64 22 48 Z"
-        fill="var(--blossom)"
+      <circle cx="34" cy="42" r="17" fill="var(--blossom)" className="ink" />
+      <circle cx="64" cy="40" r="18" fill="var(--blossom)" className="ink" />
+      <circle
+        cx="50"
+        cy="26"
+        r="18"
+        fill="var(--blossom-light)"
         className="ink"
       />
-      <circle cx="40" cy="34" r="3" fill="var(--blossom-dark)" />
-      <circle cx="62" cy="28" r="3" fill="var(--blossom-dark)" />
-      <circle cx="56" cy="46" r="3" fill="var(--blossom-dark)" />
+      {[
+        [38, 34],
+        [60, 28],
+        [56, 46],
+        [30, 48],
+        [70, 44],
+      ].map(([x, y], i) => (
+        <circle key={i} cx={x} cy={y} r="2.6" fill="var(--blossom-dark)" />
+      ))}
+      <path d="M40 18 Q46 13 54 15" className="hl" />
     </g>
     <ellipse
       cx={34 + seed * 30}
@@ -178,6 +406,7 @@ const Cherry = ({ seed }: { seed: number }) => (
   </g>
 );
 
+/** A plant alone (goal chips, legend, how-to-play). Water is drawn by WaterTile. */
 export const FeatureArt = ({
   type,
   seed,
@@ -185,7 +414,7 @@ export const FeatureArt = ({
   type: FeatureType;
   seed: number;
 }) => {
-  if (type === 4) return null; // water is drawn as connected tiles
+  if (type === 4) return null;
   return (
     <svg
       viewBox="0 0 100 100"
@@ -200,38 +429,83 @@ export const FeatureArt = ({
   );
 };
 
-/** Water cell with corners rounded only where no same-feature neighbour exists. */
-export const WaterTile = ({
-  n,
-  s,
-  e,
-  w,
-  seed,
-}: {
-  n: boolean;
-  s: boolean;
-  e: boolean;
-  w: boolean;
-  seed: number;
-}) => {
-  const r = 22;
+/* ------------------------------------------------- joined ground patches */
+
+type Sides = { n: boolean; s: boolean; e: boolean; w: boolean };
+
+/** Rounded rectangle that runs flush into same-feature neighbours (4-neighbour mask). */
+const patchPath = ({ n, s, e, w }: Sides, pad: number, r: number): string => {
   const tl = !n && !w ? r : 0;
   const tr = !n && !e ? r : 0;
   const br = !s && !e ? r : 0;
   const bl = !s && !w ? r : 0;
-  const pad = 6;
   const x0 = w ? 0 : pad;
   const y0 = n ? 0 : pad;
   const x1 = e ? 100 : 100 - pad;
   const y1 = s ? 100 : 100 - pad;
-  const d = `M${x0 + tl} ${y0} H${x1 - tr} Q${x1} ${y0} ${x1} ${y0 + tr} V${y1 - br} Q${x1} ${y1} ${x1 - br} ${y1} H${x0 + bl} Q${x0} ${y1} ${x0} ${y1 - bl} V${y0 + tl} Q${x0} ${y0} ${x0 + tl} ${y0} Z`;
+  return `M${x0 + tl} ${y0} H${x1 - tr} Q${x1} ${y0} ${x1} ${y0 + tr} V${y1 - br} Q${x1} ${y1} ${x1 - br} ${y1} H${x0 + bl} Q${x0} ${y1} ${x0} ${y1 - bl} V${y0 + tl} Q${x0} ${y0} ${x0 + tl} ${y0} Z`;
+};
+
+const PATCH: Record<Exclude<FeatureType, 4>, string> = {
+  2: 'var(--soil)',
+  3: 'var(--moss)',
+  5: 'var(--loam)',
+  6: 'var(--petal-carpet)',
+};
+
+/** Ground under a land garden: one joined patch across the group's cells. */
+const GroundPatch = ({
+  type,
+  sides,
+  seed,
+}: {
+  type: Exclude<FeatureType, 4>;
+  sides: Sides;
+  seed: number;
+}) => (
+  <g className="patch">
+    <path d={patchPath(sides, 7, 18)} fill={PATCH[type]} />
+    {type === 2 && (
+      <g className="furrows">
+        <path d="M18 34 H82 M18 54 H82 M18 74 H82" />
+      </g>
+    )}
+    {type === 6 &&
+      [0.15, 0.45, 0.75].map((t, i) => (
+        <ellipse
+          key={i}
+          cx={18 + ((seed * 97 + t * 64) % 64)}
+          cy={24 + i * 26}
+          rx="3"
+          ry="1.8"
+          className="carpet-petal"
+        />
+      ))}
+    {type === 5 && (
+      <path d="M20 82 q6 -6 12 0 M64 26 q6 -6 12 0" className="moss-tuft" />
+    )}
+  </g>
+);
+
+/** Pond cell: joined water with lily pads and reeds along the banks. */
+export const WaterTile = ({ n, s, e, w, seed }: Sides & { seed: number }) => {
+  const lily = seed > 0.45;
   return (
     <svg
       viewBox="0 0 100 100"
       className="feature-svg water sprout"
       aria-hidden="true"
     >
-      <path d={d} fill="var(--water)" />
+      <path
+        d={patchPath({ n, s, e, w }, 6, 22)}
+        fill="var(--water)"
+        className="pond"
+      />
+      <path
+        d={patchPath({ n, s, e, w }, 12, 16)}
+        fill="var(--water-deep)"
+        opacity="0.35"
+      />
       <ellipse
         cx={30 + seed * 40}
         cy={40 + seed * 20}
@@ -257,6 +531,123 @@ export const WaterTile = ({
         className="glint"
         style={{ animationDelay: `${-seed * 4}s` }}
       />
+      {lily && (
+        <g className="lily" style={{ animationDelay: `${-seed * 5}s` }}>
+          <path
+            d={`M${60 - seed * 20} 64 a10 7 0 1 1 1 0 l-1 -7 z`}
+            fill="var(--lily)"
+            className="ink thin"
+          />
+          {seed > 0.7 && (
+            <circle
+              cx={58 - seed * 20}
+              cy="58"
+              r="3.2"
+              fill="var(--petal-a)"
+              className="ink hair"
+            />
+          )}
+        </g>
+      )}
+      {!s && (
+        <g className="reeds">
+          <path
+            d="M14 94 q1 -16 -2 -24 M20 94 q-1 -14 3 -22"
+            className="reed"
+          />
+          <ellipse cx="12" cy="70" rx="2" ry="5" fill="var(--bark)" />
+        </g>
+      )}
+    </svg>
+  );
+};
+
+/** One planted cell: joined ground patch plus its plant (or pond). */
+export const FeatureCell = ({
+  type,
+  sides,
+  seed,
+}: {
+  type: FeatureType;
+  sides: Sides;
+  seed: number;
+}) =>
+  type === 4 ? (
+    <WaterTile {...sides} seed={seed} />
+  ) : (
+    <svg viewBox="0 0 100 100" className="feature-svg" aria-hidden="true">
+      <GroundPatch type={type} sides={sides} seed={seed} />
+      <g className="sprout">
+        {type === 2 && <Flower seed={seed} />}
+        {type === 3 && <Tree seed={seed} />}
+        {type === 5 && <Mushroom seed={seed} />}
+        {type === 6 && <Cherry seed={seed} />}
+      </g>
+    </svg>
+  );
+
+/* ------------------------------------------------------- board scenery */
+
+/** Rock obstacle with a moss cap; two shapes. */
+export const RockArt = ({ seed }: { seed: number }) => (
+  <svg viewBox="0 0 100 100" aria-hidden="true">
+    <ellipse cx="52" cy="82" rx="32" ry="7" className="shadow" />
+    {seed > 0.5 ? (
+      <path
+        d="M18 76 Q14 52 30 40 Q42 22 62 30 Q84 34 84 58 Q88 78 66 82 Q40 88 18 76 Z"
+        className="rock-shape"
+      />
+    ) : (
+      <>
+        <path
+          d="M14 80 Q12 60 28 54 Q40 44 52 54 Q58 70 50 82 Q30 88 14 80 Z"
+          className="rock-shape"
+        />
+        <path
+          d="M50 80 Q48 50 64 40 Q80 34 86 56 Q90 76 74 82 Q60 86 50 80 Z"
+          className="rock-shape"
+        />
+      </>
+    )}
+    <path
+      d="M30 44 Q44 34 58 38 Q50 44 40 46 Q34 48 30 44 Z"
+      fill="var(--moss)"
+      className="ink thin"
+    />
+    <path d="M34 54 Q44 46 54 50" className="hl" />
+  </svg>
+);
+
+/** Small decorations on empty cells (grass tufts, pebbles, a clover); ~40% of cells. */
+export const CellDecor = ({ seed }: { seed: number }) => {
+  if (seed > 0.42) return null;
+  const x = 18 + ((seed * 1000) % 1) * 56;
+  const y = 22 + ((seed * 7919) % 1) * 54;
+  const kind = Math.floor(seed * 10) % 3;
+  return (
+    <svg viewBox="0 0 100 100" className="decor" aria-hidden="true">
+      {kind === 0 && (
+        <path
+          d={`M${x} ${y + 10} q-3 -8 -6 -10 M${x + 2} ${y + 10} q0 -10 2 -13 M${x + 4} ${y + 10} q3 -7 7 -9`}
+          className="tuft"
+        />
+      )}
+      {kind === 1 && (
+        <>
+          <ellipse cx={x} cy={y} rx="4.5" ry="3" className="pebble" />
+          <ellipse cx={x + 8} cy={y + 4} rx="3" ry="2.2" className="pebble" />
+        </>
+      )}
+      {kind === 2 &&
+        [0, 120, 240].map((a) => (
+          <circle
+            key={a}
+            cx={x + 3.5 * Math.cos((a * Math.PI) / 180)}
+            cy={y + 3.5 * Math.sin((a * Math.PI) / 180)}
+            r="3"
+            className="clover"
+          />
+        ))}
     </svg>
   );
 };

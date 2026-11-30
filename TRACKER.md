@@ -40,14 +40,16 @@ Judges score from the demo post, so the game must explain itself. Criteria are e
 - [x] **Wordless first-run guide**: a 👆 hand taps a suggested die, then its ghost, until the first roll. Tracked per account (`onboarded:{userId}`), local storage when logged out
 - [x] **Bonus legend**: tap ♥ (top bar or result strip) to see the picture legend of bonus pairs and variety; earned rows light up
 - [ ] Merge moment: a stronger sprout or celebration when a group merges; a celebration when the garden completes
-- [ ] Optional: sound (soft roll click, chime on merge), with a mute toggle
 - [ ] Consider a goal hint when a die's face matches no goal (e.g. dim goal chips that are already done)
 
 ### Polish (close to launch quality, follows Devvit rules)
 - [x] Finish celebration (petal/leaf burst, gardens hop), then a results card (score breakdown, best/rank, top 5, share, replay); ✕ shows the garden with a score strip
 - [x] ✓ flies from each new goal garden to its goal chip; the chip pops when it lands
 - [x] Livelier idle garden: swaying/nodding flowers, rustling trees, drifting pond waves and glints, falling cherry petals (off with Reduce Motion)
-- [ ] **Final art pass**: dice, plants, water, rocks are placeholder SVG
+- [x] **Art pass v1** (original SVG cut-out set): paper dice with seed pips; 3 variants per plant; joined ground patches per garden (soil, moss, loam, petal carpet); pond with lily pads and reeds; mossy rocks; grass tufts and pebbles; hedge frame; leaf-pattern parchment
+- [x] **Font**: Fredoka (OFL), bundled with the app
+- [x] **Sound**: generative background music + roll/select/merge/goal/finish/bump/hint effects, all synthesised (no audio files); 🔊/🔇 toggle remembered per device
+- [ ] Listen on real phones: music volume and mix, and whether the clack feels right
 - [ ] Wordmark and app icon; Devvit `marketingAssets` (icon) in `devvit.json`
 - [ ] Test inline in the feed on **iOS app, Android app, desktop web** (512px tall view, fullscreen expand)
 - [ ] Check dark mode on Reddit (we force a parchment background; confirm it looks intentional)

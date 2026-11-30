@@ -16,6 +16,8 @@ import { HarmonyButton } from './HarmonyLegend';
 import { DiePips, FeatureArt, WaterTile } from './art';
 import { Results } from './Results';
 import { useGame } from './useGame';
+import { SoundButton } from './SoundButton';
+import { sfx } from './sound';
 
 const TIER_ICONS = { 1: '🌱', 2: '🌿', 3: '🌳', 4: '🌸' } as const;
 const TIER_NAMES = { 1: 'easy', 2: 'medium', 3: 'hard', 4: 'hardest' } as const;
@@ -185,6 +187,7 @@ export const Play = (props: Props) => {
       setFlights((cur) => cur.filter((x) => x.key !== f.key));
       bumpFlight(f.type, -1);
       pop(f.type);
+      sfx('goal');
     },
     [bumpFlight, pop]
   );
@@ -194,8 +197,11 @@ export const Play = (props: Props) => {
   const finishedHere = state.status === 'FINISHED' && !startedFinished;
   const [celebrating, setCelebrating] = useState(false);
   useEffect(() => {
-    if (!finishedHere || !motion) return;
-    const t = window.setTimeout(() => setCelebrating(true), 1000);
+    if (!finishedHere) return;
+    const t = window.setTimeout(() => {
+      sfx('finish');
+      if (motion) setCelebrating(true);
+    }, 1000);
     return () => window.clearTimeout(t);
   }, [finishedHere, motion]);
   const endCelebration = useCallback(() => setCelebrating(false), []);
@@ -238,6 +244,7 @@ export const Play = (props: Props) => {
         >
           ?
         </button>
+        <SoundButton />
         <button
           className="icon-btn"
           onClick={props.onToggleMotion}
