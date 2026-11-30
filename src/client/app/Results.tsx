@@ -277,86 +277,94 @@ export const Results = ({
               ))}
             </ol>
           )}
-          {ranked?.canRank && submit.status === 'done' && (
-            <div className="post-ask" aria-live="polite">
-              {post.status === 'ask' && alreadyPosted && (
-                <p className="post-q">
-                  Posted to the comments 💬{' '}
-                  {postedScore?.url && (
-                    <button
-                      className="link"
-                      onClick={() =>
-                        postedScore.url && navigateTo(postedScore.url)
-                      }
-                    >
-                      View
-                    </button>
-                  )}
-                </p>
-              )}
-              {post.status === 'ask' && !alreadyPosted && (
-                <>
+          {ranked?.canRank &&
+            submit.status === 'done' &&
+            (!prior || alreadyPosted) && (
+              <div className="post-ask" aria-live="polite">
+                {post.status === 'ask' && alreadyPosted && (
                   <p className="post-q">
-                    {beatPosted && postedScore
-                      ? `You beat your posted score (★${postedScore.score})! Update the thread?`
-                      : prompt}
+                    Posted to the comments 💬{' '}
+                    {postedScore?.url && (
+                      <button
+                        className="link"
+                        onClick={() =>
+                          postedScore.url && navigateTo(postedScore.url)
+                        }
+                      >
+                        View
+                      </button>
+                    )}
                   </p>
-                  <div className="row">
-                    <button
-                      className="btn primary"
-                      onClick={() => void postComment()}
-                      disabled={sharing}
-                    >
-                      💬 Post comment
-                    </button>
-                    <button
-                      className="btn"
-                      onClick={() => setPost({ status: 'declined' })}
-                    >
-                      Not now
-                    </button>
+                )}
+                {/* only ask right after finishing a round, never on a restored garden */}
+                {post.status === 'ask' && !alreadyPosted && !prior && (
+                  <>
+                    <p className="post-q">
+                      {beatPosted && postedScore
+                        ? `You beat your posted score (★${postedScore.score})! Update the thread?`
+                        : prompt}
+                    </p>
+                    <div className="row">
+                      <button
+                        className="btn primary"
+                        onClick={() => void postComment()}
+                        disabled={sharing}
+                      >
+                        💬 Post comment
+                      </button>
+                      <button
+                        className="btn"
+                        onClick={() => setPost({ status: 'declined' })}
+                      >
+                        Not now
+                      </button>
+                    </div>
+                  </>
+                )}
+                {post.status === 'posting' && (
+                  <p className="post-q">Posting…</p>
+                )}
+                {post.status === 'posted' && (
+                  <p className="post-q">
+                    {post.already
+                      ? 'Already in today’s thread 💬'
+                      : 'Posted to the comments 💬'}{' '}
+                    {post.url && (
+                      <button
+                        className="link"
+                        onClick={() => post.url && navigateTo(post.url)}
+                      >
+                        View
+                      </button>
+                    )}
+                  </p>
+                )}
+                {post.status === 'declined' && (
+                  <button
+                    className="link"
+                    onClick={() => setPost({ status: 'ask' })}
+                  >
+                    Post a comment after all?
+                  </button>
+                )}
+                {post.status === 'failed' && (
+                  <div>
+                    <p className="post-q warn">{post.reason}</p>
+                    <div className="row">
+                      <button
+                        className="btn"
+                        onClick={() => void postComment()}
+                      >
+                        Try again
+                      </button>
+                      <button className="btn" onClick={() => void copyResult()}>
+                        📋 Copy instead
+                      </button>
+                    </div>
                   </div>
-                </>
-              )}
-              {post.status === 'posting' && <p className="post-q">Posting…</p>}
-              {post.status === 'posted' && (
-                <p className="post-q">
-                  {post.already
-                    ? 'Already in today’s thread 💬'
-                    : 'Posted to the comments 💬'}{' '}
-                  {post.url && (
-                    <button
-                      className="link"
-                      onClick={() => post.url && navigateTo(post.url)}
-                    >
-                      View
-                    </button>
-                  )}
-                </p>
-              )}
-              {post.status === 'declined' && (
-                <button
-                  className="link"
-                  onClick={() => setPost({ status: 'ask' })}
-                >
-                  Post a comment after all?
-                </button>
-              )}
-              {post.status === 'failed' && (
-                <div>
-                  <p className="post-q warn">{post.reason}</p>
-                  <div className="row">
-                    <button className="btn" onClick={() => void postComment()}>
-                      Try again
-                    </button>
-                    <button className="btn" onClick={() => void copyResult()}>
-                      📋 Copy instead
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
+                )}
+              </div>
+            )}
           <div className="row">
             <button
               className="btn round"
