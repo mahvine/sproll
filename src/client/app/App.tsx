@@ -127,6 +127,7 @@ export const App = () => {
             ? { best: init.best, rank: init.rank }
             : null
         }
+        shared={init.shared}
         onActions={saveDraft}
         onNext={() => setScreen({ kind: 'daily', run: screen.run + 1 })}
         {...common}

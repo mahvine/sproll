@@ -62,6 +62,9 @@ Judges score from the demo post, so the game must explain itself. Criteria are e
 - [ ] Review the [Devvit rules / content policy](https://developers.reddit.com/docs) for apps
 
 ### Reddit-y (community, own identity)
+- [x] Player flair shows their latest daily result and play streak (e.g. `🌿 SPROLL #12 ★295 · 🔥3`) next to their name on every comment, like other daily games
+- [ ] Verify on Reddit: the app may need flair permission, and user flair must be enabled in the subreddit settings for flair to show
+- [x] Results card remembers your posted comment (shows 'Posted · View'); asks again only if you beat the posted score
 - [ ] **Verify share-as-comment** (`runAs: 'USER'`; needs `permissions.reddit.asUser: ["SUBMIT_COMMENT"]`, added) works on Reddit and that the spoiler rows render; it needs user consent/permissions, and falls back to clipboard if not
 - [x] Wordle-style share: ↗ posts a comment as the player with a header and an emoji garden grid, each row hidden in a `>!spoiler!<`. One comment per day unless the score improves; clipboard fallback
 - [ ] Leaderboard visible from the post and checked with several accounts (ties share rank)

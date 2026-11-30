@@ -22,7 +22,8 @@
     "../src/client/app/autoMerge.ts",
     "../src/client/app/hint.ts",
     "../src/client/app/sharePrompts.ts",
-    "../src/client/app/seed.ts"
+    "../src/client/app/seed.ts",
+    "../src/server/core/streak.ts"
   ],
   "exclude": []
 }

@@ -3,6 +3,7 @@ import type { BestResult, LeaderboardEntry } from '../../shared/api';
 import type { Action, Puzzle } from '../../shared/engine/types';
 import { CATALOG, LEVELS } from '../../shared/puzzles/index';
 import { checkWitness } from '../../shared/puzzles/validate';
+import { nextStreak, type StreakState } from './streak';
 import witnessesJson from '../../shared/puzzles/witnesses.json';
 import { levelId, pickDaily, type DailyPick } from '../../shared/puzzles/daily';
 
@@ -16,6 +17,7 @@ const k = {
   bestLog: (dailyId: string, userId: string) => `bestlog:${dailyId}:${userId}`,
   shared: (dailyId: string, userId: string) => `shared:${dailyId}:${userId}`,
   onboarded: (userId: string) => `onboarded:${userId}`,
+  streak: (userId: string) => `streak:${userId}`,
   board: (dailyId: string) => `lb:${dailyId}`,
   rate: (userId: string) => `rate:${userId}`,
 };
@@ -242,4 +244,19 @@ export const allowRequest = async (
   const n = await redis.incrBy(key, 1);
   if (n === 1) await redis.expire(key, 120);
   return n <= limitPerMinute;
+};
+
+/**
+ * Count consecutive UTC days with a finished daily. Finishing again on the
+ * same day keeps the count; skipping a day restarts it at 1.
+ */
+export const recordPlayDay = async (
+  userId: string,
+  date: string
+): Promise<number> => {
+  const raw = await redis.get(k.streak(userId));
+  const prev = raw ? (JSON.parse(raw) as StreakState) : null;
+  const next = nextStreak(prev, date);
+  if (next !== prev) await redis.set(k.streak(userId), JSON.stringify(next));
+  return next.count;
 };

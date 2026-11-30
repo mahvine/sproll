@@ -37,6 +37,8 @@ type Props = {
   guide?: Action[] | null;
   /** Already-verified result being shown again; skips resubmission. */
   prior?: { best: BestResult; rank: number | null } | null;
+  /** Comment already posted for this puzzle (score shown in it). */
+  shared?: { score: number; url: string | null } | null;
   label: string;
   ranked: { dailyId: string; title: string; canRank: boolean } | null;
   onActions?: (actions: readonly Action[], finished: boolean) => void;
@@ -302,6 +304,7 @@ export const Play = (props: Props) => {
           game={game}
           ranked={ranked}
           prior={props.prior ?? null}
+          shared={props.shared ?? null}
           onReplay={props.onNext}
         />
       ) : (

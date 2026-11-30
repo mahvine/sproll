@@ -16,6 +16,7 @@ type Props = {
   game: Game;
   ranked: { dailyId: string; title: string; canRank: boolean } | null;
   prior: { best: BestResult; rank: number | null } | null;
+  shared: { score: number; url: string | null } | null;
   onReplay: () => void;
   /** ms before the results card opens by itself; null opens it immediately. */
   cardDelay: number | null;
@@ -28,6 +29,7 @@ export const Results = ({
   prior,
   onReplay,
   cardDelay,
+  shared,
 }: Props) => {
   const { score, state, puzzle, session } = game;
   const [submit, setSubmit] = useState<{
@@ -119,6 +121,18 @@ export const Results = ({
         board.entries.reduce((n, e) => n + e.score, 0) / board.entries.length,
   });
 
+  // remember what's already in the thread; only ask again for a better score
+  const [postedScore, setPostedScore] = useState<{
+    score: number;
+    url: string | null;
+  } | null>(shared);
+  const verifiedBest = submit.res?.best.score ?? null;
+  const beatPosted =
+    postedScore !== null &&
+    verifiedBest !== null &&
+    verifiedBest > postedScore.score;
+  const alreadyPosted = postedScore !== null && !beatPosted;
+
   const postComment = async () => {
     if (!ranked) return;
     setSharing(true);
@@ -129,6 +143,10 @@ export const Results = ({
         status: 'posted',
         url: res.commentUrl,
         already: res.alreadyShared,
+      });
+      setPostedScore({
+        score: verifiedBest ?? score.total,
+        url: res.commentUrl,
       });
       showToast(
         res.alreadyShared ? 'Already posted today 💬' : 'Comment posted 💬'
@@ -161,6 +179,9 @@ export const Results = ({
     <span className="muted">
       {submit.res.improved ? '🏅 New best' : `Best ★${submit.res.best.score}`}
       {submit.res.rank !== null && ` · #${submit.res.rank}`}
+      {submit.res.streak !== undefined &&
+        submit.res.streak > 1 &&
+        ` · 🔥 ${submit.res.streak}-day streak`}
     </span>
   ) : submit.status === 'sending' ? (
     <span className="muted" aria-label="Verifying">
@@ -254,9 +275,28 @@ export const Results = ({
           )}
           {ranked?.canRank && submit.status === 'done' && (
             <div className="post-ask" aria-live="polite">
-              {post.status === 'ask' && (
+              {post.status === 'ask' && alreadyPosted && (
+                <p className="post-q">
+                  Posted to the comments 💬{' '}
+                  {postedScore?.url && (
+                    <button
+                      className="link"
+                      onClick={() =>
+                        postedScore.url && navigateTo(postedScore.url)
+                      }
+                    >
+                      View
+                    </button>
+                  )}
+                </p>
+              )}
+              {post.status === 'ask' && !alreadyPosted && (
                 <>
-                  <p className="post-q">{prompt}</p>
+                  <p className="post-q">
+                    {beatPosted && postedScore
+                      ? `You beat your posted score (★${postedScore.score})! Update the thread?`
+                      : prompt}
+                  </p>
                   <div className="row">
                     <button
                       className="btn primary"

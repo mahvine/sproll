@@ -34,6 +34,8 @@ export type InitResponse = {
   rank: number | null;
   /** Verified solution for this puzzle; the 💡 hint follows it while the player is on its path. */
   guide: Action[] | null;
+  /** The comment this player already posted for this puzzle (and the score it showed). */
+  shared: { score: number; url: string | null } | null;
   /** True until this account has made its first move (shows the guide hand). */
   firstRun: boolean;
 };
@@ -52,6 +54,8 @@ export type SubmitResponse = {
   best: BestResult;
   improved: boolean;
   rank: number | null;
+  /** Consecutive days with a finished daily (dailies only). */
+  streak?: number;
 };
 
 export type LeaderboardEntry = {

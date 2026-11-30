@@ -26,6 +26,7 @@ import {
   type DailyPick,
 } from '../../shared/puzzles/daily';
 import { verifySubmission } from '../core/verify';
+import { flairText, setScoreFlair } from '../core/flair';
 import {
   allowRequest,
   clearDraft,
@@ -37,6 +38,7 @@ import {
   dailyIdForPost,
   getDaily,
   getLevel,
+  recordPlayDay,
   guideFor,
   loadBest,
   loadDraft,
@@ -106,15 +108,16 @@ api.get('/init', async (c) => {
     const username = userId
       ? ((await reddit.getCurrentUsername()) ?? null)
       : null;
-    const [draft, best, bestActions, rank, onboarded] = userId
+    const [draft, best, bestActions, rank, onboarded, shared] = userId
       ? await Promise.all([
           loadDraft(daily.dailyId, userId),
           loadBest(daily.dailyId, userId),
           loadBestActions(daily.dailyId, userId),
           rankOf(daily.dailyId, userId),
           isOnboarded(userId),
+          lastShared(daily.dailyId, userId),
         ])
-      : [null, null, null, null, false];
+      : [null, null, null, null, false, null];
     return c.json<InitResponse>({
       type: 'init',
       dailyId: daily.dailyId,
@@ -131,6 +134,7 @@ api.get('/init', async (c) => {
       bestActions,
       rank,
       guide: guideFor(daily),
+      shared,
       // logged-out viewers: the client decides from local storage
       firstRun: userId ? !onboarded && !best : true,
     });
@@ -192,12 +196,27 @@ api.post('/submit', async (c) => {
     // the run is complete: drop the in-progress save so the post reopens to the result
     await clearDraft(daily.dailyId, userId);
     const rank = await rankOf(daily.dailyId, userId);
+    // dailies: keep the play streak and show the result as the player's flair
+    let streak: number | undefined;
+    if ((daily.kind ?? 'daily') === 'daily') {
+      streak = await recordPlayDay(userId, daily.date);
+      await setScoreFlair(
+        username,
+        flairText({
+          dailyNumber: daily.number,
+          score: best.score,
+          streak,
+          difficulty: daily.puzzle.difficulty,
+        })
+      );
+    }
     return c.json<SubmitResponse>({
       type: 'submit',
       result,
       best,
       improved,
       rank,
+      ...(streak !== undefined ? { streak } : {}),
     });
   } catch (e) {
     console.error('submit failed', e);
