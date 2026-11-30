@@ -59,7 +59,7 @@ Judges score from the demo post, so the game must explain itself. Criteria are e
 - [ ] Review the [Devvit rules / content policy](https://developers.reddit.com/docs) for apps
 
 ### Reddit-y (community, own identity)
-- [ ] **Verify share-as-comment** (`runAs: 'USER'`) works on Reddit and that the spoiler rows render; it needs user consent/permissions, and falls back to clipboard if not
+- [ ] **Verify share-as-comment** (`runAs: 'USER'`; needs `permissions.reddit.asUser: ["SUBMIT_COMMENT"]`, added) works on Reddit and that the spoiler rows render; it needs user consent/permissions, and falls back to clipboard if not
 - [x] Wordle-style share: ↗ posts a comment as the player with a header and an emoji garden grid, each row hidden in a `>!spoiler!<`. One comment per day unless the score improves; clipboard fallback
 - [ ] Leaderboard visible from the post and checked with several accounts (ties share rank)
 - [ ] Ideas: daily "garden of the day" comment pinned by the app; streaks; community vote on a featured garden
