@@ -39,6 +39,24 @@ const Step = ({
   </li>
 );
 
+const MatchRow = ({
+  face,
+  type,
+  label,
+}: {
+  face: 2 | 3 | 4;
+  type: FeatureType;
+  label: string;
+}) => (
+  <div className="htp-row" role="img" aria-label={label}>
+    {Array.from({ length: face }, (_, i) => (
+      <Die key={i} face={face} />
+    ))}
+    <span className="htp-arrow">→</span>
+    <Garden type={type} />
+  </div>
+);
+
 /** One-page "how to play": pictures first, one short line per idea. */
 export const HowToPlay = ({ onClose }: { onClose: () => void }) => (
   <Popup onClose={onClose} label="How to play" className="htp">
@@ -57,20 +75,22 @@ export const HowToPlay = ({ onClose }: { onClose: () => void }) => (
         <b>Tap a die</b>, then <b>tap a ghost</b> to roll it. Ghosts show the
         new top number.
       </Step>
-      <Step
-        n={2}
-        pic={
-          <>
-            <Die face={2} />
-            <Die face={2} />
-            <span className="htp-arrow">→</span>
-            <Garden type={2} />
-          </>
-        }
-      >
-        <b>2 twos</b> touching grow flowers. 3 threes → trees, 4 fours → pond, 5
-        → mushrooms, 6 → blossoms.
-      </Step>
+      <li className="htp-step">
+        <span className="htp-num" aria-hidden="true">
+          2
+        </span>
+        <div className="htp-stack">
+          <p>
+            Touching dice with the <b>same number</b> grow a garden:
+          </p>
+          <div className="htp-rows">
+            <MatchRow face={2} type={2} label="2 twos grow flowers" />
+            <MatchRow face={3} type={3} label="3 threes grow trees" />
+            <MatchRow face={4} type={4} label="4 fours grow a pond" />
+          </div>
+          <p className="htp-note">5 fives → mushrooms · 6 sixes → blossoms</p>
+        </div>
+      </li>
       <Step
         n={3}
         pic={
@@ -82,30 +102,6 @@ export const HowToPlay = ({ onClose }: { onClose: () => void }) => (
         }
       >
         Grow every <b>goal</b> before your <b>🎲 rolls</b> run out.
-      </Step>
-      <Step
-        n={4}
-        pic={
-          <>
-            <Garden type={2} />
-            <span className="htp-arrow">⇆</span>
-            <Garden type={4} />
-            <span className="htp-bonus">♥</span>
-          </>
-        }
-      >
-        Touching gardens earn bonus <b>♥</b>. Tap ♥ to see pairs.
-      </Step>
-      <Step
-        n={5}
-        pic={
-          <span className="htp-tools" aria-hidden="true">
-            💡 ↶ ⟲
-          </span>
-        }
-      >
-        <b>💡</b> hint · <b>↶</b> undo · <b>⟲</b> restart. A new garden every
-        day.
       </Step>
     </ol>
     <div className="htp-footer">

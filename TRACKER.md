@@ -36,7 +36,7 @@ Prizes ⚠️: Best Daily Game $15k · Best Ported Daily Game $6k · honorable m
 Judges score from the demo post, so the game must explain itself. Criteria are equally weighted ⚠️ (stage 1 is a pass/fail check on theme fit and Devvit usage).
 
 ### Delightful UX
-- [x] **How-to-play card** (playtest feedback: players didn't know what to do): one screen, 5 picture steps, opens on the first visit and reopens from the **?** button
+- [x] **How-to-play card** (playtest feedback: players didn't know what to do): one screen, 3 picture steps, opens on the first visit and reopens from the **?** button
 - [x] **Wordless first-run guide**: a 👆 hand taps a suggested die, then its ghost, until the first roll. Tracked per account (`onboarded:{userId}`), local storage when logged out
 - [x] **Bonus legend**: tap ♥ (top bar or result strip) to see the picture legend of bonus pairs and variety; earned rows light up
 - [ ] Merge moment: a stronger sprout or celebration when a group merges; a celebration when the garden completes

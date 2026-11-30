@@ -921,6 +921,30 @@ button {
 }
 
 /* ---------- how to play ---------- */
+.htp-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.htp-stack p {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.25;
+}
+.htp-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.htp-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.htp-stack .htp-note {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
 .sheet.htp {
   max-width: 380px;
   max-height: 100%;
@@ -1000,18 +1024,9 @@ button {
   padding: 0 4px;
   background: #cfe0b4;
 }
-.htp-check,
-.htp-bonus {
+.htp-check {
   font-weight: 900;
   color: var(--ok);
-}
-.htp-bonus {
-  color: var(--accent);
-  font-size: 1.2rem;
-}
-.htp-tools {
-  font-size: 1.2rem;
-  letter-spacing: 4px;
 }
 .htp-footer {
   position: sticky;
