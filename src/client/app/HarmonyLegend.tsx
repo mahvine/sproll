@@ -3,16 +3,12 @@ import { FEATURE_NAMES } from '../../shared/engine/ruleset';
 import type { Ruleset } from '../../shared/engine/ruleset';
 import type { ScoreBreakdown } from '../../shared/engine/score';
 import type { FeatureType } from '../../shared/engine/types';
-import { FeatureArt, WaterTile } from './art';
+import { GardenIcon } from './art';
 import { Popup } from './Popup';
 
 const Icon = ({ type }: { type: FeatureType }) => (
   <span className="legend-icon" aria-hidden="true">
-    {type === 4 ? (
-      <WaterTile n={false} s={false} e={false} w={false} seed={0.3} />
-    ) : (
-      <FeatureArt type={type} seed={0.3} />
-    )}
+    <GardenIcon type={type} />
   </span>
 );
 

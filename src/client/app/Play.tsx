@@ -13,7 +13,8 @@ import { HowToPlay } from './HowToPlay';
 import { Celebration, FlyingChecks } from './Effects';
 import { measureFlight, usePops, type Flight } from './effectsUtil';
 import { HarmonyButton } from './HarmonyLegend';
-import { DiePips, FeatureArt, WaterTile } from './art';
+import { DiePips, GardenIcon } from './art';
+import { featureSeed } from './seed';
 import { Results } from './Results';
 import { useGame } from './useGame';
 import { SoundButton } from './SoundButton';
@@ -46,13 +47,6 @@ type Props = {
   reducedMotion: boolean;
   onToggleMotion: () => void;
 };
-
-const ObjectiveIcon = ({ type }: { type: 2 | 3 | 4 | 5 | 6 }) =>
-  type === 4 ? (
-    <WaterTile n={false} s={false} e={false} w={false} seed={0.3} />
-  ) : (
-    <FeatureArt type={type} seed={0.3} />
-  );
 
 export const Play = (props: Props) => {
   const { puzzle, ranked } = props;
@@ -216,6 +210,12 @@ export const Play = (props: Props) => {
     required: number;
   }) => shownPlanted(o) >= o.required;
 
+  // a goal chip shows the variant you actually grew (first garden of that type), else the default
+  const chipSeed = (t: FeatureType): number => {
+    const f = state.features.find((x) => x.type === t);
+    return f ? featureSeed(f.id, 0) : 0.1;
+  };
+
   const outOfRolls =
     remaining <= 0 && !objectives.allMet && game.pending.length === 0;
 
@@ -260,7 +260,7 @@ export const Play = (props: Props) => {
               aria-label={`${FEATURE_NAMES[o.type]}: ${o.planted} of ${o.required}`}
             >
               <span className="goal-icon" aria-hidden="true">
-                <ObjectiveIcon type={o.type} />
+                <GardenIcon type={o.type} seed={chipSeed(o.type)} />
               </span>
               <span className="goal-die" aria-hidden="true">
                 <DiePips face={o.type} />

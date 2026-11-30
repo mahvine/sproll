@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Face, FeatureType } from '../../shared/engine/types';
-import { DiePips, FeatureArt, WaterTile } from './art';
+import { DiePips, GardenIcon } from './art';
 import { Popup } from './Popup';
 
 const Die = ({ face, ghost = false }: { face: Face; ghost?: boolean }) => (
@@ -11,11 +11,7 @@ const Die = ({ face, ghost = false }: { face: Face; ghost?: boolean }) => (
 
 const Garden = ({ type }: { type: FeatureType }) => (
   <span className="htp-garden" aria-hidden="true">
-    {type === 4 ? (
-      <WaterTile n={false} s={false} e={false} w={false} seed={0.3} />
-    ) : (
-      <FeatureArt type={type} seed={0.3} />
-    )}
+    <GardenIcon type={type} />
   </span>
 );
 

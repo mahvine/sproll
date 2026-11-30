@@ -651,3 +651,18 @@ export const CellDecor = ({ seed }: { seed: number }) => {
     </svg>
   );
 };
+
+/** Icon of a garden type exactly as it looks on the board: plant on its ground patch (or a pond). */
+export const GardenIcon = ({
+  type,
+  seed = 0.1,
+}: {
+  type: FeatureType;
+  seed?: number;
+}) => (
+  <FeatureCell
+    type={type}
+    sides={{ n: false, s: false, e: false, w: false }}
+    seed={seed}
+  />
+);

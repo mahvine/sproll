@@ -3,7 +3,7 @@ import { FEATURE_NAMES } from '../../shared/engine/ruleset';
 import { top } from '../../shared/engine/engine';
 import type { Direction } from '../../shared/engine/types';
 import { CellDecor, DiePips, FeatureCell, RockArt } from './art';
-import { seedOf } from './seed';
+import { featureSeed, seedOf } from './seed';
 import type { Game } from './useGame';
 
 const DIR_NAME: Record<Direction, string> = {
@@ -93,11 +93,7 @@ export const Board = ({
             const has = (dx: number, dy: number) =>
               featureAt.get(`${c.x + dx},${c.y + dy}`) === f.id;
             // one variant per garden (stable), phase varies per cell
-            const seed =
-              (Math.floor(seedOf(f.id) * 3) +
-                0.1 +
-                0.8 * seedOf(`${f.id}:${i}`)) /
-              3;
+            const seed = featureSeed(f.id, i);
             return (
               <div
                 key={`${f.id}:${c.x},${c.y}`}
