@@ -1473,38 +1473,20 @@ body,
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23d9c9a0' stroke-width='2' stroke-linecap='round' opacity='0.55'%3E%3Cpath d='M20 30 q10 -14 22 -6 q-8 12 -22 6 z M31 27 l-10 12'/%3E%3Cpath d='M86 82 q12 -10 22 0 q-10 10 -22 0 z M97 82 h-14'/%3E%3Ccircle cx='70' cy='26' r='2.5'/%3E%3Ccircle cx='30' cy='92' r='2'/%3E%3C/g%3E%3C/svg%3E");
 }
 
-/* ---------- edge numbers: what each roll direction brings to the top ---------- */
-.die-inner {
-  position: relative;
-}
-.edge {
-  position: absolute;
-  min-width: calc(var(--cell) * 0.22);
-  height: calc(var(--cell) * 0.22);
-  line-height: calc(var(--cell) * 0.22);
-  font-size: calc(var(--cell) * 0.185);
-  font-weight: 700;
-  text-align: center;
-  color: rgba(43, 33, 24, 0.62);
-  pointer-events: none;
-  transform: translate(-50%, -50%);
-}
-.edge-N { left: 50%; top: 14%; }
-.edge-S { left: 50%; top: 85%; }
-.edge-E { left: 85%; top: 50%; }
-.edge-W { left: 16%; top: 50%; }
-.die.selected .edge {
-  color: var(--accent);
+
+/* how-to-play: example roll drawn a bit larger so the leaf reads */
+.htp-die.htp-big {
+  width: 40px;
+  height: 40px;
 }
 
-/* how-to-play: the example die shows edge numbers like the board */
-.htp-edge-die {
-  --cell: 44px;
-  width: 44px;
-  height: 44px;
-  position: relative;
+/* corner leaf: shows which way a die's face is turned (same look = same roll) */
+.die-leaf {
+  fill: #6f9c4c;
+  stroke: var(--ink);
+  stroke-width: 2.2;
+  stroke-linejoin: round;
 }
-.htp-edge-die .htp-hot {
-  color: var(--accent);
-  font-weight: 900;
+.die-leaf.ghost {
+  fill: rgba(111, 156, 76, 0.55);
 }

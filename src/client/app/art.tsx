@@ -47,12 +47,21 @@ const DIE_BODY =
   'M15 9 Q50 5 86 9 Q93 11 92 19 Q95 50 91 83 Q89 92 80 92 Q50 95 19 91 Q9 90 9 81 Q6 50 8 17 Q9 10 15 9 Z';
 
 /** Paper-cutout die: tinted face, top highlight, bottom shade and seed-shaped pips. */
+/**
+ * Paper-cutout die: tinted face, top highlight, bottom shade and seed-shaped
+ * pips. With `angle`, the face is drawn turned the way the die actually sits,
+ * and a small leaf in one corner marks the turn (1, 4 and 5 look the same at
+ * every rotation without it). Two dice that look the same roll the same.
+ */
 export const DiePips = ({
   face,
   ghost = false,
+  angle,
 }: {
   face: Face;
   ghost?: boolean;
+  /** Face rotation from `faceAngle`; omit for icons (no leaf, upright). */
+  angle?: number | undefined;
 }) => (
   <svg viewBox="0 0 100 100" className="die-svg" aria-hidden="true">
     <path
@@ -71,32 +80,39 @@ export const DiePips = ({
         />
       </>
     )}
-    {PIPS[face].map(([x, y], i) => (
-      <g
-        key={i}
-        transform={`rotate(${(x + y) % 2 === 0 ? -18 : 22} ${x} ${y})`}
-      >
-        <ellipse
-          cx={x}
-          cy={y}
-          rx={face === 1 ? 10 : 7.2}
-          ry={face === 1 ? 12.5 : 9}
-          className="pip"
-        />
-        {!ghost && (
+    <g transform={angle ? `rotate(${angle} 50 50)` : undefined}>
+      {PIPS[face].map(([x, y], i) => (
+        <g
+          key={i}
+          transform={`rotate(${(x + y) % 2 === 0 ? -18 : 22} ${x} ${y})`}
+        >
           <ellipse
-            cx={x - 2}
-            cy={y - 3.5}
-            rx="1.8"
-            ry="2.6"
-            className="pip-shine"
+            cx={x}
+            cy={y}
+            rx={face === 1 ? 10 : 7.2}
+            ry={face === 1 ? 12.5 : 9}
+            className="pip"
           />
-        )}
-      </g>
-    ))}
+          {!ghost && (
+            <ellipse
+              cx={x - 2}
+              cy={y - 3.5}
+              rx="1.8"
+              ry="2.6"
+              className="pip-shine"
+            />
+          )}
+        </g>
+      ))}
+      {angle !== undefined && (
+        <path
+          d="M84 15 q-9 1 -11 10 q9 -1 11 -10 z M73 25 l4 -4"
+          className={ghost ? 'die-leaf ghost' : 'die-leaf'}
+        />
+      )}
+    </g>
   </svg>
 );
-
 /* ---------------------------------------------------------------- plants */
 
 const pick = <T,>(seed: number, options: readonly T[]): T =>

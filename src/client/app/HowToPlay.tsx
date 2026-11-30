@@ -2,8 +2,9 @@ import type { ReactNode } from 'react';
 import type { Face, FeatureType } from '../../shared/engine/types';
 import {
   ALL_ORIENTATIONS,
-  DIRECTIONS,
+  faceAngle,
   previewTop,
+  rotate,
 } from '../../shared/engine/orientation';
 import { DiePips, GardenIcon } from './art';
 import { Popup } from './Popup';
@@ -19,19 +20,17 @@ const EXAMPLE = ALL_ORIENTATIONS.find(
   (o) => o[0] === 3 && previewTop(o, 'E') === 2
 )!;
 
-/** The step-1 die, drawn like a board die: pips plus the four edge numbers. */
-const EdgeDie = () => (
-  <span className="htp-die htp-edge-die" aria-hidden="true">
-    <DiePips face={3} />
-    {DIRECTIONS.map((dir) => (
-      <span
-        key={dir}
-        className={`edge edge-${dir} ${dir === 'E' ? 'htp-hot' : ''}`}
-      >
-        {previewTop(EXAMPLE, dir)}
-      </span>
-    ))}
-  </span>
+/** The step-1 die and its ghost, drawn like on the board (face turn + corner leaf). */
+const ExampleRoll = () => (
+  <>
+    <span className="htp-die htp-big" aria-hidden="true">
+      <DiePips face={3} angle={faceAngle(EXAMPLE)} />
+    </span>
+    <span className="htp-arrow">→</span>
+    <span className="htp-die htp-big" aria-hidden="true">
+      <DiePips face={2} ghost angle={faceAngle(rotate(EXAMPLE, 'E'))} />
+    </span>
+  </>
 );
 
 const Garden = ({ type }: { type: FeatureType }) => (
@@ -87,14 +86,12 @@ export const HowToPlay = ({ onClose }: { onClose: () => void }) => (
         n={1}
         pic={
           <>
-            <EdgeDie />
-            <span className="htp-arrow">→</span>
-            <Die face={2} ghost />
+            <ExampleRoll />
           </>
         }
       >
-        <b>Tap a die</b>, then <b>tap a ghost</b> to roll it. The small number
-        on each side shows what lands on top if it rolls that way.
+        <b>Tap a die</b>, then <b>tap a ghost</b> to roll it. Dice that look the
+        same (same number, leaf in the same corner) always roll the same way.
       </Step>
       <li className="htp-step">
         <span className="htp-num" aria-hidden="true">

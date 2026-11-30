@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { FEATURE_NAMES } from '../../shared/engine/ruleset';
 import { top } from '../../shared/engine/engine';
-import { DIRECTIONS, previewTop } from '../../shared/engine/orientation';
+import {
+  DIRECTIONS,
+  faceAngle,
+  previewTop,
+  rotate,
+} from '../../shared/engine/orientation';
 import type { Direction } from '../../shared/engine/types';
 import { CellDecor, DiePips, FeatureCell, RockArt } from './art';
 import { featureSeed, seedOf } from './seed';
@@ -48,6 +53,10 @@ export const Board = ({
   const { ref, cell } = useCellSize(puzzle.width, puzzle.height);
   const merging = new Set(pending.flatMap((g) => g.dieIds));
   const hintDir = hint?.kind === 'roll' ? hint.direction : null;
+  // a ghost is drawn exactly as the die will look after that roll (face turn + leaf)
+  const selectedDie = state.dice.find((d) => d.id === selected);
+  const ghostAngle = (dir: Direction) =>
+    selectedDie ? faceAngle(rotate(selectedDie.orientation, dir)) : undefined;
   const style = {
     '--cell': `${cell}px`,
     // + 6: the 3px border sits outside the cell grid (box-sizing: border-box)
@@ -129,7 +138,7 @@ export const Board = ({
             onClick={() => selected && game.roll(selected, p.direction)}
             aria-label={`Roll ${DIR_NAME[p.direction]}; top face becomes ${p.top}`}
           >
-            <DiePips face={p.top} ghost />
+            <DiePips face={p.top} ghost angle={ghostAngle(p.direction)} />
             <span className="ghost-num">{p.top}</span>
           </button>
         ))}
@@ -166,17 +175,7 @@ export const Board = ({
               aria-label={`Die showing ${t} at column ${d.x + 1}, row ${d.y + 1}${isSel ? ', selected' : ''}${isMerging ? ', merging; tap to keep rolling' : ''}. Rolls up: ${DIRECTIONS.map((dir) => `${DIR_NAME[dir]} ${previewTop(d.orientation, dir)}`).join(', ')}`}
             >
               <span className={`die-inner ${rolling}`}>
-                <DiePips face={t} />
-                {/* what lands on top if this die rolls that way (its hidden sides, made visible) */}
-                {DIRECTIONS.map((dir) => (
-                  <span
-                    key={dir}
-                    className={`edge edge-${dir}`}
-                    aria-hidden="true"
-                  >
-                    {previewTop(d.orientation, dir)}
-                  </span>
-                ))}
+                <DiePips face={t} angle={faceAngle(d.orientation)} />
               </span>
             </button>
           );

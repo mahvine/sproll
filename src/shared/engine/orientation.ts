@@ -75,3 +75,17 @@ export const orientationIndex = (o: Orientation): number =>
 
 export const orientationsWithTop = (top: Face): readonly Orientation[] =>
   ALL_ORIENTATIONS.filter((o) => o[0] === top);
+
+/**
+ * Visual rotation (0/90/180/270°) of a die's top face. The four orientations
+ * sharing a top number get four different angles (ordered by their north
+ * face), so a face drawn rotated, with a corner marker, looks different for
+ * every orientation: same look ⇔ same orientation ⇔ same rolls.
+ */
+export const faceAngle = (o: Orientation): 0 | 90 | 180 | 270 => {
+  const norths = ALL_ORIENTATIONS.filter((x) => x[0] === o[0])
+    .map((x) => x[2])
+    .sort((a, b) => a - b);
+  const i = norths.indexOf(o[2]);
+  return ([0, 90, 180, 270] as const)[i < 0 ? 0 : i]!;
+};

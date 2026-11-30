@@ -420,3 +420,20 @@ describe('replay', () => {
     expect(replay({ ...p, rulesetVersion: '2' }, R, log).ok).toBe(false);
   });
 });
+
+describe('faceAngle (visible rotation of the top face)', () => {
+  it('gives the 4 orientations of each top number 4 different angles', async () => {
+    const { faceAngle } = await import('./orientation');
+    for (const t of [1, 2, 3, 4, 5, 6] as const) {
+      const angles = ALL_ORIENTATIONS.filter((o) => o[0] === t).map(faceAngle);
+      expect(new Set(angles).size, `top ${t}`).toBe(4);
+    }
+  });
+  it('dice that look the same (same top, same angle) roll identically', async () => {
+    const { faceAngle } = await import('./orientation');
+    for (const a of ALL_ORIENTATIONS)
+      for (const b of ALL_ORIENTATIONS)
+        if (a[0] === b[0] && faceAngle(a) === faceAngle(b))
+          for (const d of DIRECTIONS) expect(previewTop(a, d)).toBe(previewTop(b, d));
+  });
+});
