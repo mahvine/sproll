@@ -21,17 +21,25 @@ export const newSession = (puzzle: Puzzle, rules: Ruleset): Session => ({
   states: [createInitialState(puzzle)],
 });
 
-export const current = (s: Session): GameState => s.states[s.states.length - 1]!;
+export const current = (s: Session): GameState =>
+  s.states[s.states.length - 1]!;
 
 export const dispatch = (s: Session, a: Action): Result<Session> => {
   const r = applyAction(current(s), s.puzzle, s.rules, a);
   if (!r.ok) return r;
-  return ok({ ...s, actions: [...s.actions, a], states: [...s.states, r.value] });
+  return ok({
+    ...s,
+    actions: [...s.actions, a],
+    states: [...s.states, r.value],
+  });
 };
 
-export const canUndo = (s: Session): boolean => s.actions.length > 0 && current(s).status === 'ACTIVE';
+export const canUndo = (s: Session): boolean =>
+  s.actions.length > 0 && current(s).status === 'ACTIVE';
 
 export const undo = (s: Session): Session =>
-  canUndo(s) ? { ...s, actions: s.actions.slice(0, -1), states: s.states.slice(0, -1) } : s;
+  canUndo(s)
+    ? { ...s, actions: s.actions.slice(0, -1), states: s.states.slice(0, -1) }
+    : s;
 
 export const restart = (s: Session): Session => newSession(s.puzzle, s.rules);

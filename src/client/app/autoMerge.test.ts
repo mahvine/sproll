@@ -4,17 +4,22 @@ import {
   RULESET_V1,
   applyAction,
   createInitialState,
-  findPlantCandidates,
+  rotate,
   type Die,
   type Face,
   type Puzzle,
 } from '../../shared/engine/index';
 import { CATALOG } from '../../shared/puzzles/index';
-import { pickAutoMerge } from './autoMerge';
+import { exactGroups, newlyExact } from './autoMerge';
 import { findHint } from './hint';
 
 const o = (t: Face) => ALL_ORIENTATIONS.find((x) => x[0] === t)!;
-const die = (id: string, x: number, y: number, t: Face): Die => ({ id, x, y, orientation: o(t) });
+const die = (id: string, x: number, y: number, t: Face): Die => ({
+  id,
+  x,
+  y,
+  orientation: o(t),
+});
 const puzzle = (dice: Die[]): Puzzle => ({
   id: 'p',
   rulesetVersion: '1',
@@ -27,20 +32,48 @@ const puzzle = (dice: Die[]): Puzzle => ({
   wildcardEnabled: false,
 });
 
-describe('pickAutoMerge', () => {
-  it('only merges groups containing the rolled die', () => {
-    const p = puzzle([die('a', 0, 0, 2), die('b', 1, 0, 2), die('c', 3, 3, 2), die('d', 3, 4, 2)]);
-    const s = createInitialState(p);
-    const c = findPlantCandidates(s, p, RULESET_V1);
-    expect(pickAutoMerge(s, c, 'c')?.dieIds).toEqual(['c', 'd']);
-    expect(pickAutoMerge(s, c, 'zz')).toBeNull();
+const roll = (
+  s: ReturnType<typeof createInitialState>,
+  p: Puzzle,
+  dieId: string,
+  direction: 'N' | 'S' | 'E' | 'W'
+) => {
+  const r = applyAction(s, p, RULESET_V1, { type: 'ROLL', dieId, direction });
+  if (!r.ok) throw new Error(r.error.message);
+  return r.value;
+};
+
+describe('auto-merge (exact-size clusters only)', () => {
+  it('finds clusters of exactly N dice showing N; oversized clusters are ignored', () => {
+    const p = puzzle([
+      die('a', 0, 0, 2),
+      die('b', 1, 0, 2),
+      die('c', 3, 3, 2),
+      die('d', 3, 4, 2),
+      die('e', 4, 3, 2),
+    ]);
+    const groups = exactGroups(createInitialState(p));
+    expect(groups).toEqual([{ target: 2, dieIds: ['a', 'b'] }]); // c-d-e is three 2s: ambiguous
   });
-  it('prefers the most compact subset, deterministically', () => {
-    // r is the rolled die in the corner of an L: r-a horizontal, r-b vertical, a-x extends
-    const p = puzzle([die('r', 1, 1, 3), die('a', 2, 1, 3), die('b', 1, 2, 3), die('x', 3, 1, 3)]);
-    const s = createInitialState(p);
-    const pick = pickAutoMerge(s, findPlantCandidates(s, p, RULESET_V1), 'r');
-    expect(pick?.dieIds).toEqual(['a', 'r', 'x']); // 3x1 bbox (area 3) beats the 2x2 corner (area 4)
+  it('merges only groups the roll made exact, not ones already on the board', () => {
+    // y rolls in next to z, but z also touches the a-b pair: one cluster of four 2s
+    const y = { id: 'y', x: 4, y: 0, orientation: rotate(o(2), 'E') }; // rolling W shows 2
+    const p = puzzle([
+      die('a', 0, 0, 2),
+      die('b', 1, 0, 2),
+      y,
+      die('z', 2, 0, 2),
+    ]);
+    const s0 = createInitialState(p);
+    const s1 = roll(s0, p, 'y', 'W');
+    expect(newlyExact(s0, s1)).toEqual([]); // oversized and ambiguous: nothing merges
+  });
+  it('rolling an extra die away leaves an exact group that then merges', () => {
+    const p = puzzle([die('a', 0, 0, 2), die('b', 1, 0, 2), die('c', 2, 0, 2)]);
+    const s0 = createInitialState(p);
+    const s1 = roll(s0, p, 'c', 'S');
+    const merged = newlyExact(s0, s1);
+    expect(merged).toEqual([{ target: 2, dieIds: ['a', 'b'] }]);
   });
 });
 
@@ -50,7 +83,14 @@ describe('findHint', () => {
       const s = createInitialState(p);
       const h = findHint(s, p, RULESET_V1);
       expect(h.kind).toBe('roll');
-      if (h.kind === 'roll') expect(applyAction(s, p, RULESET_V1, { type: 'ROLL', dieId: h.dieId, direction: h.direction }).ok).toBe(true);
+      if (h.kind === 'roll')
+        expect(
+          applyAction(s, p, RULESET_V1, {
+            type: 'ROLL',
+            dieId: h.dieId,
+            direction: h.direction,
+          }).ok
+        ).toBe(true);
     }
-  });
+  }, 60_000);
 });

@@ -3,13 +3,22 @@
  * Optionally run the bounded solver: `npx tsx tools/scripts/validate-catalog.ts --solve`
  */
 import { readFileSync } from 'node:fs';
-import { RULESET_V1, type Action, type Puzzle } from '../../src/shared/engine/index';
-import { checkWitness, validatePuzzle } from '../../src/shared/puzzles/validate';
+import {
+  RULESET_V1,
+  type Action,
+  type Puzzle,
+} from '../../src/shared/engine/index';
+import {
+  checkWitness,
+  validatePuzzle,
+} from '../../src/shared/puzzles/validate';
 import { solve } from '../../src/shared/puzzles/solver';
 
 const read = <T>(p: string): T => JSON.parse(readFileSync(p, 'utf8')) as T;
 const puzzles = read<Puzzle[]>('src/shared/puzzles/catalog.json');
-const witnesses = read<Record<string, { witness: Action[] }>>('tools/witnesses.json');
+const witnesses = read<Record<string, { witness: Action[] }>>(
+  'tools/witnesses.json'
+);
 const runSolver = process.argv.includes('--solve');
 
 let failures = 0;
@@ -29,7 +38,10 @@ for (const p of puzzles) {
   }
   if (runSolver && problems.length === 0) {
     const r = solve(p, RULESET_V1, { maxNodes: 150_000, heuristicWeight: 2 });
-    detail += r.status === 'SOLVED' ? `, solver ${r.rolls} rolls (not proven optimal)` : `, solver ${r.status}`;
+    detail +=
+      r.status === 'SOLVED'
+        ? `, solver ${r.rolls} rolls (not proven optimal)`
+        : `, solver ${r.status}`;
   }
   if (problems.length > 0) {
     failures++;

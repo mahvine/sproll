@@ -4,7 +4,8 @@ import { loadPuzzles } from './validate';
 
 const load = (raw: readonly unknown[], name: string): Puzzle[] => {
   const ok = loadPuzzles(raw);
-  if (ok.length !== raw.length) throw new Error(`${name}: ${raw.length - ok.length} invalid puzzle(s)`);
+  if (ok.length !== raw.length)
+    throw new Error(`${name}: ${raw.length - ok.length} invalid puzzle(s)`);
   return ok;
 };
 

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_ORIENTATIONS, RULESET_V1, rotate, type Die, type Puzzle } from '../engine/index';
+import {
+  ALL_ORIENTATIONS,
+  RULESET_V1,
+  rotate,
+  type Die,
+  type Puzzle,
+} from '../engine/index';
 import { checkWitness, validatePuzzle } from './validate';
 import { solve } from './solver';
 

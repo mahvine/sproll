@@ -10,11 +10,17 @@ triggers.post('/on-app-install', async (c) => {
     const { postId } = await createDailyPost();
     const input = await c.req.json<OnAppInstallRequest>();
     return c.json<TriggerResponse>(
-      { status: 'success', message: `Daily post ${postId} in r/${context.subredditName} (trigger: ${input.type})` },
+      {
+        status: 'success',
+        message: `Daily post ${postId} in r/${context.subredditName} (trigger: ${input.type})`,
+      },
       200
     );
   } catch (error) {
     console.error(`Error creating post: ${error}`);
-    return c.json<TriggerResponse>({ status: 'error', message: 'Failed to create post' }, 400);
+    return c.json<TriggerResponse>(
+      { status: 'error', message: 'Failed to create post' },
+      400
+    );
   }
 });

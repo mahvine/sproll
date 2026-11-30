@@ -1,24 +1,43 @@
 import { useCallback, useEffect, useState } from 'react';
 import { showToast } from '@devvit/web/client';
-import type { LeaderboardResponse, SubmitResponse } from '../../shared/api';
+import type {
+  BestResult,
+  LeaderboardResponse,
+  SubmitResponse,
+} from '../../shared/api';
 import type { Game } from './useGame';
+import { shareText as buildShareText } from '../../shared/engine/share';
 import { api, ApiError } from './api';
+import { HarmonyButton } from './HarmonyLegend';
+import { Popup } from './Popup';
 
 type Props = {
   game: Game;
   ranked: { dailyId: string; dailyNumber: number; canRank: boolean } | null;
+  prior: { best: BestResult; rank: number | null } | null;
   onReplay: () => void;
 };
 
 /** Compact result strip shown under the finished garden (the board stays visible). */
-export const Results = ({ game, ranked, onReplay }: Props) => {
+export const Results = ({ game, ranked, prior, onReplay }: Props) => {
   const { score, state, puzzle, session } = game;
   const [submit, setSubmit] = useState<{
     status: 'idle' | 'sending' | 'done' | 'error';
     res?: SubmitResponse;
     error?: string;
   }>({
-    status: ranked?.canRank ? 'sending' : 'idle',
+    ...(prior
+      ? {
+          status: 'done',
+          res: {
+            type: 'submit',
+            result: prior.best,
+            best: prior.best,
+            improved: false,
+            rank: prior.rank,
+          },
+        }
+      : { status: ranked?.canRank ? 'sending' : 'idle' }),
   });
   const [board, setBoard] = useState<LeaderboardResponse | null>(null);
   const [sharing, setSharing] = useState(false);
@@ -44,23 +63,37 @@ export const Results = ({ game, ranked, onReplay }: Props) => {
       );
   }, [dailyId, rulesetVersion, actions]);
 
-  // submit once per finished run
-  useEffect(send, [send]);
+  // submit once per finished run; a garden shown again only needs the leaderboard
+  useEffect(() => {
+    if (!prior) {
+      send();
+      return;
+    }
+    if (dailyId)
+      api
+        .leaderboard(dailyId)
+        .then(setBoard)
+        .catch((e: unknown) => console.warn('leaderboard failed', e));
+  }, [prior, dailyId, send]);
 
-  const shareText = `🌱 SPROLL${ranked ? ` #${ranked.dailyNumber}` : ''} — ${score.total} pts · ${state.movesUsed}/${puzzle.moveBudget} rolls · ${state.features.length} gardens · harmony +${score.harmony}`;
+  const clipboardText = buildShareText(
+    state,
+    puzzle,
+    score,
+    ranked?.dailyNumber ?? 0,
+    false
+  );
 
   const share = async () => {
     if (!ranked) return;
     setSharing(true);
     try {
-      await api.share({ dailyId: ranked.dailyId });
-      showToast('Shared to the comments 🌿');
+      const res = await api.share({ dailyId: ranked.dailyId });
+      showToast(res.alreadyShared ? '💬 ✓' : '💬 🌱');
     } catch (e) {
       try {
-        await navigator.clipboard.writeText(shareText);
-        showToast(
-          e instanceof ApiError ? 'Copied result to clipboard' : 'Copied result'
-        );
+        await navigator.clipboard.writeText(clipboardText);
+        showToast(e instanceof ApiError ? '📋 ✓' : '📋');
       } catch {
         showToast('Could not share right now');
       }
@@ -71,7 +104,6 @@ export const Results = ({ game, ranked, onReplay }: Props) => {
 
   const rows: [string, string, number][] = [
     ['🌿', 'Garden', score.base],
-    ['♥', 'Harmony', score.harmony + score.biodiversity],
     ['🎲', 'Unused rolls', score.efficiency],
   ];
 
@@ -88,6 +120,7 @@ export const Results = ({ game, ranked, onReplay }: Props) => {
               {v}
             </span>
           ))}
+          <HarmonyButton score={score} rules={game.rules} />
         </span>
         {submit.res && (
           <span className="muted">
@@ -142,29 +175,27 @@ export const Results = ({ game, ranked, onReplay }: Props) => {
         </button>
       </div>
       {showBoard && board && (
-        <div className="overlay" onClick={() => setShowBoard(false)}>
-          <div className="sheet" role="dialog" aria-label="Leaderboard">
-            <ol className="leaderboard">
-              {board.entries.map((e) => (
-                <li
-                  key={`${e.rank}-${e.username}`}
-                  className={board.me?.username === e.username ? 'me' : ''}
-                >
-                  <span className="rank">{e.rank}</span>
-                  <span className="who">u/{e.username}</span>
-                  <span className="pts">{e.score}</span>
-                </li>
-              ))}
-            </ol>
-            <button
-              className="btn round"
-              onClick={() => setShowBoard(false)}
-              aria-label="Close"
-            >
-              ✕
-            </button>
-          </div>
-        </div>
+        <Popup onClose={() => setShowBoard(false)} label="Leaderboard">
+          <ol className="leaderboard">
+            {board.entries.map((e) => (
+              <li
+                key={`${e.rank}-${e.username}`}
+                className={board.me?.username === e.username ? 'me' : ''}
+              >
+                <span className="rank">{e.rank}</span>
+                <span className="who">u/{e.username}</span>
+                <span className="pts">{e.score}</span>
+              </li>
+            ))}
+          </ol>
+          <button
+            className="btn round"
+            onClick={() => setShowBoard(false)}
+            aria-label="Close"
+          >
+            ✕
+          </button>
+        </Popup>
       )}
     </section>
   );

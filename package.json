@@ -17,7 +17,8 @@
     "dev:local": "vite --config vite.local.config.ts",
     "test": "vitest run",
     "generate": "tsx tools/scripts/generate.ts",
-    "validate:catalog": "tsx tools/scripts/validate-catalog.ts"
+    "validate:catalog": "tsx tools/scripts/validate-catalog.ts",
+    "tune:budgets": "tsx tools/scripts/tune-budgets.ts"
   },
   "engines": {
     "node": ">=22.6.0"

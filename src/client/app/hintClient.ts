@@ -8,7 +8,9 @@ let seq = 0;
 const getWorker = (): Worker | null => {
   if (worker !== undefined) return worker;
   try {
-    worker = new Worker(new URL('./hint.worker.ts', import.meta.url), { type: 'module' });
+    worker = new Worker(new URL('./hint.worker.ts', import.meta.url), {
+      type: 'module',
+    });
   } catch {
     worker = null;
   }
@@ -16,9 +18,16 @@ const getWorker = (): Worker | null => {
 };
 
 /** Run the hint search off the main thread; falls back to inline if workers are unavailable. */
-export const requestHint = (state: GameState, puzzle: Puzzle, rules: Ruleset): Promise<Hint> => {
+export const requestHint = (
+  state: GameState,
+  puzzle: Puzzle,
+  rules: Ruleset
+): Promise<Hint> => {
   const w = getWorker();
-  if (!w) return new Promise((resolve) => setTimeout(() => resolve(findHint(state, puzzle, rules)), 30));
+  if (!w)
+    return new Promise((resolve) =>
+      setTimeout(() => resolve(findHint(state, puzzle, rules)), 30)
+    );
   const id = ++seq;
   return new Promise((resolve) => {
     const fallback = () => {

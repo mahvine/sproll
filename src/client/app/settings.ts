@@ -17,7 +17,12 @@ const load = (): Settings => {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const v: unknown = JSON.parse(raw);
-      if (typeof v === 'object' && v !== null && 'reducedMotion' in v && typeof v.reducedMotion === 'boolean')
+      if (
+        typeof v === 'object' &&
+        v !== null &&
+        'reducedMotion' in v &&
+        typeof v.reducedMotion === 'boolean'
+      )
         return { reducedMotion: v.reducedMotion };
     }
   } catch {
@@ -34,8 +39,13 @@ export const useSettings = () => {
     } catch {
       /* ignore */
     }
-    document.documentElement.dataset.motion = settings.reducedMotion ? 'reduced' : 'full';
+    document.documentElement.dataset.motion = settings.reducedMotion
+      ? 'reduced'
+      : 'full';
   }, [settings]);
-  const toggleMotion = useCallback(() => setSettings((s) => ({ ...s, reducedMotion: !s.reducedMotion })), []);
+  const toggleMotion = useCallback(
+    () => setSettings((s) => ({ ...s, reducedMotion: !s.reducedMotion })),
+    []
+  );
   return { settings, toggleMotion };
 };

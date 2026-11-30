@@ -1,6 +1,10 @@
 import type { FeatureType } from './types';
 
-export type HarmonyRule = { readonly a: FeatureType; readonly b: FeatureType; readonly points: number };
+export type HarmonyRule = {
+  readonly a: FeatureType;
+  readonly b: FeatureType;
+  readonly points: number;
+};
 
 export type Ruleset = {
   readonly version: string;
@@ -27,9 +31,12 @@ export const RULESET_V1: Ruleset = {
   wildcardMinGroup: 3,
 };
 
-export const RULESETS: Readonly<Record<string, Ruleset>> = { [RULESET_V1.version]: RULESET_V1 };
+export const RULESETS: Readonly<Record<string, Ruleset>> = {
+  [RULESET_V1.version]: RULESET_V1,
+};
 
-export const getRuleset = (version: string): Ruleset | undefined => RULESETS[version];
+export const getRuleset = (version: string): Ruleset | undefined =>
+  RULESETS[version];
 
 export const FEATURE_NAMES: Readonly<Record<FeatureType, string>> = {
   2: 'Flower bed',

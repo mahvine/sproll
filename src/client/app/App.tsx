@@ -42,16 +42,45 @@ export const App = () => {
   const timer = useRef<number | undefined>(undefined);
   const saveDraft = useCallback(
     (actions: readonly Action[], finished: boolean) => {
+      window.clearTimeout(timer.current); // a finished run must not leave a stale save behind
       if (!init?.canRank || finished) return;
-      window.clearTimeout(timer.current);
       timer.current = window.setTimeout(() => {
-        api.draft({ dailyId: init.dailyId, actions: [...actions] }).catch((err: unknown) => console.warn('draft save failed', err));
+        api
+          .draft({ dailyId: init.dailyId, actions: [...actions] })
+          .catch((err: unknown) => console.warn('draft save failed', err));
       }, 700);
     },
     [init]
   );
 
-  const common = { reducedMotion: settings.reducedMotion, onToggleMotion: toggleMotion };
+  // First-run guide: server flag for logged-in players, local storage otherwise.
+  const [localOnboarded, setLocalOnboarded] = useState(() => {
+    try {
+      return localStorage.getItem('sproll:onboarded') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const firstRun = !localOnboarded && (init ? init.firstRun : true);
+  const markOnboarded = useCallback(() => {
+    setLocalOnboarded(true);
+    try {
+      localStorage.setItem('sproll:onboarded', '1');
+    } catch {
+      /* storage may be unavailable */
+    }
+    if (init?.canRank)
+      api
+        .onboarded()
+        .catch((e: unknown) => console.warn('onboarded failed', e));
+  }, [init]);
+
+  const common = {
+    reducedMotion: settings.reducedMotion,
+    onToggleMotion: toggleMotion,
+    firstRun,
+    onFirstMove: markOnboarded,
+  };
   const toMenu = () => setScreen({ kind: 'menu' });
 
   if (screen.kind === 'loading')
@@ -66,9 +95,20 @@ export const App = () => {
       <Play
         key={`daily-${screen.run}`}
         puzzle={init.puzzle}
-        initialActions={screen.run === 0 ? init.draft : null}
+        initialActions={
+          screen.run === 0 ? (init.draft ?? init.bestActions) : null
+        }
         label={`#${init.dailyNumber} · ${init.date}`}
-        ranked={{ dailyId: init.dailyId, dailyNumber: init.dailyNumber, canRank: init.canRank }}
+        ranked={{
+          dailyId: init.dailyId,
+          dailyNumber: init.dailyNumber,
+          canRank: init.canRank,
+        }}
+        prior={
+          screen.run === 0 && !init.draft && init.best && init.bestActions
+            ? { best: init.best, rank: init.rank }
+            : null
+        }
         onActions={saveDraft}
         onNext={() => setScreen({ kind: 'daily', run: screen.run + 1 })}
         {...common}
@@ -95,15 +135,29 @@ export const App = () => {
       <span className="wordmark big">SPROLL</span>
       {init && (
         <>
-          <span className="muted">#{init.dailyNumber}{init.best ? ` · ★ ${init.best.score}` : ''}</span>
-          <button className="btn primary round big" onClick={() => setScreen({ kind: 'daily', run: init.draft ? 0 : 1 })} aria-label="Play">
+          <span className="muted">
+            #{init.dailyNumber}
+            {init.best ? ` · ★ ${init.best.score}` : ''}
+          </span>
+          <button
+            className="btn primary round big"
+            onClick={() =>
+              setScreen({ kind: 'daily', run: init.draft ? 0 : 1 })
+            }
+            aria-label="Play"
+          >
             ▶
           </button>
         </>
       )}
       {offline &&
         practice.map((p, i) => (
-          <button key={p.id} className="btn" onClick={() => setScreen({ kind: 'practice', puzzle: p, run: 0 })} aria-label={p.title ?? p.id}>
+          <button
+            key={p.id}
+            className="btn"
+            onClick={() => setScreen({ kind: 'practice', puzzle: p, run: 0 })}
+            aria-label={p.title ?? p.id}
+          >
             {i + 1}
           </button>
         ))}

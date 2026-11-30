@@ -11,6 +11,9 @@ const k = {
   postForDay: (dailyId: string) => `daypost:${dailyId}`,
   draft: (dailyId: string, userId: string) => `draft:${dailyId}:${userId}`,
   best: (dailyId: string, userId: string) => `best:${dailyId}:${userId}`,
+  bestLog: (dailyId: string, userId: string) => `bestlog:${dailyId}:${userId}`,
+  shared: (dailyId: string, userId: string) => `shared:${dailyId}:${userId}`,
+  onboarded: (userId: string) => `onboarded:${userId}`,
   board: (dailyId: string) => `lb:${dailyId}`,
   rate: (userId: string) => `rate:${userId}`,
 };
@@ -24,11 +27,27 @@ const DRAFT_TTL = 3 * 86_400;
 export const getDaily = async (date: string): Promise<DailyPick> => {
   const pick = pickDaily(CATALOG, date);
   // nx: first writer wins, so concurrent first requests agree on one definition
-  await redis.set(k.meta(pick.dailyId), JSON.stringify({ number: pick.number, repeat: pick.repeat }), { nx: true });
-  await redis.set(k.puzzle(pick.dailyId), JSON.stringify(pick.puzzle), { nx: true });
-  const [stored, meta] = await Promise.all([redis.get(k.puzzle(pick.dailyId)), redis.get(k.meta(pick.dailyId))]);
-  const m = meta ? (JSON.parse(meta) as Pick<DailyPick, 'number' | 'repeat'>) : pick;
-  return { ...pick, number: m.number, repeat: m.repeat, puzzle: stored ? (JSON.parse(stored) as Puzzle) : pick.puzzle };
+  await redis.set(
+    k.meta(pick.dailyId),
+    JSON.stringify({ number: pick.number, repeat: pick.repeat }),
+    { nx: true }
+  );
+  await redis.set(k.puzzle(pick.dailyId), JSON.stringify(pick.puzzle), {
+    nx: true,
+  });
+  const [stored, meta] = await Promise.all([
+    redis.get(k.puzzle(pick.dailyId)),
+    redis.get(k.meta(pick.dailyId)),
+  ]);
+  const m = meta
+    ? (JSON.parse(meta) as Pick<DailyPick, 'number' | 'repeat'>)
+    : pick;
+  return {
+    ...pick,
+    number: m.number,
+    repeat: m.repeat,
+    puzzle: stored ? (JSON.parse(stored) as Puzzle) : pick.puzzle,
+  };
 };
 
 export const linkPost = async (postId: string, dailyId: string) => {
@@ -36,17 +55,63 @@ export const linkPost = async (postId: string, dailyId: string) => {
   await redis.set(k.postForDay(dailyId), postId);
 };
 export const dailyIdForPost = (postId: string) => redis.get(k.post(postId));
-export const postForDaily = (dailyId: string) => redis.get(k.postForDay(dailyId));
+export const postForDaily = (dailyId: string) =>
+  redis.get(k.postForDay(dailyId));
 
 export const saveDraft = (dailyId: string, userId: string, actions: Action[]) =>
-  redis.set(k.draft(dailyId, userId), JSON.stringify(actions), { expiration: new Date(Date.now() + DRAFT_TTL * 1000) });
+  redis.set(k.draft(dailyId, userId), JSON.stringify(actions), {
+    expiration: new Date(Date.now() + DRAFT_TTL * 1000),
+  });
 
-export const loadDraft = async (dailyId: string, userId: string): Promise<Action[] | null> => {
+export const loadDraft = async (
+  dailyId: string,
+  userId: string
+): Promise<Action[] | null> => {
   const raw = await redis.get(k.draft(dailyId, userId));
   return raw ? (JSON.parse(raw) as Action[]) : null;
 };
 
-export const loadBest = async (dailyId: string, userId: string): Promise<BestResult | null> => {
+/** Has this user ever made a move (first-run guide shown once per account)? */
+export const isOnboarded = async (userId: string): Promise<boolean> =>
+  Boolean(await redis.get(k.onboarded(userId)));
+export const markOnboarded = (userId: string) =>
+  redis.set(k.onboarded(userId), '1');
+
+/** Score last shared as a comment today, to avoid duplicate share comments. */
+export const lastShared = async (
+  dailyId: string,
+  userId: string
+): Promise<{ score: number; url: string | null } | null> => {
+  const raw = await redis.get(k.shared(dailyId, userId));
+  return raw
+    ? (JSON.parse(raw) as { score: number; url: string | null })
+    : null;
+};
+export const recordShared = (
+  dailyId: string,
+  userId: string,
+  score: number,
+  url: string | null
+) =>
+  redis.set(k.shared(dailyId, userId), JSON.stringify({ score, url }), {
+    expiration: new Date(Date.now() + 7 * 86_400_000),
+  });
+
+export const clearDraft = (dailyId: string, userId: string) =>
+  redis.del(k.draft(dailyId, userId));
+
+export const loadBestActions = async (
+  dailyId: string,
+  userId: string
+): Promise<Action[] | null> => {
+  const raw = await redis.get(k.bestLog(dailyId, userId));
+  return raw ? (JSON.parse(raw) as Action[]) : null;
+};
+
+export const loadBest = async (
+  dailyId: string,
+  userId: string
+): Promise<BestResult | null> => {
   const raw = await redis.get(k.best(dailyId, userId));
   return raw ? (JSON.parse(raw) as BestResult) : null;
 };
@@ -59,7 +124,8 @@ export const isBetter = (a: BestResult, b: BestResult | null): boolean =>
 export const submitBest = async (
   dailyId: string,
   userId: string,
-  result: BestResult
+  result: BestResult,
+  actions: readonly Action[]
 ): Promise<{ best: BestResult; improved: boolean }> => {
   const key = k.best(dailyId, userId);
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -72,10 +138,12 @@ export const submitBest = async (
     }
     await tx.multi();
     await tx.set(key, JSON.stringify(result));
+    await tx.set(k.bestLog(dailyId, userId), JSON.stringify(actions));
     await tx.zAdd(k.board(dailyId), { member: userId, score: result.score });
     try {
       const res: unknown = await tx.exec();
-      if (res !== null && res !== undefined) return { best: result, improved: true };
+      if (res !== null && res !== undefined)
+        return { best: result, improved: true };
     } catch (e) {
       console.warn('best-result transaction conflict, retrying', e);
     }
@@ -84,7 +152,10 @@ export const submitBest = async (
 };
 
 /** Rank shared among equal scores: 1 + number of strictly higher scores. */
-export const rankOf = async (dailyId: string, userId: string): Promise<number | null> => {
+export const rankOf = async (
+  dailyId: string,
+  userId: string
+): Promise<number | null> => {
   const board = k.board(dailyId);
   const score = await redis.zScore(board, userId);
   if (score === undefined) return null;
@@ -97,7 +168,10 @@ export const rankOf = async (dailyId: string, userId: string): Promise<number | 
   return total - highestAscRank;
 };
 
-export const topEntries = async (dailyId: string, limit: number): Promise<{ entries: LeaderboardEntry[]; total: number }> => {
+export const topEntries = async (
+  dailyId: string,
+  limit: number
+): Promise<{ entries: LeaderboardEntry[]; total: number }> => {
   const board = k.board(dailyId);
   const [rows, total] = await Promise.all([
     redis.zRange(board, 0, limit - 1, { by: 'rank', reverse: true }),
@@ -123,7 +197,10 @@ export const topEntries = async (dailyId: string, limit: number): Promise<{ entr
 };
 
 /** Fixed-window rate limit; returns false when exceeded. */
-export const allowRequest = async (userId: string, limitPerMinute: number): Promise<boolean> => {
+export const allowRequest = async (
+  userId: string,
+  limitPerMinute: number
+): Promise<boolean> => {
   const key = `${k.rate(userId)}:${Math.floor(Date.now() / 60_000)}`;
   const n = await redis.incrBy(key, 1);
   if (n === 1) await redis.expire(key, 120);

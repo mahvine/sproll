@@ -24,14 +24,24 @@ export type InitResponse = {
   username: string | null;
   /** Ranked submission requires a logged-in Reddit user. */
   canRank: boolean;
+  /** Unfinished run in progress (e.g. a replay); takes precedence over the finished garden. */
   draft: Action[] | null;
   best: BestResult | null;
+  /** Verified action log of the best finished garden, to show it again on return. */
+  bestActions: Action[] | null;
+  rank: number | null;
+  /** True until this account has made its first move (shows the guide hand). */
+  firstRun: boolean;
 };
 
 export type DraftRequest = { dailyId: string; actions: Action[] };
 export type DraftResponse = { type: 'draft'; saved: boolean };
 
-export type SubmitRequest = { dailyId: string; rulesetVersion: string; actions: Action[] };
+export type SubmitRequest = {
+  dailyId: string;
+  rulesetVersion: string;
+  actions: Action[];
+};
 export type SubmitResponse = {
   type: 'submit';
   result: BestResult;
@@ -40,7 +50,13 @@ export type SubmitResponse = {
   rank: number | null;
 };
 
-export type LeaderboardEntry = { rank: number; username: string; score: number; rollsUsed: number; harmony: number };
+export type LeaderboardEntry = {
+  rank: number;
+  username: string;
+  score: number;
+  rollsUsed: number;
+  harmony: number;
+};
 export type LeaderboardResponse = {
   type: 'leaderboard';
   dailyId: string;
@@ -50,6 +66,10 @@ export type LeaderboardResponse = {
 };
 
 export type ShareRequest = { dailyId: string };
-export type ShareResponse = { type: 'share'; commentUrl: string | null };
+export type ShareResponse = {
+  type: 'share';
+  commentUrl: string | null;
+  alreadyShared: boolean;
+};
 
 export type ErrorResponse = { type: 'error'; code: string; message: string };

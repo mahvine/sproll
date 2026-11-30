@@ -6,7 +6,12 @@ import { DiePips, FeatureArt, WaterTile } from './art';
 import { seedOf } from './seed';
 import type { Game } from './useGame';
 
-const DIR_NAME: Record<Direction, string> = { N: 'north', S: 'south', E: 'east', W: 'west' };
+const DIR_NAME: Record<Direction, string> = {
+  N: 'north',
+  S: 'south',
+  E: 'east',
+  W: 'west',
+};
 
 /** Square cell size that fits the board into its container. */
 const useCellSize = (cols: number, rows: number) => {
@@ -17,8 +22,8 @@ const useCellSize = (cols: number, rows: number) => {
     if (!el) return;
     const measure = () => {
       // leave room for the board's 3px border and 5px drop shadow
-      const w = el.clientWidth - 8;
-      const h = el.clientHeight - 14;
+      const w = el.clientWidth - 14;
+      const h = el.clientHeight - 20;
       setCell(Math.max(36, Math.floor(Math.min(w / cols, h / rows, 84))));
     };
     measure();
@@ -29,18 +34,35 @@ const useCellSize = (cols: number, rows: number) => {
   return { ref, cell };
 };
 
-export const Board = ({ game }: { game: Game }) => {
+export const Board = ({
+  game,
+  guide = null,
+}: {
+  game: Game;
+  guide?: { x: number; y: number } | null;
+}) => {
   const { puzzle, state, previews, selected, pending, hint, lastRoll } = game;
   const { ref, cell } = useCellSize(puzzle.width, puzzle.height);
-  const merging = new Set(pending?.dieIds ?? []);
+  const merging = new Set(pending.flatMap((g) => g.dieIds));
   const hintDir = hint?.kind === 'roll' ? hint.direction : null;
-  const style = { '--cell': `${cell}px`, width: cell * puzzle.width, height: cell * puzzle.height } as CSSProperties;
+  const style = {
+    '--cell': `${cell}px`,
+    // + 6: the 3px border sits outside the cell grid (box-sizing: border-box)
+    width: cell * puzzle.width + 6,
+    height: cell * puzzle.height + 6,
+  } as CSSProperties;
   const featureAt = new Map<string, string>();
-  for (const f of state.features) for (const c of f.cells) featureAt.set(`${c.x},${c.y}`, f.id);
+  for (const f of state.features)
+    for (const c of f.cells) featureAt.set(`${c.x},${c.y}`, f.id);
 
   return (
     <div className="board-wrap" ref={ref}>
-      <div className={`board ${game.bump % 2 ? 'bump-a' : game.bump > 0 ? 'bump-b' : ''}`} style={style} role="grid" aria-label={`Garden board, ${puzzle.width} by ${puzzle.height}`}>
+      <div
+        className={`board ${game.bump % 2 ? 'bump-a' : game.bump > 0 ? 'bump-b' : ''}`}
+        style={style}
+        role="grid"
+        aria-label={`Garden board, ${puzzle.width} by ${puzzle.height}`}
+      >
         {Array.from({ length: puzzle.height }, (_, y) =>
           Array.from({ length: puzzle.width }, (_, x) => (
             <div
@@ -60,25 +82,38 @@ export const Board = ({ game }: { game: Game }) => {
             aria-label={`Rock at column ${c.x + 1}, row ${c.y + 1}`}
           >
             <svg viewBox="0 0 100 100" aria-hidden="true">
-              <path d="M18 76 Q14 52 30 40 Q42 22 62 30 Q84 34 84 58 Q88 78 66 82 Q40 88 18 76 Z" className="rock-shape" />
+              <path
+                d="M18 76 Q14 52 30 40 Q42 22 62 30 Q84 34 84 58 Q88 78 66 82 Q40 88 18 76 Z"
+                className="rock-shape"
+              />
               <path d="M34 48 Q44 40 54 44" className="hl" />
             </svg>
           </div>
         ))}
         {state.features.map((f) =>
           f.cells.map((c, i) => {
-            const has = (dx: number, dy: number) => featureAt.get(`${c.x + dx},${c.y + dy}`) === f.id;
+            const has = (dx: number, dy: number) =>
+              featureAt.get(`${c.x + dx},${c.y + dy}`) === f.id;
             const seed = seedOf(`${f.id}:${i}`);
             return (
               <div
                 key={`${f.id}:${c.x},${c.y}`}
                 className={`feature t${f.type}`}
-                style={{ transform: `translate(${c.x * cell}px, ${c.y * cell}px)`, zIndex: 2 + c.y }}
+                style={{
+                  transform: `translate(${c.x * cell}px, ${c.y * cell}px)`,
+                  zIndex: 2 + c.y,
+                }}
                 role="img"
                 aria-label={`${FEATURE_NAMES[f.type]} at column ${c.x + 1}, row ${c.y + 1}`}
               >
                 {f.type === 4 ? (
-                  <WaterTile n={has(0, -1)} s={has(0, 1)} e={has(1, 0)} w={has(-1, 0)} seed={seed} />
+                  <WaterTile
+                    n={has(0, -1)}
+                    s={has(0, 1)}
+                    e={has(1, 0)}
+                    w={has(-1, 0)}
+                    seed={seed}
+                  />
                 ) : (
                   <FeatureArt type={f.type} seed={seed} />
                 )}
@@ -98,16 +133,34 @@ export const Board = ({ game }: { game: Game }) => {
             <span className="ghost-num">{p.top}</span>
           </button>
         ))}
+        {guide && (
+          <div
+            key={`hand-${guide.x},${guide.y}`}
+            className="guide-hand"
+            style={{
+              transform: `translate(${guide.x * cell}px, ${guide.y * cell}px)`,
+            }}
+            aria-hidden="true"
+          >
+            <span>👆</span>
+          </div>
+        )}
         {state.dice.map((d) => {
           const t = top(d);
           const isSel = selected === d.id;
           const isMerging = merging.has(d.id);
-          const rolling = lastRoll && lastRoll.dieId === d.id ? `roll-${lastRoll.direction} seq${lastRoll.seq % 2}` : '';
+          const rolling =
+            lastRoll && lastRoll.dieId === d.id
+              ? `roll-${lastRoll.direction} seq${lastRoll.seq % 2}`
+              : '';
           return (
             <button
               key={d.id}
               className={`die ${isSel ? 'selected' : ''} ${isMerging ? `merging t${t}` : ''}`}
-              style={{ transform: `translate(${d.x * cell}px, ${d.y * cell}px)`, zIndex: 20 + d.y }}
+              style={{
+                transform: `translate(${d.x * cell}px, ${d.y * cell}px)`,
+                zIndex: 20 + d.y,
+              }}
               onClick={() => game.tapDie(d.id)}
               aria-pressed={isSel}
               aria-label={`Die showing ${t} at column ${d.x + 1}, row ${d.y + 1}${isSel ? ', selected' : ''}${isMerging ? ', merging; tap to keep rolling' : ''}`}

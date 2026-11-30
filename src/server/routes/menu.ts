@@ -10,7 +10,9 @@ menu.post('/post-create', async (c) => {
     const { postId, created } = await createDailyPost();
     return c.json<UiResponse>(
       {
-        showToast: created ? "Today's garden is posted." : "Today's garden already exists.",
+        showToast: created
+          ? "Today's garden is posted."
+          : "Today's garden already exists.",
         navigateTo: `https://reddit.com/r/${context.subredditName}/comments/${postId.replace(/^t3_/, '')}`,
       },
       200

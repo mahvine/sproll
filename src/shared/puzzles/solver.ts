@@ -1,13 +1,37 @@
 import { cellKey } from '../engine/board';
-import { applyAction, createInitialState, deriveObjectives, findPlantCandidates, legalRolls, top } from '../engine/engine';
+import {
+  applyAction,
+  createInitialState,
+  deriveObjectives,
+  findPlantCandidates,
+  legalRolls,
+  top,
+} from '../engine/engine';
 import { orientationIndex } from '../engine/orientation';
 import type { Ruleset } from '../engine/ruleset';
-import type { Action, Die, FeatureType, GameState, Puzzle } from '../engine/types';
+import type {
+  Action,
+  Die,
+  FeatureType,
+  GameState,
+  Puzzle,
+} from '../engine/types';
 
 export type SolveResult =
-  | { status: 'SOLVED'; actions: Action[]; rolls: number; optimal: boolean; nodes: number }
+  | {
+      status: 'SOLVED';
+      actions: Action[];
+      rolls: number;
+      optimal: boolean;
+      nodes: number;
+    }
   | { status: 'UNSOLVABLE'; nodes: number }
-  | { status: 'UNKNOWN'; nodes: number; reason: string; closestPath?: Action[] };
+  | {
+      status: 'UNKNOWN';
+      nodes: number;
+      reason: string;
+      closestPath?: Action[];
+    };
 
 export type SolveOptions = {
   maxNodes?: number;
@@ -25,7 +49,13 @@ export const stateKey = (s: GameState): string => {
     .sort()
     .join(';');
   const feats = s.features
-    .map((f) => `${f.type}:${f.cells.map((c) => cellKey(c.x, c.y)).sort().join('|')}`)
+    .map(
+      (f) =>
+        `${f.type}:${f.cells
+          .map((c) => cellKey(c.x, c.y))
+          .sort()
+          .join('|')}`
+    )
     .sort()
     .join(';');
   return `${dice}#${feats}`;
@@ -50,7 +80,10 @@ const largestCluster = (dice: readonly Die[], face: number): number => {
       const c = stack.pop()!;
       size++;
       for (const o of pool)
-        if (!seen.has(o.id) && Math.abs(o.x - c.x) + Math.abs(o.y - c.y) === 1) {
+        if (
+          !seen.has(o.id) &&
+          Math.abs(o.x - c.x) + Math.abs(o.y - c.y) === 1
+        ) {
           seen.add(o.id);
           stack.push(o);
         }
@@ -65,7 +98,9 @@ const heuristic = (s: GameState, p: Puzzle): number => {
   let h = 0;
   for (const t of unmetTypes(s, p)) {
     const showing = s.dice.filter((d: Die) => top(d) === t).length;
-    h += Math.max(0, t - showing) + Math.max(0, t - Math.min(t, largestCluster(s.dice, t)));
+    h +=
+      Math.max(0, t - showing) +
+      Math.max(0, t - Math.min(t, largestCluster(s.dice, t)));
   }
   return h;
 };
@@ -118,14 +153,26 @@ class Heap {
  * expanded: an unneeded feature only adds an obstacle, so it never helps.
  * Uses the same pure engine as gameplay.
  */
-export const solve = (p: Puzzle, rules: Ruleset, opts: SolveOptions = {}): SolveResult =>
-  solveFrom(createInitialState(p), p, rules, opts);
+export const solve = (
+  p: Puzzle,
+  rules: Ruleset,
+  opts: SolveOptions = {}
+): SolveResult => solveFrom(createInitialState(p), p, rules, opts);
 
 /** Same search, starting from any reachable state (used for hints). */
-export const solveFrom = (start: GameState, p: Puzzle, rules: Ruleset, opts: SolveOptions = {}): SolveResult => {
+export const solveFrom = (
+  start: GameState,
+  p: Puzzle,
+  rules: Ruleset,
+  opts: SolveOptions = {}
+): SolveResult => {
   const maxNodes = opts.maxNodes ?? 200_000;
   const w = opts.heuristicWeight ?? 0;
-  let closest: { h: number; g: number; path: Action[] } = { h: Infinity, g: 0, path: [] };
+  let closest: { h: number; g: number; path: Action[] } = {
+    h: Infinity,
+    g: 0,
+    path: [],
+  };
   const best = new Map<string, number>();
   const heap = new Heap();
   heap.push({ s: start, g: 0, f: w * heuristic(start, p), path: [] });
@@ -136,10 +183,26 @@ export const solveFrom = (start: GameState, p: Puzzle, rules: Ruleset, opts: Sol
     if ((best.get(stateKey(n.s)) ?? Infinity) < n.g) continue;
     nodes++;
     const h = heuristic(n.s, p);
-    if (n.path.length > 0 && (h < closest.h || (h === closest.h && n.g < closest.g))) closest = { h, g: n.g, path: n.path };
-    if (nodes > maxNodes) return { status: 'UNKNOWN', nodes, reason: 'node limit', closestPath: closest.path };
+    if (
+      n.path.length > 0 &&
+      (h < closest.h || (h === closest.h && n.g < closest.g))
+    )
+      closest = { h, g: n.g, path: n.path };
+    if (nodes > maxNodes)
+      return {
+        status: 'UNKNOWN',
+        nodes,
+        reason: 'node limit',
+        closestPath: closest.path,
+      };
     if (deriveObjectives(n.s, p).allMet) {
-      return { status: 'SOLVED', actions: [...n.path, { type: 'FINISH' }], rolls: n.g, optimal: w === 0, nodes };
+      return {
+        status: 'SOLVED',
+        actions: [...n.path, { type: 'FINISH' }],
+        rolls: n.g,
+        optimal: w === 0,
+        nodes,
+      };
     }
     const needed = new Set(unmetTypes(n.s, p));
     const succ: { a: Action; s: GameState; cost: number }[] = [];
@@ -152,7 +215,11 @@ export const solveFrom = (start: GameState, p: Puzzle, rules: Ruleset, opts: Sol
     if (n.s.movesUsed < p.moveBudget) {
       for (const d of n.s.dice) {
         for (const lr of legalRolls(n.s, p, d.id)) {
-          const a: Action = { type: 'ROLL', dieId: d.id, direction: lr.direction };
+          const a: Action = {
+            type: 'ROLL',
+            dieId: d.id,
+            direction: lr.direction,
+          };
           const r = applyAction(n.s, p, rules, a);
           if (r.ok) succ.push({ a, s: r.value, cost: 1 });
         }

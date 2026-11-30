@@ -12,7 +12,12 @@ export const DELTA: Readonly<Record<Direction, { dx: number; dy: number }>> = {
   W: { dx: -1, dy: 0 },
 };
 
-export const OPPOSITE: Readonly<Record<Direction, Direction>> = { N: 'S', S: 'N', E: 'W', W: 'E' };
+export const OPPOSITE: Readonly<Record<Direction, Direction>> = {
+  N: 'S',
+  S: 'N',
+  E: 'W',
+  W: 'E',
+};
 
 /** Orientation after rolling one cell in `dir` (GDD §4). */
 export const rotate = (o: Orientation, dir: Direction): Orientation => {
@@ -30,12 +35,15 @@ export const rotate = (o: Orientation, dir: Direction): Orientation => {
 };
 
 /** Top face that will show after rolling in `dir`. */
-export const previewTop = (o: Orientation, dir: Direction): Face => rotate(o, dir)[0];
+export const previewTop = (o: Orientation, dir: Direction): Face =>
+  rotate(o, dir)[0];
 
 export const orientationKey = (o: Orientation): string => o.join('');
 
 const generateAll = (): readonly Orientation[] => {
-  const seen = new Map<string, Orientation>([[orientationKey(CANONICAL), CANONICAL]]);
+  const seen = new Map<string, Orientation>([
+    [orientationKey(CANONICAL), CANONICAL],
+  ]);
   const queue: Orientation[] = [CANONICAL];
   while (queue.length > 0) {
     const cur = queue.shift()!;
@@ -48,7 +56,9 @@ const generateAll = (): readonly Orientation[] => {
       }
     }
   }
-  return [...seen.values()].sort((a, b) => orientationKey(a).localeCompare(orientationKey(b)));
+  return [...seen.values()].sort((a, b) =>
+    orientationKey(a).localeCompare(orientationKey(b))
+  );
 };
 
 /** All 24 proper rotations of the canonical die, sorted by key. */
@@ -60,7 +70,8 @@ const INDEX = new Map(ALL_ORIENTATIONS.map((o, i) => [orientationKey(o), i]));
 export const isValidOrientation = (o: readonly number[]): o is Orientation =>
   o.length === 6 && VALID_KEYS.has(o.join(''));
 
-export const orientationIndex = (o: Orientation): number => INDEX.get(orientationKey(o)) ?? -1;
+export const orientationIndex = (o: Orientation): number =>
+  INDEX.get(orientationKey(o)) ?? -1;
 
 export const orientationsWithTop = (top: Face): readonly Orientation[] =>
   ALL_ORIENTATIONS.filter((o) => o[0] === top);
