@@ -365,13 +365,6 @@ export const Results = ({
             >
               ✕
             </button>
-            <button
-              className="btn round primary"
-              onClick={onReplay}
-              aria-label="Play again"
-            >
-              ↻
-            </button>
           </div>
         </Popup>
       )}
