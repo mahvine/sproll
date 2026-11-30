@@ -57,11 +57,14 @@ export const DiePips = ({
   face,
   ghost = false,
   angle,
+  marker = 'leaf',
 }: {
   face: Face;
   ghost?: boolean;
   /** Face rotation from `faceAngle`; omit for icons (no leaf, upright). */
   angle?: number | undefined;
+  /** Corner marker style (preview: 'leaf' is the shipped one). */
+  marker?: 'leaf' | 'sprout';
 }) => (
   <svg viewBox="0 0 100 100" className="die-svg" aria-hidden="true">
     <path
@@ -104,12 +107,19 @@ export const DiePips = ({
           )}
         </g>
       ))}
-      {angle !== undefined && (
-        <path
-          d="M84 15 q-9 1 -11 10 q9 -1 11 -10 z M73 25 l4 -4"
-          className={ghost ? 'die-leaf ghost' : 'die-leaf'}
-        />
-      )}
+      {angle !== undefined &&
+        (marker === 'sprout' ? (
+          <g className={ghost ? 'die-sprout ghost' : 'die-sprout'}>
+            <path d="M77 23 Q81 18 84 14" className="sprout-stem" />
+            <path d="M84 14 q-9 -5 -13 1 q7 4 13 -1 z" className="die-leaf" />
+            <path d="M84 14 q1 -9 9 -8 q-1 7 -9 8 z" className="die-leaf" />
+          </g>
+        ) : (
+          <path
+            d="M84 15 q-9 1 -11 10 q9 -1 11 -10 z M73 25 l4 -4"
+            className={ghost ? 'die-leaf ghost' : 'die-leaf'}
+          />
+        ))}
     </g>
   </svg>
 );

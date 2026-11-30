@@ -1490,3 +1490,13 @@ body,
 .die-leaf.ghost {
   fill: rgba(111, 156, 76, 0.55);
 }
+
+.sprout-stem {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.die-sprout.ghost {
+  opacity: 0.55;
+}
