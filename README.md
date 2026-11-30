@@ -34,6 +34,17 @@ npm run deploy              # typecheck + lint + devvit upload
 
 Node ≥ 22.6 works locally. The upstream template's CI uses Node 24.
 
+## Automatic deploys (GitHub Actions)
+
+`.github/workflows/deploy.yaml` runs on every push to `main` (and on demand from the Actions tab). It typechecks, lints, runs the tests, validates the puzzles, builds, then runs `devvit upload`. It never publishes.
+
+One-time setup:
+1. Run `npm run login` on your computer, then copy the **entire contents** of `~/.devvit/token`.
+2. In GitHub: Settings → Secrets and variables → Actions → **New repository secret**, named `DEVVIT_AUTH_TOKEN`, with that value.
+3. Optional: under **Variables**, add `DEVVIT_SUBREDDIT` (e.g. `sproll_demo`) to update that subreddit to each new version.
+
+Without the secret, the workflow skips the upload with a notice. If a deploy fails with an auth error, the login has expired: run `npm run login` again and update the secret.
+
 ## Layout
 
 ```

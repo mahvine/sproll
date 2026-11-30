@@ -115,6 +115,8 @@ Judges score from the demo post, so the game must explain itself. Criteria are e
 - [x] Inline post (no splash), finished-garden view, leaderboard, share
 - [x] Server: verified submissions, best result, rank, draft, daily post cron
 
+- [ ] Add the `DEVVIT_AUTH_TOKEN` secret so pushes to `main` upload automatically (see README → Automatic deploys)
+
 ## Submission-day checklist (Dec 8)
 
 1. `npm test && npm run test:types && npm run lint && npm run validate:catalog`

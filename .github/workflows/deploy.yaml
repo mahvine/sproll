@@ -1,0 +1,81 @@
+# Upload a new SPROLL version to Reddit on every push to main (or on demand).
+#
+# Setup (once):
+#   1. Repository secret DEVVIT_AUTH_TOKEN = the full contents of ~/.devvit/token
+#      on your computer (created by `npm run login`).
+#   2. Optional repository variable DEVVIT_SUBREDDIT (e.g. sproll_demo): after the
+#      upload, that subreddit is updated to the new version.
+#
+# This never runs `devvit publish`: the hackathon asks apps to stay unpublished.
+name: Deploy to Reddit
+
+on:
+  push:
+    branches: ['main']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# one deploy at a time; a newer push waits for the running one
+concurrency:
+  group: devvit-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check for the Devvit token
+        id: token
+        env:
+          DEVVIT_AUTH_TOKEN: ${{ secrets.DEVVIT_AUTH_TOKEN }}
+        run: |
+          if [ -z "$DEVVIT_AUTH_TOKEN" ]; then
+            echo "::notice::DEVVIT_AUTH_TOKEN secret is not set; skipping the Reddit upload."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout
+        if: steps.token.outputs.present == 'true'
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+
+      - name: Install Node.js
+        if: steps.token.outputs.present == 'true'
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: 24.18.0
+
+      - name: Install dependencies
+        if: steps.token.outputs.present == 'true'
+        run: npm ci --no-fund
+
+      # never ship a broken build to Reddit
+      - name: Typecheck, lint, test, validate puzzles
+        if: steps.token.outputs.present == 'true'
+        run: |
+          npm run test:types
+          npm run lint
+          npm test
+          npm run validate:catalog
+
+      - name: Build
+        if: steps.token.outputs.present == 'true'
+        run: npm run build
+
+      - name: Upload new version to Reddit
+        if: steps.token.outputs.present == 'true'
+        env:
+          DEVVIT_AUTH_TOKEN: ${{ secrets.DEVVIT_AUTH_TOKEN }}
+        run: npx devvit upload --just-do-it
+
+      - name: Update the demo subreddit to the new version
+        if: steps.token.outputs.present == 'true' && vars.DEVVIT_SUBREDDIT != ''
+        env:
+          DEVVIT_AUTH_TOKEN: ${{ secrets.DEVVIT_AUTH_TOKEN }}
+          SUBREDDIT: ${{ vars.DEVVIT_SUBREDDIT }}
+        run: npx devvit install "$SUBREDDIT"
