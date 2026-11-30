@@ -178,7 +178,7 @@ const Markers = () => (
     {(['leaf', 'sprout'] as const).map((m) => (
       <div key={m} className="mrow">
         <div className="mlabel">
-          {m === 'leaf' ? 'Leaf (current)' : 'Sprout stem'}
+          {m === 'leaf' ? 'Leaf (old)' : 'Sprout (current)'}
         </div>
         <div className="msmall">
           {([1, 2, 3, 4, 5, 6] as const).map((f, i) => (

@@ -20,7 +20,7 @@ const EXAMPLE = ALL_ORIENTATIONS.find(
   (o) => o[0] === 3 && previewTop(o, 'E') === 2
 )!;
 
-/** The step-1 die and its ghost, drawn like on the board (face turn + corner leaf). */
+/** The step-1 die and its ghost, drawn like on the board (face turn + corner sprout). */
 const ExampleRoll = () => (
   <>
     <span className="htp-die htp-big" aria-hidden="true">
@@ -91,7 +91,7 @@ export const HowToPlay = ({ onClose }: { onClose: () => void }) => (
         }
       >
         <b>Tap a die</b>, then <b>tap a ghost</b> to roll it. Dice that look the
-        same (same number, leaf in the same corner) always roll the same way.
+        same (same number, sprout in the same corner) always roll the same way.
       </Step>
       <li className="htp-step">
         <span className="htp-num" aria-hidden="true">
