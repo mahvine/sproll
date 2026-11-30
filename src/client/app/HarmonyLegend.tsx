@@ -29,9 +29,9 @@ const Legend = ({
         (p.types[0] === b && p.types[1] === a)
     ).length;
   return (
-    <Popup onClose={onClose} label="Bonus points" className="legend">
+    <Popup onClose={onClose} label="Synergy points" className="legend">
       <p className="legend-total" aria-hidden="true">
-        ♥ {score.harmony + score.biodiversity}
+        ✨ {score.harmony + score.biodiversity}
       </p>
       <ul>
         {rules.harmony.map((h) => {
@@ -70,7 +70,7 @@ const Legend = ({
   );
 };
 
-/** The ♥ value as a button that opens the legend. */
+/** The ✨ value as a button that opens the legend. */
 export const HarmonyButton = ({
   score,
   rules,
@@ -87,9 +87,9 @@ export const HarmonyButton = ({
       <button
         className={`harmony-btn ${className}`}
         onClick={() => setOpen(true)}
-        aria-label={`Bonus ${value}. Show bonus legend`}
+        aria-label={`Synergy ${value}. Show synergy legend`}
       >
-        <span aria-hidden="true">♥</span>
+        <span aria-hidden="true">✨</span>
         {value}
       </button>
       {open && (

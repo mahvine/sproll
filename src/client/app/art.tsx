@@ -309,10 +309,8 @@ const Shroom = ({
   cap: string;
   spots: boolean;
 }) => (
-  <g
-    transform={`translate(${x} 0) scale(${s}) translate(${-x} 0)`}
-    style={{ transformOrigin: `${x}px 90px` }}
-  >
+  // scale once, about the mushroom's base, so it stays inside its cell
+  <g transform={`translate(${x} 90) scale(${s}) translate(${-x} -90)`}>
     <path
       d={`M${x - 8} 88 Q${x - 10} 66 ${x - 6} 58 L${x + 7} 58 Q${x + 10} 68 ${x + 8} 88 Z`}
       fill="var(--stalk)"
@@ -341,8 +339,8 @@ const Mushroom = ({ seed }: { seed: number }) => {
       <ellipse cx="50" cy="89" rx="24" ry="5" className="shadow" />
       {variant === 'cluster' ? (
         <>
-          <Shroom x={36} s={0.62} cap="var(--cap)" spots />
-          <Shroom x={64} s={0.78} cap="var(--cap-brown)" spots={false} />
+          <Shroom x={33} s={0.6} cap="var(--cap)" spots />
+          <Shroom x={63} s={0.74} cap="var(--cap-brown)" spots={false} />
         </>
       ) : (
         <Shroom

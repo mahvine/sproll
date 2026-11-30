@@ -118,7 +118,7 @@ export const Results = ({
 
   const rows: [string, string, number][] = [
     ['🌿', 'Gardens', score.base],
-    ['♥', 'Bonus', score.harmony + score.biodiversity],
+    ['✨', 'Synergy', score.harmony + score.biodiversity],
     ['🎲', 'Unused rolls', score.efficiency],
   ];
   const standing = submit.res ? (

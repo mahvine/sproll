@@ -30,7 +30,7 @@ describe('share text', () => {
     const text = shareText(s, p, calculateScore(s, p, RULESET_V1), '#7');
     const lines = text.split('\n');
     expect(puzzleTitle('level', 7)).toBe('Level 7');
-    expect(lines[0]).toMatch(/^SPROLL #7 ★\d+ · 🎲\d+\/\d+ · ♥\d+$/);
+    expect(lines[0]).toMatch(/^SPROLL #7 ★\d+ · 🎲\d+\/\d+ · ✨\d+$/);
     expect(lines.slice(2)).toHaveLength(p.height);
     for (const l of lines.slice(2)) expect(l).toMatch(/^>!.+!< {2}$/);
     expect(

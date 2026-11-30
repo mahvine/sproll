@@ -40,7 +40,7 @@ export const shareText = (
   title: string,
   spoiler = true
 ): string => {
-  const head = `SPROLL ${title} ★${score.total} · 🎲${s.movesUsed}/${p.moveBudget} · ♥${score.harmony + score.biodiversity}`;
+  const head = `SPROLL ${title} ★${score.total} · 🎲${s.movesUsed}/${p.moveBudget} · ✨${score.harmony + score.biodiversity}`;
   const rows = gardenRows(s, p).map((r) => (spoiler ? `>!${r}!<` : r));
   return [head, '', ...rows.map((r) => `${r}  `)].join('\n');
 };

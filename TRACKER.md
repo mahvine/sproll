@@ -38,7 +38,7 @@ Judges score from the demo post, so the game must explain itself. Criteria are e
 ### Delightful UX
 - [x] **How-to-play card** (playtest feedback: players didn't know what to do): one screen, 2 picture steps, opens on the first visit and reopens from the **How to play?** button
 - [x] **Wordless first-run guide**: a 👆 hand taps a suggested die, then its ghost, until the first roll. Tracked per account (`onboarded:{userId}`), local storage when logged out
-- [x] **Bonus legend**: tap ♥ (top bar or result strip) to see the picture legend of bonus pairs and variety; earned rows light up
+- [x] **Synergy legend**: tap ✨ (top bar or result strip) to see the picture legend of bonus pairs and variety; earned rows light up
 - [ ] Merge moment: a stronger sprout or celebration when a group merges; a celebration when the garden completes
 - [ ] Consider a goal hint when a die's face matches no goal (e.g. dim goal chips that are already done)
 
