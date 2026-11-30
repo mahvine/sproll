@@ -1,4 +1,22 @@
-import { reddit } from '@devvit/web/server';
+import { reddit, settings } from '@devvit/web/server';
+
+/**
+ * Share preview for new posts, from the subreddit setting `shareImageUrl`
+ * (an https image, e.g. i.redd.it). Omitted when unset or invalid, so Reddit
+ * falls back to its default preview.
+ */
+const postStyles = async (): Promise<{
+  styles?: { shareImageUrl: string };
+}> => {
+  try {
+    const url = await settings.get<string>('shareImageUrl');
+    if (typeof url === 'string' && /^https:\/\/\S+$/.test(url.trim()))
+      return { styles: { shareImageUrl: url.trim() } };
+  } catch (e) {
+    console.warn('shareImageUrl setting unavailable', e);
+  }
+  return {};
+};
 import { utcDate } from '../../shared/puzzles/daily';
 import { levelId } from '../../shared/puzzles/daily';
 import { getDaily, getLevel, linkPost, postForDaily } from './store';
@@ -12,6 +30,7 @@ export const createDailyPost = async (date = utcDate(new Date())) => {
     title: `SPROLL #${daily.number} — grow today's garden (${daily.date})`,
     entry: 'default',
     postData: { dailyId: daily.dailyId, date: daily.date },
+    ...(await postStyles()),
     textFallback: {
       text: `SPROLL #${daily.number}: a daily dice-rolling garden puzzle. Open on new Reddit or the app to play.`,
     },
@@ -36,6 +55,7 @@ export const createLevelPost = async (n: number) => {
     title: `SPROLL Level ${n}${icon}: can you grow this garden?`,
     entry: 'default',
     postData: { level: n, dailyId: id },
+    ...(await postStyles()),
     textFallback: {
       text: `SPROLL Level ${n}: a dice-rolling garden puzzle. Open on new Reddit or the app to play.`,
     },

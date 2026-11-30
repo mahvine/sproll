@@ -62,5 +62,18 @@
   },
   "forms": {
     "levelForm": "/internal/form/post-level"
+  },
+  "marketingAssets": {
+    "icon": "assets/icon.png"
+  },
+  "settings": {
+    "subreddit": {
+      "shareImageUrl": {
+        "type": "string",
+        "label": "Share image URL",
+        "helpText": "Optional. An https image link (e.g. i.redd.it) used as the preview when SPROLL posts are shared. Upload assets/share.png from the repo to Reddit and paste its image link here.",
+        "placeholder": "https://i.redd.it/....png"
+      }
+    }
   }
 }

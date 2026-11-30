@@ -50,7 +50,8 @@ Judges score from the demo post, so the game must explain itself. Criteria are e
 - [x] **Font**: Fredoka (OFL), bundled with the app
 - [x] **Sound**: generative background music + roll/select/merge/goal/finish/bump/hint effects, all synthesised (no audio files); 🔊/🔇 toggle remembered per device
 - [ ] Listen on real phones: music volume and mix, and whether the clack feels right
-- [ ] Wordmark and app icon; Devvit `marketingAssets` (icon) in `devvit.json`
+- [x] App icon (`assets/icon.png`, 1024², set as `marketingAssets.icon`) and share card (`assets/share.png`, 1200×630), rendered from the game art (`npm run render:marketing`)
+- [ ] Upload `assets/share.png` to Reddit and paste its i.redd.it link into the app setting **Share image URL** (applies to new posts)
 - [ ] Test inline in the feed on **iOS app, Android app, desktop web** (512px tall view, fullscreen expand)
 - [ ] Check dark mode on Reddit (we force a parchment background; confirm it looks intentional)
 - [ ] Logged-out viewer: game playable, ranking hidden gracefully
