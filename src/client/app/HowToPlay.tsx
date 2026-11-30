@@ -1,11 +1,36 @@
 import type { ReactNode } from 'react';
 import type { Face, FeatureType } from '../../shared/engine/types';
+import {
+  ALL_ORIENTATIONS,
+  DIRECTIONS,
+  previewTop,
+} from '../../shared/engine/orientation';
 import { DiePips, GardenIcon } from './art';
 import { Popup } from './Popup';
 
 const Die = ({ face, ghost = false }: { face: Face; ghost?: boolean }) => (
   <span className="htp-die" aria-hidden="true">
     <DiePips face={face} ghost={ghost} />
+  </span>
+);
+
+/** A real orientation showing 3 on top whose east roll brings up 2 (matches the ghost beside it). */
+const EXAMPLE = ALL_ORIENTATIONS.find(
+  (o) => o[0] === 3 && previewTop(o, 'E') === 2
+)!;
+
+/** The step-1 die, drawn like a board die: pips plus the four edge numbers. */
+const EdgeDie = () => (
+  <span className="htp-die htp-edge-die" aria-hidden="true">
+    <DiePips face={3} />
+    {DIRECTIONS.map((dir) => (
+      <span
+        key={dir}
+        className={`edge edge-${dir} ${dir === 'E' ? 'htp-hot' : ''}`}
+      >
+        {previewTop(EXAMPLE, dir)}
+      </span>
+    ))}
   </span>
 );
 
@@ -62,14 +87,14 @@ export const HowToPlay = ({ onClose }: { onClose: () => void }) => (
         n={1}
         pic={
           <>
-            <Die face={3} />
+            <EdgeDie />
             <span className="htp-arrow">→</span>
             <Die face={2} ghost />
           </>
         }
       >
-        <b>Tap a die</b>, then <b>tap a ghost</b> to roll it. Ghosts show the
-        new top number.
+        <b>Tap a die</b>, then <b>tap a ghost</b> to roll it. The small number
+        on each side shows what lands on top if it rolls that way.
       </Step>
       <li className="htp-step">
         <span className="htp-num" aria-hidden="true">

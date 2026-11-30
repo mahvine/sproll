@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { FEATURE_NAMES } from '../../shared/engine/ruleset';
 import { top } from '../../shared/engine/engine';
+import { DIRECTIONS, previewTop } from '../../shared/engine/orientation';
 import type { Direction } from '../../shared/engine/types';
 import { CellDecor, DiePips, FeatureCell, RockArt } from './art';
 import { featureSeed, seedOf } from './seed';
@@ -162,10 +163,20 @@ export const Board = ({
               }}
               onClick={() => game.tapDie(d.id)}
               aria-pressed={isSel}
-              aria-label={`Die showing ${t} at column ${d.x + 1}, row ${d.y + 1}${isSel ? ', selected' : ''}${isMerging ? ', merging; tap to keep rolling' : ''}`}
+              aria-label={`Die showing ${t} at column ${d.x + 1}, row ${d.y + 1}${isSel ? ', selected' : ''}${isMerging ? ', merging; tap to keep rolling' : ''}. Rolls up: ${DIRECTIONS.map((dir) => `${DIR_NAME[dir]} ${previewTop(d.orientation, dir)}`).join(', ')}`}
             >
               <span className={`die-inner ${rolling}`}>
                 <DiePips face={t} />
+                {/* what lands on top if this die rolls that way (its hidden sides, made visible) */}
+                {DIRECTIONS.map((dir) => (
+                  <span
+                    key={dir}
+                    className={`edge edge-${dir}`}
+                    aria-hidden="true"
+                  >
+                    {previewTop(d.orientation, dir)}
+                  </span>
+                ))}
               </span>
             </button>
           );

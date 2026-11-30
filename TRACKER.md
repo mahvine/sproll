@@ -43,6 +43,7 @@ Judges score from the demo post, so the game must explain itself. Criteria are e
 - [ ] Consider a goal hint when a die's face matches no goal (e.g. dim goal chips that are already done)
 
 ### Polish (close to launch quality, follows Devvit rules)
+- [x] **Edge numbers on every die** (playtest feedback: two dice showing 6 rolled into different numbers, which felt random). Each edge shows what lands on top if the die rolls that way; How to play explains it
 - [x] Finish celebration (petal/leaf burst, gardens hop), then a results card (score breakdown, best/rank, top 5, share, replay); ✕ shows the garden with a score strip
 - [x] ✓ flies from each new goal garden to its goal chip; the chip pops when it lands
 - [x] Livelier idle garden: swaying/nodding flowers, rustling trees, drifting pond waves and glints, falling cherry petals (off with Reduce Motion)
