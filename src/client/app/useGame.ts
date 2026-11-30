@@ -12,13 +12,12 @@ import {
   newSession,
   replay,
   restart,
-  undo,
   type Action,
   type Direction,
   type Puzzle,
   type Session,
 } from '../../shared/engine/index';
-import { newlyExact, type MergeGroup } from './autoMerge';
+import { newlyExact, undoTurn, type MergeGroup } from './autoMerge';
 import { guidePlantsHere, type Hint } from './hint';
 import { requestHint } from './hintClient';
 import { sfx } from './sound';
@@ -182,7 +181,8 @@ export const useGame = (
   };
 
   const doUndo = useCallback(() => {
-    setSession((s) => undo(s));
+    // an automatic merge is undone together with the roll that caused it
+    setSession((s) => (canUndo(s) ? undoTurn(s) : s));
     reset();
   }, []);
 

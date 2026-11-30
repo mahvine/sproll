@@ -1,4 +1,5 @@
 import { top } from '../../shared/engine/engine';
+import type { Session } from '../../shared/engine/session';
 import type { FeatureType, GameState } from '../../shared/engine/types';
 
 export type MergeGroup = { target: FeatureType; dieIds: string[] };
@@ -42,4 +43,34 @@ export const newlyExact = (
 ): MergeGroup[] => {
   const had = new Set(exactGroups(before).map(key));
   return exactGroups(after).filter((g) => !had.has(key(g)));
+};
+
+/**
+ * Undo one player turn. An automatic merge is part of the roll that caused
+ * it, so when the latest actions are plantings of groups that roll made
+ * exact, the roll is taken back together with them (restoring the roll
+ * count). Anything else undoes just the last action.
+ */
+export const undoTurn = (s: Session): Session => {
+  const n = s.actions.length;
+  if (n === 0) return s;
+  let k = n;
+  while (k > 0 && s.actions[k - 1]!.type === 'PLANT') k--;
+  let cut = n - 1;
+  if (k < n && k > 0 && s.actions[k - 1]!.type === 'ROLL') {
+    const made = new Set(
+      newlyExact(s.states[k - 1]!, s.states[k]!).map((g) => g.dieIds.join('+'))
+    );
+    const allAuto = s.actions
+      .slice(k)
+      .every(
+        (a) => a.type === 'PLANT' && made.has([...a.dieIds].sort().join('+'))
+      );
+    if (allAuto) cut = k - 1;
+  }
+  return {
+    ...s,
+    actions: s.actions.slice(0, cut),
+    states: s.states.slice(0, cut + 1),
+  };
 };
