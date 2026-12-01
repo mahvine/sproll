@@ -41,7 +41,7 @@ Node ≥ 22.6 works locally. The upstream template's CI uses Node 24.
 One-time setup:
 1. Run `npm run login` on your computer, then copy the **entire contents** of `~/.devvit/token`.
 2. In GitHub: Settings → Secrets and variables → Actions → **New repository secret**, named `DEVVIT_AUTH_TOKEN`, with that value.
-3. Optional: under **Variables**, add `DEVVIT_SUBREDDIT` (e.g. `sproll_demo`) to update that subreddit to each new version.
+3. Each new version is installed on r/play_sproll_dev automatically. To use another subreddit (e.g. the judges' demo), add the **variable** `DEVVIT_SUBREDDIT` under **Variables**.
 
 Without the secret, the workflow skips the upload with a notice. If a deploy fails with an auth error, the login has expired: run `npm run login` again and update the secret.
 
