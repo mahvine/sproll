@@ -33,7 +33,7 @@ Around the puzzle:
 - **A daily ritual:** a new garden posts itself every day, with a weekly difficulty curve from a gentle 🌱 Monday to a 🌸 Sunday cherry grove.
 - **Plays right in the feed:** the game runs inline in the post, with no splash screen to tap through.
 - **Wordless onboarding:** a one-page picture guide and a little 👆 hand for the first roll; a 💡 hint that always knows a way to finish; undo that takes back a whole turn.
-- **Community:** results are verified on the server, with a leaderboard that switches to a percentile view (with an honest count of ties) once 30+ people have played. Players can post their garden to the comments as a spoiler-hidden emoji grid, Wordle-style, and their latest score and 🔥 streak show as flair next to their name.
+- **Community:** results are verified on the server, with a leaderboard that switches to a percentile view (with an honest count of ties) once 30+ people have played. Players can post their garden to the comments as a spoiler-hidden emoji grid, Wordle-style, and build a 🔥 daily streak.
 - **Cozy feel:** original hand-drawn style art that sways and ripples, a tumbling roll animation, a petal burst when you finish, and gentle generated music.
 
 ## How we built it
@@ -68,7 +68,7 @@ Most of our design came straight from playtesters:
 
 - Fairness has to be *visible*, not just true. Players judge what they can see.
 - Physical intuition beats instructions. A tumbling cube and a sprout explain more than a paragraph.
-- On Reddit, the comment section is half the game: sharing, flair and streaks turn a solo puzzle into a daily conversation.
+- On Reddit, the comment section is half the game: sharing results and streaks turn a solo puzzle into a daily conversation.
 
 ## What's next for SPROLL
 

@@ -37,7 +37,7 @@ Stuck? **💡** shows a good next move (following it from the start always finis
 - **Your result stays:** come back to the post any time and see your finished garden and score.
 - **Compare with everyone:** the results card shows the top gardeners, or your percentile once 30+ people have played (ties counted fairly).
 - **Share in the comments:** post your garden as a spoiler-hidden emoji grid, Wordle-style.
-- **Flair and streaks:** your latest result and play streak appear next to your name, e.g. `🌿 SPROLL #12 ★295 · 🔥3`.
+- **Streaks:** finish the daily on consecutive days to build a 🔥 streak.
 
 ---
 
@@ -51,7 +51,7 @@ SPROLL is a [Devvit Web](https://developers.reddit.com/) app (React 19 + Vite cl
 | Puzzles | 49 daily puzzles (7 weeks, weekday difficulty curve) and a 30-level practice pack, each with a verified solution; generator, bounded solver and budget tuning in `tools/scripts` |
 | Client | Wordless UI with auto-merge, auto-finish, 💡 hint (Web Worker), undo, how-to-play card, guide hand, effects, results card |
 | Art and sound | Original SVG cut-out art, Fredoka font, synthesized music and sound effects (Web Audio, no audio files) |
-| Reddit | Daily post cron, mod menu (post today's garden / post a level), leaderboards, save and resume, comment sharing, score flair and streaks |
+| Reddit | Daily post cron, mod menu (post today's garden / post a level), leaderboards, save and resume, comment sharing, streaks |
 | Quality | 119 automated tests, puzzle validator, GitHub Actions deploy |
 
 ## Commands

@@ -1,29 +1,26 @@
-import { context, reddit } from '@devvit/web/server';
+import { context, reddit, redis } from '@devvit/web/server';
 
 /**
- * Show the player's latest daily result next to their name, like other daily
- * games do. Needs the app to have flair permission in the subreddit; failures
- * are logged and never block the result.
+ * SPROLL used to set each player's subreddit flair to their latest daily
+ * result. That was removed: a single flair shows on all of a player's
+ * comments, so it never matched the day a comment was about. This clears
+ * the old flair once per player. It only runs for players who have a SPROLL
+ * streak record, i.e. exactly those whose flair SPROLL set, so a flair a
+ * player chose themselves is never touched.
  */
-export const setScoreFlair = async (
-  username: string,
-  text: string
-): Promise<boolean> => {
+export const clearOldScoreFlair = async (
+  userId: string,
+  username: string
+): Promise<void> => {
   const subredditName = context.subredditName;
-  if (!subredditName) return false;
+  if (!subredditName) return;
+  const doneKey = `flaircleared:${subredditName}:${userId}`;
   try {
-    await reddit.setUserFlair({
-      subredditName,
-      username,
-      text,
-      backgroundColor: '#4f7a3a',
-      textColor: 'light',
-    });
-    return true;
+    if (await redis.get(doneKey)) return;
+    const hadScoreFlair = Boolean(await redis.get(`streak:${userId}`));
+    if (hadScoreFlair) await reddit.removeUserFlair(subredditName, username);
+    await redis.set(doneKey, '1');
   } catch (e) {
-    console.warn('setUserFlair failed', e);
-    return false;
+    console.warn('clearing old score flair failed', e);
   }
 };
-
-export { flairText } from './streak';

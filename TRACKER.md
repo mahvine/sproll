@@ -37,7 +37,6 @@ Written and tested in the browser, but not yet confirmed on Reddit itself.
 - [ ] **Dark mode**: the post forces a parchment background; check it looks intentional
 - [ ] **Logged-out viewer**: game playable, ranking hidden gracefully
 - [ ] **Post comment**: works, spoiler rows render, and app-attributed comments start with `🌱 **u/name**'s garden`
-- [ ] **Score flair** appears next to names (enable *user flair* in the subreddit settings; the app may need flair permission; look for `setUserFlair failed` in logs)
 - [ ] **Daily post cron** fires at 00:05 UTC
 - [ ] **Leaderboard** with several accounts (ties share rank; percentile view from 30 players)
 - [ ] **Save and resume**: mid-round refresh resumes; a finished daily reopens to its garden and results without re-asking to comment
@@ -71,7 +70,7 @@ Written and tested in the browser, but not yet confirmed on Reddit itself.
 - [x] Inline post (no splash); daily post cron at 00:05 UTC; mod menu items
 - [x] Server-verified scores, personal best, leaderboard, save and resume, finished garden restored on return
 - [x] Post comment: 50 honest rotating prompts; only right after finishing; remembers what was posted; spoiler emoji grid; names the player if Reddit attributes it to the app
-- [x] Score flair and play streak (`🌿 SPROLL #12 ★295 · 🔥3`)
+- [x] Play streak on the results card (score flair was tried and removed: one flair can't match each day's comments)
 
 **Engineering**
 - [x] 119 automated tests; puzzle validator (79/79 valid)

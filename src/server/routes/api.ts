@@ -27,7 +27,7 @@ import {
 } from '../../shared/puzzles/daily';
 import { verifySubmission } from '../core/verify';
 import { PERCENTILE_MIN_PLAYERS, standing } from '../../shared/standing';
-import { flairText, setScoreFlair } from '../core/flair';
+import { clearOldScoreFlair } from '../core/flair';
 import {
   allowRequest,
   clearDraft,
@@ -198,20 +198,15 @@ api.post('/submit', async (c) => {
     // the run is complete: drop the in-progress save so the post reopens to the result
     await clearDraft(daily.dailyId, userId);
     const rank = await rankOf(daily.dailyId, userId);
-    // dailies: keep the play streak and show the result as the player's flair
+    // score flair was removed (one flair can't match every day's comments);
+    // clear any SPROLL flair set earlier, once per player. Runs BEFORE the
+    // streak is recorded: an existing streak record is how we know SPROLL
+    // set this player's flair, so a brand-new player's own flair is never touched.
+    await clearOldScoreFlair(userId, username);
+    // dailies: keep the play streak (shown on the results card)
     let streak: number | undefined;
-    if ((daily.kind ?? 'daily') === 'daily') {
+    if ((daily.kind ?? 'daily') === 'daily')
       streak = await recordPlayDay(userId, daily.date);
-      await setScoreFlair(
-        username,
-        flairText({
-          dailyNumber: daily.number,
-          score: best.score,
-          streak,
-          difficulty: daily.puzzle.difficulty,
-        })
-      );
-    }
     return c.json<SubmitResponse>({
       type: 'submit',
       result,
