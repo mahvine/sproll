@@ -4,9 +4,10 @@ export type ResultAction = 'challenge' | 'subscribe' | 'previous';
 
 /**
  * The one extra button on the results card. Only actions that make sense are
- * eligible; the most useful ones get double weight (challenge after a great
- * round, subscribe until the player has subscribed). The pick is random but
- * stable for the same result, so reopening the card never flips the button.
+ * eligible. "Previous" leads, to keep players solving: weight 4 when it points
+ * at a garden they haven't finished, 2 otherwise. Challenge gets 2 after a
+ * great round (else 1); subscribe gets 1. The pick is random but stable for
+ * the same result, so reopening the card never flips the button.
  */
 export const pickResultAction = (o: {
   key: string;
@@ -14,6 +15,7 @@ export const pickResultAction = (o: {
   greatRound: boolean;
   canSubscribe: boolean;
   hasPrevious: boolean;
+  previousUnplayed?: boolean;
 }): ResultAction | null => {
   const pool: ResultAction[] = [];
   if (o.canChallenge)
@@ -22,8 +24,13 @@ export const pickResultAction = (o: {
         ? ['challenge', 'challenge']
         : ['challenge']) as ResultAction[])
     );
-  if (o.canSubscribe) pool.push('subscribe', 'subscribe');
-  if (o.hasPrevious) pool.push('previous');
+  if (o.canSubscribe) pool.push('subscribe');
+  if (o.hasPrevious)
+    pool.push(
+      ...((o.previousUnplayed
+        ? ['previous', 'previous', 'previous', 'previous']
+        : ['previous', 'previous']) as ResultAction[])
+    );
   if (pool.length === 0) return null;
   return pool[Math.floor(seedOf(`action:${o.key}`) * pool.length)]!;
 };

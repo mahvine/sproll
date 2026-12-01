@@ -40,7 +40,7 @@ type Props = {
   prior?: { best: BestResult; rank: number | null } | null;
   /** Comment already posted for this puzzle (score shown in it). */
   shared?: { score: number; url: string | null } | null;
-  prev?: { label: string; url: string } | null;
+  prev?: { label: string; url: string; unplayed: boolean } | null;
   username?: string | null;
   subscribed?: boolean;
   /** Opened from a friend's challenge link for this puzzle. */

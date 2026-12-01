@@ -292,40 +292,47 @@ const postUrl = (subredditName: string, postId: string) =>
   `https://www.reddit.com/r/${subredditName}/comments/${postId.replace(/^t3_/, '')}/`;
 
 /**
- * Link to the nearest earlier puzzle that actually has a post here: the
- * previous day for a daily (looking back up to two weeks, never before
- * launch), or the previous posted level for a level post.
+ * Link to an earlier puzzle that has a post here, to keep players playing:
+ * the nearest one this player hasn't finished yet ("Try garden #N"), or, if
+ * they've finished them all, the nearest one ("Previous garden #N").
+ * Dailies look back up to two weeks (never before launch); levels count down.
  */
 export const previousPuzzleLink = async (
   pick: DailyPick,
-  subredditName: string | undefined
-): Promise<{ label: string; url: string } | null> => {
+  subredditName: string | undefined,
+  userId: string | undefined
+): Promise<{ label: string; url: string; unplayed: boolean } | null> => {
   if (!subredditName) return null;
+  const candidates: { id: string; name: string; noun: 'garden' | 'level' }[] =
+    [];
   if (pick.kind === 'level') {
-    for (let n = pick.number - 1; n >= 1 && n >= pick.number - 30; n--) {
-      const id = await postForDaily(levelId(n));
-      if (id)
-        return {
-          label: `Previous level ${n}`,
-          url: postUrl(subredditName, id),
-        };
+    for (let n = pick.number - 1; n >= 1 && n >= pick.number - 30; n--)
+      candidates.push({ id: levelId(n), name: `${n}`, noun: 'level' });
+  } else {
+    const day = Date.parse(`${pick.date}T00:00:00Z`);
+    const launch = Date.parse(`${LAUNCH_DATE}T00:00:00Z`);
+    for (let back = 1; back <= 14; back++) {
+      const t = day - back * 86_400_000;
+      if (t < launch) break;
+      const date = new Date(t).toISOString().slice(0, 10);
+      candidates.push({
+        id: `daily-${date}`,
+        name: `#${dailyNumber(date)}`,
+        noun: 'garden',
+      });
     }
-    return null;
   }
-  const day = Date.parse(`${pick.date}T00:00:00Z`);
-  const launch = Date.parse(`${LAUNCH_DATE}T00:00:00Z`);
-  for (let back = 1; back <= 14; back++) {
-    const t = day - back * 86_400_000;
-    if (t < launch) break;
-    const date = new Date(t).toISOString().slice(0, 10);
-    const id = await postForDaily(`daily-${date}`);
-    if (id)
-      return {
-        label: `Previous garden #${dailyNumber(date)}`,
-        url: postUrl(subredditName, id),
-      };
+  let nearest: { label: string; url: string; unplayed: boolean } | null = null;
+  for (const c of candidates) {
+    const postId = await postForDaily(c.id);
+    if (!postId) continue;
+    const url = postUrl(subredditName, postId);
+    const finished = userId ? Boolean(await loadBest(c.id, userId)) : false;
+    if (!finished)
+      return { label: `Try ${c.noun} ${c.name}`, url, unplayed: true };
+    nearest ??= { label: `Previous ${c.noun} ${c.name}`, url, unplayed: false };
   }
-  return null;
+  return nearest;
 };
 
 /** Whether this player subscribed through SPROLL's button (Reddit doesn't let apps check real subscriptions). */

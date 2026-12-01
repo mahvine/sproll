@@ -24,7 +24,7 @@ type Props = {
   prior: { best: BestResult; rank: number | null } | null;
   shared: { score: number; url: string | null } | null;
   /** Nearest earlier puzzle with a post here (opens that post). */
-  prev: { label: string; url: string } | null;
+  prev: { label: string; url: string; unplayed: boolean } | null;
   username: string | null;
   subscribed: boolean;
   challenge: Challenge | null;
@@ -202,6 +202,7 @@ export const Results = ({
       (board?.standing ? board.standing.topPct <= 10 : false),
     canSubscribe: Boolean(ranked?.canRank) && !joined,
     hasPrevious: prev !== null,
+    previousUnplayed: prev?.unplayed ?? false,
   });
 
   const challengeFriend = async () => {

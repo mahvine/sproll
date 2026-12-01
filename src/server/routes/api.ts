@@ -140,7 +140,7 @@ api.get('/init', async (c) => {
       rank,
       guide: guideFor(daily),
       shared,
-      prev: await previousPuzzleLink(daily, context.subredditName),
+      prev: await previousPuzzleLink(daily, context.subredditName, userId),
       subscribed: userId
         ? await subscribedViaApp(context.subredditName, userId)
         : false,
