@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   navigateTo,
   showForm,
@@ -31,7 +37,8 @@ import {
   type Challenge,
 } from './resultAction';
 import { StandingView } from './StandingView';
-import { Board } from './Board';
+import type { Slot } from './Board';
+import { createPortal } from 'react-dom';
 
 type Props = {
   game: Game;
@@ -47,6 +54,8 @@ type Props = {
   dieEmoji: string | null;
   onDieEmoji: (emoji: string | null) => void;
   sproutN: number;
+  /** Card open: where to hang the live board (null puts it back). */
+  onFrame: (frame: { slot: Slot; plaque: string } | null) => void;
   onReplay: () => void;
   /** ms before the results card opens by itself; null opens it immediately. */
   cardDelay: number | null;
@@ -67,6 +76,7 @@ export const Results = ({
   dieEmoji,
   onDieEmoji,
   sproutN,
+  onFrame,
 }: Props) => {
   const { score, state, puzzle, session } = game;
   const [submit, setSubmit] = useState<{
@@ -150,19 +160,10 @@ export const Results = ({
   );
   const [savedEmoji] = useState(dieEmoji);
   const [picked, setPicked] = useState<string | null>(null);
-  // choosing: the card steps aside so the dice sprout on the board in view
-  const [growing, setGrowing] = useState(false);
+  // choosing: it sprouts right away on the board hanging in the card's frame
   const pick = (e: string) => {
     setPicked(e);
     onDieEmoji(e);
-    setCardOpen(false);
-    setGrowing(true);
-  };
-  const stopGrowing = () => {
-    setGrowing(false);
-    setPicked(null);
-    onDieEmoji(savedEmoji);
-    setCardOpen(true);
   };
 
   // ---- post as a comment: honest prompt, explicit "Post comment" / "Not now" ----
@@ -370,16 +371,31 @@ export const Results = ({
         : `u/${challenge.by} still leads with ★${challenge.score}. Try again?`
     : null;
 
-  // the finished garden, hung like a painting on the card
-  const paintingCell = Math.max(
-    16,
-    Math.floor(Math.min(200 / puzzle.width, 126 / puzzle.height))
-  );
-  const paintingSprout =
-    dieEmoji && dice === 0 ? sproutCell(state, puzzle, sproutN) : null;
+  // the finished garden, hung like a painting: the card leaves a slot in
+  // its middle and the live board scales into it (see Board's `frame`)
   const plaque = ranked?.title
     ? `Garden ${ranked.title}`
     : (puzzle.title ?? 'My garden');
+  const slotRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = slotRef.current;
+    if (!cardOpen || !el) {
+      onFrame(null);
+      return;
+    }
+    const report = () => {
+      const b = el.getBoundingClientRect();
+      onFrame({
+        slot: { x: b.left, y: b.top, width: b.width, height: b.height },
+        plaque,
+      });
+    };
+    report();
+    const ro = new ResizeObserver(report);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [cardOpen, plaque, onFrame]);
+  useEffect(() => () => onFrame(null), [onFrame]);
   const standing = submit.res ? (
     <span className="muted">
       {submit.res.improved ? '🏅 New best' : `Best ★${submit.res.best.score}`}
@@ -394,109 +410,60 @@ export const Results = ({
     </span>
   ) : null;
 
-  const growBar = (
-    <section className="grow-bar" aria-label="What should grow there?">
-      <div
-        className="emoji-pick"
-        role="group"
-        aria-label="Grow on leftover dice"
-      >
-        {choices.map((e) => (
-          <button
-            key={e}
-            className={`emoji-opt ${picked === e ? 'on' : ''}`}
-            onClick={() => {
-              setPicked(e);
-              onDieEmoji(e);
-            }}
-            aria-pressed={picked === e}
-          >
-            {e}
-          </button>
-        ))}
-      </div>
-      <div className="row">
-        <button
-          className="btn primary"
-          onClick={() => {
-            void postComment().then((outcome) => {
-              if (outcome === 'canceled') return; // still choosing
-              const ok = outcome === 'posted';
-              setGrowing(false);
-              // back to the results: at once on failure (to show why), else
-              // after a moment to enjoy the grown garden
-              window.setTimeout(() => setCardOpen(true), ok ? 900 : 0);
-            });
-          }}
-          disabled={sharing}
-        >
-          {beatPosted ? '💬 Update comment' : '💬 Post comment'}
-        </button>
-        <button className="btn round" onClick={stopGrowing} aria-label="Back">
-          ✕
-        </button>
-      </div>
-    </section>
-  );
-
   return (
     <>
-      {growing ? (
-        growBar
-      ) : (
-        <section className="result-bar" aria-label="Garden complete">
-          <div className="result-score">
-            {/* easter egg: tapping the score copies the emoji garden */}
-            <button
-              className="big-score egg"
-              onClick={() => void copyResult()}
-              aria-label={`Score ${score.total}. Copy my garden`}
-            >
-              ★ {score.total}
-            </button>
-            <span className="breakdown">
-              <span aria-label={`Gardens ${score.base}`}>
-                <span aria-hidden="true">🌿</span>
-                {score.base}
-              </span>
-              <span aria-label={`Unused rolls ${score.efficiency}`}>
-                <span aria-hidden="true">🎲</span>
-                {score.efficiency}
-              </span>
-              <HarmonyButton score={score} rules={game.rules} />
+      <section className="result-bar" aria-label="Garden complete">
+        <div className="result-score">
+          {/* easter egg: tapping the score copies the emoji garden */}
+          <button
+            className="big-score egg"
+            onClick={() => void copyResult()}
+            aria-label={`Score ${score.total}. Copy my garden`}
+          >
+            ★ {score.total}
+          </button>
+          <span className="breakdown">
+            <span aria-label={`Gardens ${score.base}`}>
+              <span aria-hidden="true">🌿</span>
+              {score.base}
             </span>
-            {standing}
-          </div>
-          <div className="row">
-            {submit.status === 'error' && (
-              <button
-                className="btn round"
-                onClick={() => {
-                  setSubmit({ status: 'sending' });
-                  send();
-                }}
-                aria-label={`Retry: ${submit.error ?? ''}`}
-              >
-                ⚠
-              </button>
-            )}
+            <span aria-label={`Unused rolls ${score.efficiency}`}>
+              <span aria-hidden="true">🎲</span>
+              {score.efficiency}
+            </span>
+            <HarmonyButton score={score} rules={game.rules} />
+          </span>
+          {standing}
+        </div>
+        <div className="row">
+          {submit.status === 'error' && (
             <button
               className="btn round"
-              onClick={() => setBoardOpen(true)}
-              aria-label="Standings"
+              onClick={() => {
+                setSubmit({ status: 'sending' });
+                send();
+              }}
+              aria-label={`Retry: ${submit.error ?? ''}`}
             >
-              🏆
+              ⚠
             </button>
-            <button
-              className="btn round primary"
-              onClick={onReplay}
-              aria-label="Play again"
-            >
-              ↻
-            </button>
-          </div>
-        </section>
-      )}
+          )}
+          <button
+            className="btn round"
+            onClick={() => setBoardOpen(true)}
+            aria-label="Standings"
+          >
+            🏆
+          </button>
+          <button
+            className="btn round primary"
+            onClick={onReplay}
+            aria-label="Play again"
+          >
+            ↻
+          </button>
+        </div>
+      </section>
 
       {boardOpen && (
         <Popup
@@ -551,158 +518,164 @@ export const Results = ({
         </Popup>
       )}
 
-      {cardOpen && (
-        <Popup
-          onClose={() => setCardOpen(false)}
-          label="Results"
-          className="result-card"
-        >
-          <p className="rc-title">
-            <span>Garden complete</span>
-          </p>
-          <figure className="painting">
-            <div className="painting-frame">
-              <Board
-                game={game}
-                fixedCell={paintingCell}
-                dieEmoji={dieEmoji}
-                sprout={paintingSprout}
-              />
-            </div>
-            <figcaption className="plaque">{plaque}</figcaption>
-          </figure>
-          {challengeLine && <p className="challenge-line">{challengeLine}</p>}
-          {/* ask right after finishing a round only; once posted, a toast is enough */}
-          {ranked?.canRank &&
-            submit.status === 'done' &&
-            !prior &&
-            !alreadyPosted &&
-            post.status !== 'posted' && (
-              <div className="post-ask" aria-live="polite">
-                {post.status === 'ask' && (
-                  <>
-                    <p className="post-q">
-                      {beatPosted && postedScore
-                        ? `You beat your posted score (★${postedScore.score})! Update the thread?`
-                        : leftovers > 0
-                          ? dice > 0
-                            ? `${'🎲'.repeat(Math.min(dice, 5))} ${dice === 1 ? '1 die' : `${dice} dice`} left over. What should grow there?`
-                            : '🌱 Every die found a home, but one patch is free. What should grow there?'
-                          : prompt}
-                    </p>
-                    {leftovers > 0 && (
-                      <div
-                        className="emoji-pick"
-                        role="group"
-                        aria-label="Grow on leftover dice"
-                      >
-                        {choices.map((e) => (
-                          <button
-                            key={e}
-                            className={`emoji-opt ${picked === e ? 'on' : ''}`}
-                            onClick={() => pick(e)}
-                            aria-pressed={picked === e}
+      {cardOpen &&
+        createPortal(
+          // the live board slides into the empty slot and is framed there
+          <div
+            className="frame-overlay"
+            role="dialog"
+            aria-label="Results"
+            onClick={() => setCardOpen(false)}
+          >
+            <p className="rc-title">
+              <span>Garden complete</span>
+            </p>
+            <div className="frame-slot" ref={slotRef} />
+            <div
+              className="sheet result-card frame-panel"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {challengeLine && (
+                <p className="challenge-line">{challengeLine}</p>
+              )}
+              {/* ask right after finishing a round only; once posted, a toast is enough */}
+              {ranked?.canRank &&
+                submit.status === 'done' &&
+                !prior &&
+                !alreadyPosted &&
+                post.status !== 'posted' && (
+                  <div className="post-ask" aria-live="polite">
+                    {post.status === 'ask' && (
+                      <>
+                        <p className="post-q">
+                          {beatPosted && postedScore
+                            ? `You beat your posted score (★${postedScore.score})! Update the thread?`
+                            : leftovers > 0
+                              ? dice > 0
+                                ? `${'🎲'.repeat(Math.min(dice, 5))} ${dice === 1 ? '1 die' : `${dice} dice`} left over. What should grow there?`
+                                : '🌱 Every die found a home, but one patch is free. What should grow there?'
+                              : prompt}
+                        </p>
+                        {leftovers > 0 && (
+                          <div
+                            className="emoji-pick"
+                            role="group"
+                            aria-label="Grow on leftover dice"
                           >
-                            {e}
+                            {choices.map((e) => (
+                              <button
+                                key={e}
+                                className={`emoji-opt ${picked === e ? 'on' : ''}`}
+                                onClick={() => pick(e)}
+                                aria-pressed={picked === e}
+                              >
+                                {e}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                        <div className="row">
+                          <button
+                            className="btn primary"
+                            onClick={() => void postComment()}
+                            disabled={sharing}
+                          >
+                            {beatPosted
+                              ? '💬 Update comment'
+                              : '💬 Post comment'}
                           </button>
-                        ))}
+                          <button
+                            className="btn"
+                            onClick={() => {
+                              setPost({ status: 'declined' });
+                              setPicked(null);
+                              onDieEmoji(savedEmoji);
+                            }}
+                          >
+                            Not now
+                          </button>
+                        </div>
+                      </>
+                    )}
+                    {post.status === 'posting' && (
+                      <p className="post-q">Posting…</p>
+                    )}
+                    {post.status === 'declined' && (
+                      <button
+                        className="link"
+                        onClick={() => setPost({ status: 'ask' })}
+                      >
+                        Post a comment after all?
+                      </button>
+                    )}
+                    {post.status === 'failed' && (
+                      <div>
+                        <p className="post-q warn">{post.reason}</p>
+                        <div className="row">
+                          <button
+                            className="btn"
+                            onClick={() => void postComment()}
+                          >
+                            Try again
+                          </button>
+                          <button
+                            className="btn"
+                            onClick={() => void copyResult()}
+                          >
+                            📋 Copy instead
+                          </button>
+                        </div>
                       </div>
                     )}
-                    <div className="row">
-                      <button
-                        className="btn primary"
-                        onClick={() => void postComment()}
-                        disabled={sharing}
-                      >
-                        {beatPosted ? '💬 Update comment' : '💬 Post comment'}
-                      </button>
-                      <button
-                        className="btn"
-                        onClick={() => {
-                          setPost({ status: 'declined' });
-                          setPicked(null);
-                          onDieEmoji(savedEmoji);
-                        }}
-                      >
-                        Not now
-                      </button>
-                    </div>
-                  </>
-                )}
-                {post.status === 'posting' && (
-                  <p className="post-q">Posting…</p>
-                )}
-                {post.status === 'declined' && (
-                  <button
-                    className="link"
-                    onClick={() => setPost({ status: 'ask' })}
-                  >
-                    Post a comment after all?
-                  </button>
-                )}
-                {post.status === 'failed' && (
-                  <div>
-                    <p className="post-q warn">{post.reason}</p>
-                    <div className="row">
-                      <button
-                        className="btn"
-                        onClick={() => void postComment()}
-                      >
-                        Try again
-                      </button>
-                      <button className="btn" onClick={() => void copyResult()}>
-                        📋 Copy instead
-                      </button>
-                    </div>
                   </div>
                 )}
+              <div className="row">
+                {action === 'previous' && prev && (
+                  <button
+                    className="btn prev-link"
+                    onClick={() => navigateTo(prev.url)}
+                  >
+                    ◀ {prev.label}
+                  </button>
+                )}
+                {action === 'challenge' && (
+                  <button
+                    className="btn prev-link"
+                    onClick={() => void challengeFriend()}
+                  >
+                    🤝 Challenge a friend
+                  </button>
+                )}
+                {action === 'comment' && (
+                  <button
+                    className="btn prev-link"
+                    onClick={() => void postComment()}
+                    disabled={sharing}
+                  >
+                    {beatPosted ? '💬 Update comment' : '💬 Post comment'}
+                  </button>
+                )}
+                {action === 'subscribe' && (
+                  <button
+                    className="btn prev-link"
+                    onClick={() => void subscribe()}
+                    disabled={joining}
+                  >
+                    🔔 Subscribe
+                  </button>
+                )}
+                <button
+                  className="btn round"
+                  onClick={() => setCardOpen(false)}
+                  aria-label="See my garden"
+                >
+                  ✕
+                </button>
               </div>
-            )}
-          <div className="row">
-            {action === 'previous' && prev && (
-              <button
-                className="btn prev-link"
-                onClick={() => navigateTo(prev.url)}
-              >
-                ◀ {prev.label}
-              </button>
-            )}
-            {action === 'challenge' && (
-              <button
-                className="btn prev-link"
-                onClick={() => void challengeFriend()}
-              >
-                🤝 Challenge a friend
-              </button>
-            )}
-            {action === 'comment' && (
-              <button
-                className="btn prev-link"
-                onClick={() => void postComment()}
-                disabled={sharing}
-              >
-                {beatPosted ? '💬 Update comment' : '💬 Post comment'}
-              </button>
-            )}
-            {action === 'subscribe' && (
-              <button
-                className="btn prev-link"
-                onClick={() => void subscribe()}
-                disabled={joining}
-              >
-                🔔 Subscribe
-              </button>
-            )}
-            <button
-              className="btn round"
-              onClick={() => setCardOpen(false)}
-              aria-label="See my garden"
-            >
-              ✕
-            </button>
-          </div>
-        </Popup>
-      )}
+            </div>
+          </div>,
+          document.body
+        )}
     </>
   );
 };

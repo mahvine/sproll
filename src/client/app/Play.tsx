@@ -8,7 +8,7 @@ import type {
   FeatureType,
   Puzzle,
 } from '../../shared/engine/types';
-import { Board } from './Board';
+import { Board, type Slot } from './Board';
 import { HowToPlay } from './HowToPlay';
 import { Celebration, FlyingChecks } from './Effects';
 import { measureFlight, usePops, type Flight } from './effectsUtil';
@@ -213,6 +213,10 @@ export const Play = (props: Props) => {
   }, [finishedHere, motion]);
   const endCelebration = useCallback(() => setCelebrating(false), []);
   // leftover dice: the emoji growing there (saved, or previewed while choosing)
+  // results card open: the board hangs, framed, in the card's middle
+  const [frame, setFrame] = useState<{ slot: Slot; plaque: string } | null>(
+    null
+  );
   const [dieEmoji, setDieEmoji] = useState<string | null>(
     props.leftoverEmoji ?? null
   );
@@ -321,6 +325,7 @@ export const Play = (props: Props) => {
             ? sproutCell(state, puzzle, props.sproutN ?? 1)
             : null
         }
+        frame={state.status === 'FINISHED' ? frame : null}
       />
 
       {state.status === 'FINISHED' ? (
@@ -336,6 +341,7 @@ export const Play = (props: Props) => {
           challenge={props.challenge ?? null}
           dieEmoji={dieEmoji}
           sproutN={props.sproutN ?? 1}
+          onFrame={setFrame}
           onDieEmoji={setDieEmoji}
           onReplay={props.onNext}
         />

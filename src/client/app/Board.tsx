@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type RefObject,
+} from 'react';
 import { FEATURE_NAMES } from '../../shared/engine/ruleset';
 import { top } from '../../shared/engine/engine';
 import {
@@ -50,13 +57,50 @@ const useCellSize = (cols: number, rows: number) => {
   return { ref, cell };
 };
 
+export type Slot = { x: number; y: number; width: number; height: number };
+
+/** Screen px of wooden frame + mat drawn around a framed board. */
+const FRAME_PX = 20;
+
+/** How to move and scale the board (centred in its wrapper) to sit inside `slot`. */
+const useFrameFit = (
+  wrap: RefObject<HTMLDivElement | null>,
+  slot: Slot | null,
+  boardW: number,
+  boardH: number
+) => {
+  const [fit, setFit] = useState<{ dx: number; dy: number; s: number } | null>(
+    null
+  );
+  useLayoutEffect(() => {
+    const el = wrap.current;
+    if (!slot || !el) return;
+    // measured on the next frame (also lets the zoom start from where it was)
+    const id = requestAnimationFrame(() => {
+      const r = el.getBoundingClientRect();
+      const s = Math.min(
+        1,
+        (slot.width - 2 * FRAME_PX) / boardW,
+        (slot.height - 2 * FRAME_PX) / boardH
+      );
+      setFit({
+        s: Math.max(0.2, s),
+        dx: slot.x + slot.width / 2 - (r.left + r.width / 2),
+        dy: slot.y + slot.height / 2 - (r.top + r.height / 2),
+      });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [wrap, slot, boardW, boardH]);
+  return slot ? fit : null;
+};
+
 export const Board = ({
   game,
   guide = null,
   celebrate = false,
   dieEmoji = null,
   sprout = null,
-  fixedCell,
+  frame = null,
 }: {
   game: Game;
   guide?: { x: number; y: number } | null;
@@ -65,13 +109,17 @@ export const Board = ({
   dieEmoji?: string | null;
   /** No dice left over: the one cell where the emoji sprouts instead. */
   sprout?: { x: number; y: number } | null;
-  /** Draw at this cell size, not interactive (the results card's painting). */
-  fixedCell?: number;
+  /**
+   * Results card open: scale and slide the live board into this screen
+   * rectangle, hung in a wooden frame with a plaque, everything else dimmed.
+   */
+  frame?: { slot: Slot; plaque: string } | null;
 }) => {
   const { puzzle, state, previews, selected, pending, hint, lastRoll } = game;
-  const { ref, cell: measuredCell } = useCellSize(puzzle.width, puzzle.height);
-  const cell = fixedCell ?? measuredCell;
-  const still = fixedCell !== undefined;
+  const { ref, cell } = useCellSize(puzzle.width, puzzle.height);
+  const boardW = cell * puzzle.width + 6;
+  const boardH = cell * puzzle.height + 6;
+  const fit = useFrameFit(ref, frame?.slot ?? null, boardW, boardH);
   const merging = new Set(pending.flatMap((g) => g.dieIds));
   const hintDir = hint?.kind === 'roll' ? hint.direction : null;
   // a ghost is drawn exactly as the die will look after that roll (face turn + leaf)
@@ -81,21 +129,34 @@ export const Board = ({
   const style = {
     '--cell': `${cell}px`,
     // + 6: the 3px border sits outside the cell grid (box-sizing: border-box)
-    width: cell * puzzle.width + 6,
-    height: cell * puzzle.height + 6,
+    width: boardW,
+    height: boardH,
+    ...(fit
+      ? {
+          '--s': fit.s,
+          transform: `translate(${fit.dx}px, ${fit.dy}px) scale(${fit.s})`,
+        }
+      : {}),
   } as CSSProperties;
   const featureAt = new Map<string, string>();
   for (const f of state.features)
     for (const c of f.cells) featureAt.set(`${c.x},${c.y}`, f.id);
 
   return (
-    <div
-      className={`board-wrap ${still ? 'still' : ''}`}
-      ref={ref}
-      aria-hidden={still || undefined}
-    >
+    <div className="board-wrap" ref={ref}>
+      {fit && frame && (
+        <span
+          className="plaque"
+          style={{
+            left: `calc(50% + ${fit.dx}px)`,
+            top: `calc(50% + ${fit.dy + (boardH * fit.s) / 2 + 8}px)`,
+          }}
+        >
+          {frame.plaque}
+        </span>
+      )}
       <div
-        className={`board ${game.bump % 2 ? 'bump-a' : game.bump > 0 ? 'bump-b' : ''} ${celebrate ? 'celebrate' : ''}`}
+        className={`board ${fit ? 'framed' : ''} ${game.bump % 2 ? 'bump-a' : game.bump > 0 ? 'bump-b' : ''} ${celebrate ? 'celebrate' : ''}`}
         style={style}
         role="grid"
         aria-label={`Garden board, ${puzzle.width} by ${puzzle.height}`}
