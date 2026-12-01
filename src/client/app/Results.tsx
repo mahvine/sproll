@@ -5,12 +5,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import {
-  navigateTo,
-  showForm,
-  showShareSheet,
-  showToast,
-} from '@devvit/web/client';
+import { navigateTo, showShareSheet, showToast } from '@devvit/web/client';
 import type {
   BestResult,
   LeaderboardResponse,
@@ -24,7 +19,9 @@ import {
 } from '../../shared/engine/share';
 import {
   cleanEmoji,
+  cleanWords,
   commentQuestion,
+  WORDS_MAX,
   growableChoices,
 } from '../../shared/growables';
 import { api } from './api';
@@ -59,6 +56,16 @@ type Props = {
   onReplay: () => void;
   /** ms before the results card opens by itself; null opens it immediately. */
   cardDelay: number | null;
+};
+
+/** The last single emoji in what was typed (keyboards may add more than one). */
+const lastEmoji = (text: string): string | null => {
+  const parts = [...new Intl.Segmenter().segment(text)].map((p) => p.segment);
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const e = cleanEmoji(parts[i]);
+    if (e) return e;
+  }
+  return null;
 };
 
 /** Compact result strip shown under the finished garden (the board stays visible). */
@@ -155,9 +162,9 @@ export const Results = ({
   // where the emoji grows: each leftover die, or one sprout cell picked by date
   const dice = state.dice.length;
   const leftovers = growSpots(state, puzzle, sproutN).length;
-  const choices = growableChoices(
-    `${ranked?.dailyId ?? puzzle.id}:${score.total}`
-  );
+  // a fresh random handful each time the card opens; the last slot takes any emoji
+  const [choices] = useState(() => growableChoices(String(Math.random()), 7));
+  const [custom, setCustom] = useState('');
   const [savedEmoji] = useState(dieEmoji);
   const [picked, setPicked] = useState<string | null>(null);
   // choosing: it sprouts right away on the board hanging in the card's frame
@@ -206,62 +213,33 @@ export const Results = ({
     leftovers,
     `${ranked?.dailyId ?? puzzle.id}:${score.total}`
   );
-  const askWords = async (): Promise<{
-    words: string;
-    emoji: string | null;
-  } | null> => {
-    const wordsField = {
-      type: 'paragraph',
-      name: 'words',
-      label: 'Your words',
-      required: true,
-      ...(postedScore?.words ? { defaultValue: postedScore.words } : {}),
-    } as const;
-    // leftover dice: the emoji is theirs to change to any one they like
-    const emojiField = {
-      type: 'string',
-      name: 'emoji',
-      label: 'Your emoji (change it to any one you like)',
-      ...(leadEmoji ? { defaultValue: leadEmoji } : {}),
-    } as const;
-    const res = await showForm({
-      title: question,
-      description:
-        leftovers > 0
-          ? dice > 0
-            ? 'Your comment starts with your emoji, one per leftover die'
-            : 'Your comment starts with your emoji'
-          : 'Your comment starts with 🌱',
-      fields: leftovers > 0 ? [emojiField, wordsField] : [wordsField],
-      acceptLabel: beatPosted ? 'Update comment' : 'Post comment',
-      cancelLabel: 'Back',
-    });
-    if (res.action !== 'SUBMITTED') return null;
-    const w: unknown = res.values.words;
-    const e: unknown = res.values.emoji;
-    if (typeof w !== 'string' || !w.trim()) return null;
-    return { words: w, emoji: typeof e === 'string' ? e : null };
-  };
-
+  // the comment prompt: right after finishing, or when asked for from the card
+  const [askOpen, setAskOpen] = useState(false);
+  const showAsk =
+    Boolean(ranked?.canRank) &&
+    submit.status === 'done' &&
+    (!prior || askOpen) &&
+    !alreadyPosted &&
+    post.status !== 'posted';
+  // while it waits for an answer, the other buttons stay out of the way
+  const asking =
+    showAsk &&
+    (post.status === 'ask' ||
+      post.status === 'posting' ||
+      post.status === 'failed');
+  // their own words, typed right on the card (one line)
+  const [words, setWords] = useState(postedScore?.words ?? '');
   const postComment = async (): Promise<'posted' | 'canceled' | 'failed'> => {
     if (!ranked) return 'failed';
-    let answer: Awaited<ReturnType<typeof askWords>>;
-    try {
-      answer = await askWords();
-    } catch {
-      showToast('Could not open the comment box right now');
-      return 'failed';
-    }
-    if (answer === null) return 'canceled';
-    const words = answer.words;
-    // whatever they typed in the emoji box wins (if it's one emoji)
-    const typed = answer.emoji?.trim() ? cleanEmoji(answer.emoji) : null;
-    if (answer.emoji?.trim() && !typed) {
-      showToast('That emoji box takes a single emoji 🌱');
+    if (!words.trim()) {
+      showToast('Write a few words first 🌱');
       return 'canceled';
     }
-    const emoji = typed ?? picked;
-    if (typed) onDieEmoji(typed); // grows on the board right away
+    if (!cleanWords(words)) {
+      showToast('Links can’t go in the comment. Try just words?');
+      return 'canceled';
+    }
+    const emoji = picked;
     setSharing(true);
     setPost({ status: 'posting' });
     try {
@@ -539,139 +517,169 @@ export const Results = ({
                 <p className="challenge-line">{challengeLine}</p>
               )}
               {/* ask right after finishing a round only; once posted, a toast is enough */}
-              {ranked?.canRank &&
-                submit.status === 'done' &&
-                !prior &&
-                !alreadyPosted &&
-                post.status !== 'posted' && (
-                  <div className="post-ask" aria-live="polite">
-                    {post.status === 'ask' && (
-                      <>
-                        <p className="post-q">
-                          {beatPosted && postedScore
-                            ? `You beat your posted score (★${postedScore.score})! Update the thread?`
+              {showAsk && (
+                <div className="post-ask" aria-live="polite">
+                  {post.status === 'ask' && (
+                    <>
+                      <p className="post-q">
+                        {beatPosted && postedScore
+                          ? `You beat your posted score (★${postedScore.score})! Update the thread?`
+                          : leftovers > 0 && picked
+                            ? question
                             : leftovers > 0
                               ? dice > 0
                                 ? `${'🎲'.repeat(Math.min(dice, 5))} ${dice === 1 ? '1 die' : `${dice} dice`} left over. What should grow there?`
                                 : '🌱 Every die found a home, but one patch is free. What should grow there?'
                               : prompt}
-                        </p>
-                        {leftovers > 0 && (
-                          <div
-                            className="emoji-pick"
-                            role="group"
-                            aria-label="Grow on leftover dice"
-                          >
-                            {choices.map((e) => (
-                              <button
-                                key={e}
-                                className={`emoji-opt ${picked === e ? 'on' : ''}`}
-                                onClick={() => pick(e)}
-                                aria-pressed={picked === e}
-                              >
-                                {e}
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                        <div className="row">
-                          <button
-                            className="btn primary"
-                            onClick={() => void postComment()}
-                            disabled={sharing}
-                          >
-                            {beatPosted
-                              ? '💬 Update comment'
-                              : '💬 Post comment'}
-                          </button>
-                          <button
-                            className="btn"
-                            onClick={() => {
-                              setPost({ status: 'declined' });
-                              setPicked(null);
-                              onDieEmoji(savedEmoji);
+                      </p>
+                      {leftovers > 0 && (
+                        <div
+                          className="emoji-pick"
+                          role="group"
+                          aria-label="Grow on leftover dice"
+                        >
+                          {choices.map((e) => (
+                            <button
+                              key={e}
+                              className={`emoji-opt ${picked === e ? 'on' : ''}`}
+                              onClick={() => pick(e)}
+                              aria-pressed={picked === e}
+                            >
+                              {e}
+                            </button>
+                          ))}
+                          <input
+                            className={`emoji-opt emoji-own ${custom && picked === custom ? 'on' : ''}`}
+                            value={custom}
+                            placeholder="＋"
+                            aria-label="Or type any emoji"
+                            inputMode="text"
+                            enterKeyHint="done"
+                            onChange={(ev) => {
+                              // keep just the newest emoji typed
+                              const e = lastEmoji(ev.target.value);
+                              setCustom(e ?? '');
+                              if (e) pick(e);
                             }}
-                          >
-                            Not now
-                          </button>
+                          />
                         </div>
-                      </>
-                    )}
-                    {post.status === 'posting' && (
-                      <p className="post-q">Posting…</p>
-                    )}
-                    {post.status === 'declined' && (
-                      <button
-                        className="link"
-                        onClick={() => setPost({ status: 'ask' })}
-                      >
-                        Post a comment after all?
-                      </button>
-                    )}
-                    {post.status === 'failed' && (
-                      <div>
-                        <p className="post-q warn">{post.reason}</p>
-                        <div className="row">
-                          <button
-                            className="btn"
-                            onClick={() => void postComment()}
-                          >
-                            Try again
-                          </button>
-                          <button
-                            className="btn"
-                            onClick={() => void copyResult()}
-                          >
-                            📋 Copy instead
-                          </button>
-                        </div>
+                      )}
+                      <input
+                        className="words-input"
+                        value={words}
+                        maxLength={WORDS_MAX}
+                        placeholder={
+                          beatPosted ? 'Say something new…' : 'Your answer…'
+                        }
+                        aria-label={
+                          leftovers > 0 && picked ? question : 'Your comment'
+                        }
+                        enterKeyHint="send"
+                        onChange={(ev) => setWords(ev.target.value)}
+                        onKeyDown={(ev) => {
+                          if (ev.key === 'Enter') void postComment();
+                        }}
+                      />
+                      <div className="row">
+                        <button
+                          className="btn primary"
+                          onClick={() => void postComment()}
+                          disabled={sharing || !words.trim()}
+                        >
+                          {beatPosted ? '💬 Update comment' : '💬 Post comment'}
+                        </button>
+                        <button
+                          className="btn"
+                          onClick={() => {
+                            setPost({ status: 'declined' });
+                            setPicked(null);
+                            onDieEmoji(savedEmoji);
+                          }}
+                        >
+                          Not now
+                        </button>
                       </div>
-                    )}
-                  </div>
-                )}
-              <div className="row">
-                {action === 'previous' && prev && (
+                    </>
+                  )}
+                  {post.status === 'posting' && (
+                    <p className="post-q">Posting…</p>
+                  )}
+                  {post.status === 'declined' && (
+                    <button
+                      className="link"
+                      onClick={() => setPost({ status: 'ask' })}
+                    >
+                      Post a comment after all?
+                    </button>
+                  )}
+                  {post.status === 'failed' && (
+                    <div>
+                      <p className="post-q warn">{post.reason}</p>
+                      <div className="row">
+                        <button
+                          className="btn"
+                          onClick={() => void postComment()}
+                        >
+                          Try again
+                        </button>
+                        <button
+                          className="btn"
+                          onClick={() => void copyResult()}
+                        >
+                          📋 Copy instead
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+              {!asking && (
+                <div className="row">
+                  {action === 'previous' && prev && (
+                    <button
+                      className="btn prev-link"
+                      onClick={() => navigateTo(prev.url)}
+                    >
+                      ◀ {prev.label}
+                    </button>
+                  )}
+                  {action === 'challenge' && (
+                    <button
+                      className="btn prev-link"
+                      onClick={() => void challengeFriend()}
+                    >
+                      🤝 Challenge a friend
+                    </button>
+                  )}
+                  {action === 'comment' && (
+                    <button
+                      className="btn prev-link"
+                      onClick={() => {
+                        setAskOpen(true);
+                        setPost({ status: 'ask' });
+                      }}
+                    >
+                      {beatPosted ? '💬 Update comment' : '💬 Post comment'}
+                    </button>
+                  )}
+                  {action === 'subscribe' && (
+                    <button
+                      className="btn prev-link"
+                      onClick={() => void subscribe()}
+                      disabled={joining}
+                    >
+                      🔔 Subscribe
+                    </button>
+                  )}
                   <button
-                    className="btn prev-link"
-                    onClick={() => navigateTo(prev.url)}
+                    className="btn round"
+                    onClick={() => setCardOpen(false)}
+                    aria-label="See my garden"
                   >
-                    ◀ {prev.label}
+                    ✕
                   </button>
-                )}
-                {action === 'challenge' && (
-                  <button
-                    className="btn prev-link"
-                    onClick={() => void challengeFriend()}
-                  >
-                    🤝 Challenge a friend
-                  </button>
-                )}
-                {action === 'comment' && (
-                  <button
-                    className="btn prev-link"
-                    onClick={() => void postComment()}
-                    disabled={sharing}
-                  >
-                    {beatPosted ? '💬 Update comment' : '💬 Post comment'}
-                  </button>
-                )}
-                {action === 'subscribe' && (
-                  <button
-                    className="btn prev-link"
-                    onClick={() => void subscribe()}
-                    disabled={joining}
-                  >
-                    🔔 Subscribe
-                  </button>
-                )}
-                <button
-                  className="btn round"
-                  onClick={() => setCardOpen(false)}
-                  aria-label="See my garden"
-                >
-                  ✕
-                </button>
-              </div>
+                </div>
+              )}
             </div>
           </div>,
           document.body

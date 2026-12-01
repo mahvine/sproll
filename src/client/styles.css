@@ -1897,13 +1897,64 @@ body,
 /* results card: the emoji choice fits one row */
 .result-card .emoji-pick {
   flex-wrap: nowrap;
-  gap: 3px;
+  gap: 4px;
+  width: 100%;
+  justify-content: center;
 }
+/* square slots that share the row; the emoji is centred and sized to fit */
 .result-card .emoji-opt {
-  width: 31px;
-  height: 31px;
-  font-size: 18px;
-  border-radius: 8px;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 40px;
+  height: auto;
+  aspect-ratio: 1;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  font-size: 19px;
+  line-height: 1;
+  border-radius: 9px;
+  overflow: hidden;
+}
+/* last slot: type any emoji */
+.result-card input.emoji-own {
+  text-align: center;
+  font-family: inherit;
+  color: var(--ink);
+  border: 2px dashed #c9b88f;
+  background: rgba(255, 255, 255, 0.5);
+}
+.result-card input.emoji-own::placeholder {
+  color: #9a8a66;
+  font-size: 16px;
+}
+.result-card input.emoji-own.on {
+  border: 2px solid #3f7d3a;
+  background: #e7f5d9;
+}
+.result-card input.emoji-own:focus {
+  outline: none;
+  border-style: solid;
+  border-color: #3f7d3a;
+}
+.words-input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 2px 0 8px;
+  padding: 9px 12px;
+  font: inherit;
+  font-size: 16px; /* below 16px, iOS zooms the page on focus */
+  color: var(--ink);
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+}
+.words-input::placeholder {
+  color: #8a7b5c;
+}
+.words-input:focus {
+  outline: 3px solid rgba(63, 125, 58, 0.35);
 }
 /* in the frame, leftover dice are part of the picture */
 .play.finished .board.framed .die {
