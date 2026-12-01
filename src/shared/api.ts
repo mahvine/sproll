@@ -82,7 +82,7 @@ export type LeaderboardResponse = {
   standing?: Standing;
 };
 
-/** emoji: one of GROWABLES, grown on the garden's leftover dice. */
+/** emoji: any single emoji (GROWABLES are only suggestions), grown on the garden's leftover dice. */
 export type ShareRequest = {
   dailyId: string;
   emoji?: string;

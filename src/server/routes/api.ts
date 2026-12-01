@@ -11,7 +11,7 @@ import type {
   SubmitResponse,
 } from '../../shared/api';
 import { getRuleset, replay } from '../../shared/engine/index';
-import { cleanWords, commentEmoji, isGrowable } from '../../shared/growables';
+import { cleanEmoji, cleanWords, commentEmoji } from '../../shared/growables';
 import {
   isDateString,
   levelId,
@@ -295,10 +295,12 @@ api.post('/share', async (c) => {
     typeof body === 'object' && body !== null
       ? (body as { emoji?: unknown }).emoji
       : undefined;
-  const emoji = isGrowable(rawEmoji) ? rawEmoji : undefined;
+  const emoji = cleanEmoji(rawEmoji) ?? undefined;
+  if (rawEmoji !== undefined && rawEmoji !== '' && !emoji)
+    return err(c, 400, 'BAD_EMOJI', 'Pick a single emoji.');
   // an update keeps the emoji they chose before unless they picked a new one
   const savedEmoji = await loadLeftoverEmoji(daily.dailyId, userId);
-  const lineEmoji = emoji ?? (isGrowable(savedEmoji) ? savedEmoji : undefined);
+  const lineEmoji = emoji ?? cleanEmoji(savedEmoji) ?? undefined;
   const already = await lastShared(daily.dailyId, userId);
   if (already && already.score >= best.score)
     return c.json<ShareResponse>({

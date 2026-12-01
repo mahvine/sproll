@@ -158,6 +158,21 @@ export const GROWABLES: Readonly<Record<string, Growable>> = {
   },
 };
 
+// one emoji: a pictograph (with optional variation selector, skin tone and
+// tag characters), possibly joined to more with ZWJ; or a flag; or a keycap
+const PICTO = String.raw`\p{Extended_Pictographic}\uFE0F?\p{Emoji_Modifier}?[\u{E0020}-\u{E007F}]*`;
+const ONE_EMOJI = new RegExp(
+  String.raw`^(?:${PICTO}(?:\u200D${PICTO})*|\p{Regional_Indicator}{2}|[#*0-9]\uFE0F?\u20E3)$`,
+  'u'
+);
+
+/** Exactly one emoji (any, not just the suggestions), trimmed; otherwise null. */
+export const cleanEmoji = (raw: unknown): string | null => {
+  if (typeof raw !== 'string') return null;
+  const t = raw.trim();
+  return t.length > 0 && t.length <= 40 && ONE_EMOJI.test(t) ? t : null;
+};
+
 export const isGrowable = (e: unknown): e is string =>
   typeof e === 'string' && Object.hasOwn(GROWABLES, e);
 
@@ -216,6 +231,11 @@ export const commentQuestion = (
     const what = leftovers === 1 ? `${count} ${g.one}` : `${count} ${g.many}`;
     return `${what} ${g.verb}! ${g.question}`;
   }
+  if (emoji && cleanEmoji(emoji) && leftovers > 0) {
+    // an emoji they typed themselves: no script for it, so ask openly
+    const count = NUMBER_WORDS[leftovers] ?? String(leftovers);
+    return `${count} ${emoji} showed up in your garden! What's their story?`;
+  }
   const pool = leftovers === 0 ? NO_LEFTOVERS : SKIPPED;
   return pool[Math.floor(hash(key) * pool.length)]!;
 };
@@ -225,7 +245,7 @@ export const commentEmoji = (
   emoji: string | undefined,
   leftovers: number
 ): string =>
-  emoji && isGrowable(emoji) && leftovers > 0
+  emoji && cleanEmoji(emoji) && leftovers > 0
     ? emoji.repeat(Math.min(leftovers, 6))
     : '🌱';
 

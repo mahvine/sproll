@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   GROWABLES,
   WORDS_MAX,
+  cleanEmoji,
   cleanWords,
   commentEmoji,
   commentQuestion,
@@ -39,7 +40,7 @@ describe('growables', () => {
     expect(commentEmoji('🐣', 9)).toBe('🐣'.repeat(6));
     expect(commentEmoji(undefined, 2)).toBe('🌱');
     expect(commentEmoji('🐣', 0)).toBe('🌱');
-    expect(commentEmoji('💩', 2)).toBe('🌱');
+    expect(commentEmoji('hi', 2)).toBe('🌱');
   });
   it("keeps the player's words tidy and link-free", () => {
     expect(cleanWords('  a corn field, obviously  ')).toBe(
@@ -56,5 +57,29 @@ describe('growables', () => {
     expect(cleanWords('Jam, obviously. Also: frogs.')).toBe(
       'Jam, obviously. Also: frogs.'
     );
+  });
+  it('accepts any single emoji the player types, nothing else', () => {
+    for (const e of ['🦄', ' 🐙 ', '❤️', '👩🏽‍🌾', '🏳️‍🌈', '🇵🇭', '👍🏿', '#️⃣', '🏴󠁧󠁢󠁳󠁣󠁴󠁿'])
+      expect(cleanEmoji(e)).toBe(e.trim());
+    for (const e of [
+      '',
+      'a',
+      'hi',
+      '5',
+      '🦄🦄',
+      '🦄 hi',
+      ':)',
+      'www',
+      '🇵',
+      undefined,
+      7,
+    ])
+      expect(cleanEmoji(e)).toBeNull();
+  });
+  it('asks openly about an emoji with no script', () => {
+    expect(commentQuestion('🦄', 2, 'k')).toBe(
+      "Two 🦄 showed up in your garden! What's their story?"
+    );
+    expect(commentEmoji('🦄', 2)).toBe('🦄🦄');
   });
 });

@@ -13,7 +13,7 @@ import type {
 import type { Game } from './useGame';
 import { shareText as buildShareText } from '../../shared/engine/share';
 import {
-  commentEmoji,
+  cleanEmoji,
   commentQuestion,
   growableChoices,
 } from '../../shared/growables';
@@ -193,44 +193,67 @@ export const Results = ({
     leftovers,
     `${ranked?.dailyId ?? puzzle.id}:${score.total}`
   );
-  const askWords = async (): Promise<string | null> => {
+  const askWords = async (): Promise<{
+    words: string;
+    emoji: string | null;
+  } | null> => {
+    const wordsField = {
+      type: 'paragraph',
+      name: 'words',
+      label: 'Your words',
+      required: true,
+      ...(postedScore?.words ? { defaultValue: postedScore.words } : {}),
+    } as const;
+    // leftover dice: the emoji is theirs to change to any one they like
+    const emojiField = {
+      type: 'string',
+      name: 'emoji',
+      label: 'Your emoji (change it to any one you like)',
+      ...(leadEmoji ? { defaultValue: leadEmoji } : {}),
+    } as const;
     const res = await showForm({
       title: question,
-      description: `Your comment starts with ${commentEmoji(leadEmoji, leftovers)}`,
-      fields: [
-        {
-          type: 'paragraph',
-          name: 'words',
-          label: 'Your words',
-          required: true,
-          ...(postedScore?.words ? { defaultValue: postedScore.words } : {}),
-        },
-      ],
+      description:
+        leftovers > 0
+          ? 'Your comment starts with your emoji, one per leftover die'
+          : 'Your comment starts with 🌱',
+      fields: leftovers > 0 ? [emojiField, wordsField] : [wordsField],
       acceptLabel: beatPosted ? 'Update comment' : 'Post comment',
       cancelLabel: 'Back',
     });
     if (res.action !== 'SUBMITTED') return null;
     const w: unknown = res.values.words;
-    return typeof w === 'string' && w.trim() ? w : null;
+    const e: unknown = res.values.emoji;
+    if (typeof w !== 'string' || !w.trim()) return null;
+    return { words: w, emoji: typeof e === 'string' ? e : null };
   };
 
   const postComment = async (): Promise<'posted' | 'canceled' | 'failed'> => {
     if (!ranked) return 'failed';
-    let words: string | null;
+    let answer: Awaited<ReturnType<typeof askWords>>;
     try {
-      words = await askWords();
+      answer = await askWords();
     } catch {
       showToast('Could not open the comment box right now');
       return 'failed';
     }
-    if (words === null) return 'canceled';
+    if (answer === null) return 'canceled';
+    const words = answer.words;
+    // whatever they typed in the emoji box wins (if it's one emoji)
+    const typed = answer.emoji?.trim() ? cleanEmoji(answer.emoji) : null;
+    if (answer.emoji?.trim() && !typed) {
+      showToast('That emoji box takes a single emoji 🌱');
+      return 'canceled';
+    }
+    const emoji = typed ?? picked;
+    if (typed) onDieEmoji(typed); // grows on the board right away
     setSharing(true);
     setPost({ status: 'posting' });
     try {
       const res = await api.share({
         dailyId: ranked.dailyId,
         words,
-        ...(picked ? { emoji: picked } : {}),
+        ...(emoji ? { emoji } : {}),
       });
       setPost({
         status: 'posted',
