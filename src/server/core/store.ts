@@ -139,6 +139,8 @@ export type SharedComment = {
   commentId?: string;
   /** False when Reddit attributed it to the app account (so the app can edit it). */
   asPlayer?: boolean;
+  /** What the player wrote, kept so a new best can rewrite the comment. */
+  words?: string;
 };
 export const recordShared = (
   dailyId: string,

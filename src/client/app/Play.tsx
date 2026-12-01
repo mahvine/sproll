@@ -39,7 +39,7 @@ type Props = {
   /** Already-verified result being shown again; skips resubmission. */
   prior?: { best: BestResult; rank: number | null } | null;
   /** Comment already posted for this puzzle (score shown in it). */
-  shared?: { score: number; url: string | null } | null;
+  shared?: { score: number; url: string | null; words?: string } | null;
   prev?: { label: string; url: string } | null;
   /** Emoji already growing on this player's leftover dice. */
   leftoverEmoji?: string | null;

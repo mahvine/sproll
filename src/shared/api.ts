@@ -36,7 +36,7 @@ export type InitResponse = {
   /** Verified solution for this puzzle; the 💡 hint follows it while the player is on its path. */
   guide: Action[] | null;
   /** The comment this player already posted for this puzzle (and the score it showed). */
-  shared: { score: number; url: string | null } | null;
+  shared: { score: number; url: string | null; words?: string } | null;
   /** Emoji growing on this player's leftover dice (chosen when they commented). */
   leftoverEmoji: string | null;
   /** The nearest earlier puzzle that has a post in this subreddit (previous day, or previous level). */
@@ -83,7 +83,12 @@ export type LeaderboardResponse = {
 };
 
 /** emoji: one of GROWABLES, grown on the garden's leftover dice. */
-export type ShareRequest = { dailyId: string; emoji?: string };
+export type ShareRequest = {
+  dailyId: string;
+  emoji?: string;
+  /** The player's own words (required for a first comment). */
+  words?: string;
+};
 export type ShareResponse = {
   type: 'share';
   commentUrl: string | null;

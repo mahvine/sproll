@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   GROWABLES,
-  commentLine,
+  WORDS_MAX,
+  cleanWords,
+  commentEmoji,
+  commentQuestion,
   growableChoices,
   isGrowable,
 } from './growables';
@@ -21,17 +24,37 @@ describe('growables', () => {
     expect(isGrowable('toString')).toBe(false);
     expect(isGrowable(undefined)).toBe(false);
   });
-  it('writes a playful line with no stats', () => {
-    expect(commentLine('🐣', 3, 'k')).toBe(
-      '🐣🐣🐣 Three chicks hatched in my garden. What should I grow for them?'
+  it('asks the player a playful question about what grew', () => {
+    expect(commentQuestion('🐣', 3, 'k')).toBe(
+      'Three chicks hatched! What will you grow for them?'
     );
-    expect(commentLine('🐸', 1, 'k')).toMatch(/^🐸 One frog hopped in/);
-    for (const e of Object.keys(GROWABLES)) {
-      const line = commentLine(e, 2, 'k');
-      expect(line).toMatch(/\?$/);
-      expect(line).not.toMatch(/★|🎲\d|✨\d/);
-    }
-    expect(commentLine(undefined, 0, 'k')).toMatch(/^🌱 .*\?$/);
-    expect(commentLine(undefined, 2, 'k')).toMatch(/^🌱 .*\?$/);
+    expect(commentQuestion('🐸', 1, 'k')).toMatch(/^One frog hopped in!/);
+    for (const e of Object.keys(GROWABLES))
+      expect(commentQuestion(e, 2, 'k')).toMatch(/\?$/);
+    expect(commentQuestion(undefined, 0, 'k')).toMatch(/\?$/);
+    expect(commentQuestion(undefined, 2, 'k')).toMatch(/\?$/);
+  });
+  it('leads the comment with one emoji per leftover die, or a seedling', () => {
+    expect(commentEmoji('🐣', 3)).toBe('🐣🐣🐣');
+    expect(commentEmoji('🐣', 9)).toBe('🐣'.repeat(6));
+    expect(commentEmoji(undefined, 2)).toBe('🌱');
+    expect(commentEmoji('🐣', 0)).toBe('🌱');
+    expect(commentEmoji('💩', 2)).toBe('🌱');
+  });
+  it("keeps the player's words tidy and link-free", () => {
+    expect(cleanWords('  a corn field, obviously  ')).toBe(
+      'a corn field, obviously'
+    );
+    expect(cleanWords('one\n\n\n\n\ntwo')).toBe('one\n\ntwo');
+    expect(cleanWords('')).toBeNull();
+    expect(cleanWords('   ')).toBeNull();
+    expect(cleanWords(42)).toBeNull();
+    expect(cleanWords('x'.repeat(WORDS_MAX + 1))).toBeNull();
+    expect(cleanWords('see https://example.com')).toBeNull();
+    expect(cleanWords('go to spam.com now')).toBeNull();
+    expect(cleanWords('[click](x)')).toBeNull();
+    expect(cleanWords('Jam, obviously. Also: frogs.')).toBe(
+      'Jam, obviously. Also: frogs.'
+    );
   });
 });

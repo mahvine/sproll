@@ -36,7 +36,7 @@ Stuck? **💡** shows a good next move (following it from the start always finis
 - **A weekly difficulty curve:** 🌱 Mon–Tue · 🌿 Wed–Thu · 🌳 Fri–Sat (mushrooms) · 🌸 Sunday (cherry grove).
 - **Your result stays:** come back to the post any time and see your finished garden and score.
 - **Compare with everyone:** the results card shows the top gardeners, or your percentile once 30+ people have played (ties counted fairly).
-- **Share in the comments:** pick something to sprout on your leftover dice (🐣 🍄 🐸 …) and post a playful line about it: "🐣🐣🐣 Three chicks hatched in my garden. What should I grow for them?" Tap your score to copy your garden as an emoji grid.
+- **Share in the comments:** pick something to sprout on your leftover dice (🐣 🍄 🐸 …), answer a playful question about it ("Three chicks hatched! What will you grow for them?") in your own words, and it's posted after your emoji: "🐣🐣🐣 a whole corn field, obviously" Tap your score to copy your garden as an emoji grid.
 - **Streaks:** finish the daily on consecutive days to build a 🔥 streak.
 
 ---

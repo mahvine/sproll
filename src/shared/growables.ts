@@ -34,7 +34,7 @@ export const GROWABLES: Readonly<Record<string, Growable>> = {
     one: 'cactus',
     many: 'cacti',
     verb: 'grew',
-    question: 'Do I water them or leave them be?',
+    question: 'Will you water them or leave them be?',
   },
   '🍓': {
     one: 'strawberry',
@@ -46,7 +46,7 @@ export const GROWABLES: Readonly<Record<string, Growable>> = {
     one: 'frog',
     many: 'frogs',
     verb: 'hopped in',
-    question: 'What should I name them?',
+    question: 'What will you name them?',
   },
   '🌈': {
     one: 'rainbow',
@@ -64,7 +64,7 @@ export const GROWABLES: Readonly<Record<string, Growable>> = {
     one: 'chick',
     many: 'chicks',
     verb: 'hatched',
-    question: 'What should I grow for them?',
+    question: 'What will you grow for them?',
   },
   '🐌': {
     one: 'snail',
@@ -94,7 +94,7 @@ export const GROWABLES: Readonly<Record<string, Growable>> = {
     one: 'bunny',
     many: 'bunnies',
     verb: 'hopped in',
-    question: 'How do I keep them off the carrots?',
+    question: 'How will you keep them off the carrots?',
   },
   '🍅': {
     one: 'tomato',
@@ -106,10 +106,10 @@ export const GROWABLES: Readonly<Record<string, Growable>> = {
     one: 'hedgehog',
     many: 'hedgehogs',
     verb: 'wandered in',
-    question: 'Should I build them a tiny house?',
+    question: 'Will you build them a tiny house?',
   },
   '🌽': {
-    one: 'corn',
+    one: 'corn stalk',
     many: 'corn stalks',
     verb: 'grew',
     question: 'Popcorn or on the cob?',
@@ -194,19 +194,18 @@ export const growableChoices = (key: string, n = 8): string[] =>
     .map((x) => x.e);
 
 const NO_LEFTOVERS = [
-  '🌱 Not a single die left over in my garden. What would you plant next?',
-  '🌱 Every die found a home in my garden today. How did yours turn out?',
-  '🌱 My garden came out tidy, nothing left over. Did yours?',
-  '🌱 Garden done, all planted. What was your favourite part?',
+  'Not a single die left over! How did your garden turn out?',
+  'Every die found a home. What would you plant next?',
+  "Nothing left over. What's your favourite spot in your garden?",
 ];
 const SKIPPED = [
-  '🌱 My garden is finished! What do you think I should grow in the empty spots?',
-  "🌱 Finished my garden. Anyone else's look a bit wild?",
-  '🌱 Garden done. What would you have planted?',
+  'Garden done! How did it turn out?',
+  'What would you grow in the empty spots?',
+  "How's your garden looking?",
 ];
 
-/** The comment a player posts: a playful line about their garden, no stats. */
-export const commentLine = (
+/** The playful question the player answers in their own words. */
+export const commentQuestion = (
   emoji: string | undefined,
   leftovers: number,
   key: string
@@ -215,8 +214,38 @@ export const commentLine = (
   if (emoji && g && leftovers > 0) {
     const count = NUMBER_WORDS[leftovers] ?? String(leftovers);
     const what = leftovers === 1 ? `${count} ${g.one}` : `${count} ${g.many}`;
-    return `${emoji.repeat(Math.min(leftovers, 6))} ${what} ${g.verb} in my garden. ${g.question}`;
+    return `${what} ${g.verb}! ${g.question}`;
   }
   const pool = leftovers === 0 ? NO_LEFTOVERS : SKIPPED;
   return pool[Math.floor(hash(key) * pool.length)]!;
+};
+
+/** The emoji that lead the comment: one per leftover die (up to 6), or a seedling. */
+export const commentEmoji = (
+  emoji: string | undefined,
+  leftovers: number
+): string =>
+  emoji && isGrowable(emoji) && leftovers > 0
+    ? emoji.repeat(Math.min(leftovers, 6))
+    : '🌱';
+
+export const WORDS_MAX = 280;
+
+/**
+ * The player's own words, tidied for a comment: trimmed, at most two line
+ * breaks in a row, capped in length. Links are refused (null), so the app
+ * account never posts a link before Reddit approves it.
+ */
+export const cleanWords = (raw: unknown): string | null => {
+  if (typeof raw !== 'string') return null;
+  const t = raw
+    .replace(/\r/g, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  if (t.length === 0 || t.length > WORDS_MAX) return null;
+  if (
+    /https?:\/\/|www\.|\]\(|\b[a-z0-9-]+\.(com|net|org|io|gg|ly|co)\b/i.test(t)
+  )
+    return null;
+  return t;
 };

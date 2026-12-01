@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { navigateTo, showShareSheet, showToast } from '@devvit/web/client';
+import {
+  navigateTo,
+  showForm,
+  showShareSheet,
+  showToast,
+} from '@devvit/web/client';
 import type {
   BestResult,
   LeaderboardResponse,
@@ -7,7 +12,11 @@ import type {
 } from '../../shared/api';
 import type { Game } from './useGame';
 import { shareText as buildShareText } from '../../shared/engine/share';
-import { growableChoices } from '../../shared/growables';
+import {
+  commentEmoji,
+  commentQuestion,
+  growableChoices,
+} from '../../shared/growables';
 import { api } from './api';
 import { HarmonyButton } from './HarmonyLegend';
 import { Popup } from './Popup';
@@ -23,7 +32,7 @@ type Props = {
   game: Game;
   ranked: { dailyId: string; title: string; canRank: boolean } | null;
   prior: { best: BestResult; rank: number | null } | null;
-  shared: { score: number; url: string | null } | null;
+  shared: { score: number; url: string | null; words?: string } | null;
   /** Nearest earlier puzzle with a post here (opens that post). */
   prev: { label: string; url: string } | null;
   username: string | null;
@@ -168,6 +177,7 @@ export const Results = ({
   const [postedScore, setPostedScore] = useState<{
     score: number;
     url: string | null;
+    words?: string;
   } | null>(shared);
   const verifiedBest = submit.res?.best.score ?? null;
   const beatPosted =
@@ -176,13 +186,50 @@ export const Results = ({
     verifiedBest > postedScore.score;
   const alreadyPosted = postedScore !== null && !beatPosted;
 
-  const postComment = async (): Promise<boolean> => {
-    if (!ranked) return false;
+  // the playful question; the player answers it in their own words
+  const leadEmoji = picked ?? savedEmoji ?? undefined;
+  const question = commentQuestion(
+    leadEmoji,
+    leftovers,
+    `${ranked?.dailyId ?? puzzle.id}:${score.total}`
+  );
+  const askWords = async (): Promise<string | null> => {
+    const res = await showForm({
+      title: question,
+      description: `Your comment starts with ${commentEmoji(leadEmoji, leftovers)}`,
+      fields: [
+        {
+          type: 'paragraph',
+          name: 'words',
+          label: 'Your words',
+          required: true,
+          ...(postedScore?.words ? { defaultValue: postedScore.words } : {}),
+        },
+      ],
+      acceptLabel: beatPosted ? 'Update comment' : 'Post comment',
+      cancelLabel: 'Back',
+    });
+    if (res.action !== 'SUBMITTED') return null;
+    const w: unknown = res.values.words;
+    return typeof w === 'string' && w.trim() ? w : null;
+  };
+
+  const postComment = async (): Promise<'posted' | 'canceled' | 'failed'> => {
+    if (!ranked) return 'failed';
+    let words: string | null;
+    try {
+      words = await askWords();
+    } catch {
+      showToast('Could not open the comment box right now');
+      return 'failed';
+    }
+    if (words === null) return 'canceled';
     setSharing(true);
     setPost({ status: 'posting' });
     try {
       const res = await api.share({
         dailyId: ranked.dailyId,
+        words,
         ...(picked ? { emoji: picked } : {}),
       });
       setPost({
@@ -193,6 +240,7 @@ export const Results = ({
       setPostedScore({
         score: verifiedBest ?? score.total,
         url: res.commentUrl,
+        words,
       });
       showToast(
         res.alreadyShared
@@ -203,12 +251,12 @@ export const Results = ({
               ? 'Posted by SPROLL with your name 💬'
               : 'Comment posted 💬'
       );
-      return true;
+      return 'posted';
     } catch (e) {
       const reason = e instanceof Error ? e.message : 'Unknown error';
       setPost({ status: 'failed', reason });
       if (prior) showToast(reason); // no prompt on screen to show it
-      return false;
+      return 'failed';
     } finally {
       setSharing(false);
     }
@@ -329,7 +377,9 @@ export const Results = ({
         <button
           className="btn primary"
           onClick={() => {
-            void postComment().then((ok) => {
+            void postComment().then((outcome) => {
+              if (outcome === 'canceled') return; // still choosing
+              const ok = outcome === 'posted';
               setGrowing(false);
               // back to the results: at once on failure (to show why), else
               // after a moment to enjoy the grown garden

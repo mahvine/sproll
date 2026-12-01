@@ -11,7 +11,7 @@ import type {
   SubmitResponse,
 } from '../../shared/api';
 import { getRuleset, replay } from '../../shared/engine/index';
-import { commentLine, isGrowable } from '../../shared/growables';
+import { cleanWords, commentEmoji, isGrowable } from '../../shared/growables';
 import {
   isDateString,
   levelId,
@@ -313,12 +313,26 @@ api.post('/share', async (c) => {
   if (!replayed?.ok || !rules)
     return err(c, 400, 'NO_RESULT', 'Finish a garden first.');
   const state = replayed.value.state;
-  // a playful line about what grew, no stats (the grid is a clipboard easter egg)
-  const text = commentLine(
-    lineEmoji,
-    state.dice.length,
-    `${daily.dailyId}:${userId}`
-  );
+  // the player's own words, led by what grew on their leftover dice
+  const rawWords =
+    typeof body === 'object' && body !== null
+      ? (body as { words?: unknown }).words
+      : undefined;
+  // new words if they wrote some; a new best without words keeps the old ones
+  const words =
+    typeof rawWords === 'string' && rawWords.trim()
+      ? cleanWords(rawWords)
+      : (already?.words ?? null);
+  if (!words)
+    return err(
+      c,
+      400,
+      'BAD_WORDS',
+      typeof rawWords === 'string' && rawWords.trim()
+        ? 'Links can’t go in the comment. Try just words?'
+        : 'Write a few words first.'
+    );
+  const text = `${commentEmoji(lineEmoji, state.dice.length)} ${words}`;
   const player = best.username;
   // the app account wrote it (app not yet approved): name the player in it
   const named = (asPlayer: boolean) =>
@@ -334,6 +348,7 @@ api.post('/share', async (c) => {
       url,
       commentId,
       asPlayer,
+      words,
     });
     if (emoji) await saveLeftoverEmoji(daily.dailyId, userId, emoji);
     return c.json<ShareResponse>({

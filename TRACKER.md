@@ -36,7 +36,7 @@ Written and tested in the browser, but not yet confirmed on Reddit itself.
 - [ ] **Play on phones**: iOS and Android Reddit apps plus desktop (inline 512 px view, fullscreen expand, sound, the corner sprout's visibility)
 - [ ] **Dark mode**: the post forces a parchment background; check it looks intentional
 - [ ] **Logged-out viewer**: game playable, ranking hidden gracefully
-- [ ] **Post comment**: works, posts a playful line about the chosen emoji (no stats), and app-attributed comments start with `🌱 **u/name**'s garden`
+- [ ] **Post comment**: works, opens Reddit's form with a playful question, posts the emoji + the player's own words (links refused), and app-attributed comments start with `🌱 **u/name**'s garden`
 - [ ] **Daily post cron** fires at 00:05 UTC
 - [ ] **Leaderboard** with several accounts (ties share rank; percentile view from 30 players)
 - [ ] **Save and resume**: mid-round refresh resumes; a finished daily reopens to its garden and results without re-asking to comment
