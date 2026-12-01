@@ -32,10 +32,20 @@ const useCellSize = (cols: number, rows: number) => {
       const h = el.clientHeight - 44;
       setCell(Math.max(36, Math.floor(Math.min(w / cols, h / rows, 84))));
     };
+    // Size once, then only when the window itself changes (resize/rotate).
+    // Watching the container made the board zoom whenever the top bar's
+    // height changed (a counter gaining a digit, goal chips re-wrapping).
     measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
+    const fonts = (
+      document as Document & { fonts?: { ready: Promise<unknown> } }
+    ).fonts;
+    void fonts?.ready.then(measure);
+    window.addEventListener('resize', measure);
+    window.addEventListener('orientationchange', measure);
+    return () => {
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('orientationchange', measure);
+    };
   }, [cols, rows]);
   return { ref, cell };
 };

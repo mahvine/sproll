@@ -10,7 +10,7 @@ import {
   type Puzzle,
 } from '../../shared/engine/index';
 import { CATALOG } from '../../shared/puzzles/index';
-import { exactGroups, newlyExact } from './autoMerge';
+import { exactGroups, mergesAfterRoll, newlyExact } from './autoMerge';
 import { findHint } from './hint';
 
 const o = (t: Face) => ALL_ORIENTATIONS.find((x) => x[0] === t)!;
@@ -43,7 +43,7 @@ const roll = (
   return r.value;
 };
 
-describe('auto-merge (exact-size clusters only)', () => {
+describe('auto-merge', () => {
   it('finds clusters of exactly N dice showing N; oversized clusters are ignored', () => {
     const p = puzzle([
       die('a', 0, 0, 2),
@@ -55,8 +55,8 @@ describe('auto-merge (exact-size clusters only)', () => {
     const groups = exactGroups(createInitialState(p));
     expect(groups).toEqual([{ target: 2, dieIds: ['a', 'b'] }]); // c-d-e is three 2s: ambiguous
   });
-  it('merges only groups the roll made exact, not ones already on the board', () => {
-    // y rolls in next to z, but z also touches the a-b pair: one cluster of four 2s
+  it('an oversized cluster merges N dice including the one just rolled; the extra stays', () => {
+    // y rolls in next to z, joining the a-b pair: four 2s touch, only 2 are needed
     const y = { id: 'y', x: 4, y: 0, orientation: rotate(o(2), 'E') }; // rolling W shows 2
     const p = puzzle([
       die('a', 0, 0, 2),
@@ -66,7 +66,34 @@ describe('auto-merge (exact-size clusters only)', () => {
     ]);
     const s0 = createInitialState(p);
     const s1 = roll(s0, p, 'y', 'W');
-    expect(newlyExact(s0, s1)).toEqual([]); // oversized and ambiguous: nothing merges
+    expect(mergesAfterRoll(s0, s1, 'y')).toEqual([
+      { target: 2, dieIds: ['y', 'z'] },
+    ]);
+  });
+  it('seven sixes in a lump grow a cherry grove and leave the loosest die', () => {
+    // a 2x3 block of sixes plus one hanging off the end; the rolled die is in the block
+    const six = (id: string, x: number, yy: number) => die(id, x, yy, 6);
+    const p = puzzle([
+      six('a', 0, 0),
+      six('b', 1, 0),
+      six('c', 2, 0),
+      six('d', 0, 1),
+      six('e', 1, 1),
+      six('f', 2, 1),
+      six('g', 3, 1),
+    ]);
+    const s = createInitialState(p);
+    const none = createInitialState({ ...p, initialDice: [] });
+    const m = mergesAfterRoll(none, s, 'e');
+    expect(m).toHaveLength(1);
+    expect(m[0]!.target).toBe(6);
+    expect(m[0]!.dieIds).toEqual(['a', 'b', 'c', 'd', 'e', 'f']); // the compact 2x3, leaving g
+  });
+  it('clusters the roll did not touch are left alone', () => {
+    const p = puzzle([die('a', 0, 0, 2), die('b', 1, 0, 2), die('x', 4, 4, 5)]);
+    const s0 = createInitialState(p);
+    const s1 = roll(s0, p, 'x', 'N');
+    expect(mergesAfterRoll(s0, s1, 'x')).toEqual([]);
   });
   it('rolling an extra die away leaves an exact group that then merges', () => {
     const p = puzzle([die('a', 0, 0, 2), die('b', 1, 0, 2), die('c', 2, 0, 2)]);

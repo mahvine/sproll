@@ -18,7 +18,7 @@ import {
   type Puzzle,
   type Session,
 } from '../../shared/engine/index';
-import { newlyExact, undoTurn, type MergeGroup } from './autoMerge';
+import { mergesAfterRoll, undoTurn, type MergeGroup } from './autoMerge';
 import { guidePlantsHere, type Hint } from './hint';
 import { requestHint } from './hintClient';
 import { sfx } from './sound';
@@ -164,7 +164,7 @@ export const useGame = (
         ? guidePlantsHere(after, puzzle, rules, guide)
         : null;
       // on the solution path, only merge what the solution merges here
-      const groups = newlyExact(current(session), after).filter(
+      const groups = mergesAfterRoll(current(session), after, dieId).filter(
         (g) => !onPath || onPath.has(g.dieIds.join('+'))
       );
       if (groups.length > 0) setSelected(null);

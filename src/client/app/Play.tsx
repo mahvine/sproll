@@ -287,12 +287,12 @@ export const Play = (props: Props) => {
             aria-label={`${remaining} rolls left`}
           >
             <span aria-hidden="true">🎲</span>
-            {remaining}
+            <span className="num n2">{remaining}</span>
           </span>
           <HarmonyButton score={score} rules={game.rules} className="counter" />
           <span className="counter" aria-label={`Score ${score.total}`}>
             <span aria-hidden="true">★</span>
-            {score.total}
+            <span className="num n4">{score.total}</span>
           </span>
         </div>
       </section>

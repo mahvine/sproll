@@ -1595,3 +1595,13 @@ body,
   font-size: 0.95rem;
   padding: 0 14px;
 }
+
+/* HUD numbers keep a fixed width so the top bar never re-wraps as they change */
+.num {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+.num.n2 { min-width: 2ch; }
+.num.n3 { min-width: 3ch; }
+.num.n4 { min-width: 4ch; }

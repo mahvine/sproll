@@ -90,7 +90,7 @@ export const HarmonyButton = ({
         aria-label={`Synergy ${value}. Show synergy legend`}
       >
         <span aria-hidden="true">✨</span>
-        {value}
+        <span className="num n3">{value}</span>
       </button>
       {open && (
         <Legend score={score} rules={rules} onClose={() => setOpen(false)} />

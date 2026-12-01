@@ -9,7 +9,7 @@ import {
   type GameState,
   type Puzzle,
 } from '../../src/shared/engine/index';
-import { newlyExact } from '../../src/client/app/autoMerge';
+import { mergesAfterRoll } from '../../src/client/app/autoMerge';
 import { findHint, guidePlantsHere } from '../../src/client/app/hint';
 
 /** Spare rolls over the hint playthrough, by difficulty tier (tight on purpose). */
@@ -94,7 +94,7 @@ export const playWithHints = (
     apply({ type: 'ROLL', dieId: h.dieId, direction: h.direction });
     // mirror the client: on the guide's path, merge only what the guide merges here
     const onPath = guide ? guidePlantsHere(s, unbounded, rules, guide) : null;
-    for (const g of newlyExact(before, s))
+    for (const g of mergesAfterRoll(before, s, h.dieId))
       if (!onPath || onPath.has(g.dieIds.join('+')))
         apply({ type: 'PLANT', dieIds: g.dieIds, target: g.target });
     if (deriveObjectives(s, unbounded).allMet) break;
@@ -131,7 +131,7 @@ export const replayWithAutoMerge = (
     if (!r.ok) return null;
     s = r.value;
     log.push(a);
-    for (const g of newlyExact(before, s)) {
+    for (const g of mergesAfterRoll(before, s, a.dieId)) {
       if (holdOthers && !planned.has(g.dieIds.join('+'))) continue;
       const pr = applyAction(s, unbounded, rules, {
         type: 'PLANT',
