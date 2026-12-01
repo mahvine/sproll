@@ -39,6 +39,8 @@ export type InitResponse = {
   shared: { score: number; url: string | null } | null;
   /** The nearest earlier puzzle that has a post in this subreddit (previous day, or previous level). */
   prev: { label: string; url: string } | null;
+  /** True once this player subscribed through SPROLL's button. */
+  subscribed: boolean;
   /** True until this account has made its first move (shows the guide hand). */
   firstRun: boolean;
 };

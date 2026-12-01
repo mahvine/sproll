@@ -1605,3 +1605,9 @@ body,
 .num.n2 { min-width: 2ch; }
 .num.n3 { min-width: 3ch; }
 .num.n4 { min-width: 4ch; }
+
+.challenge-line {
+  margin: 4px 0 0;
+  font-weight: 700;
+  color: var(--ok);
+}

@@ -3,7 +3,9 @@ import type { InitResponse } from '../../shared/api';
 import type { Action, Puzzle } from '../../shared/engine/types';
 import { loadPuzzles } from '../../shared/puzzles/validate';
 import { puzzleTitle } from '../../shared/engine/share';
+import { getShareData, showToast } from '@devvit/web/client';
 import { api } from './api';
+import { decodeChallenge, type Challenge } from './resultAction';
 import { Play } from './Play';
 import { useSettings } from './settings';
 
@@ -28,6 +30,7 @@ const shortDate = (iso: string): string => {
 export const App = () => {
   const { settings, toggleMotion } = useSettings();
   const [init, setInit] = useState<InitResponse | null>(null);
+  const [challenge, setChallenge] = useState<Challenge | null>(null);
   const [offline, setOffline] = useState<string | null>(null);
   const [practice, setPractice] = useState<Puzzle[]>([]);
   const [screen, setScreen] = useState<Screen>({ kind: 'loading' });
@@ -37,6 +40,18 @@ export const App = () => {
       .init()
       .then((r) => {
         setInit(r);
+        // opened from a friend's challenge link? (hidden share data on the post link)
+        let raw: string | undefined;
+        try {
+          raw = getShareData();
+        } catch {
+          raw = undefined;
+        }
+        const ch = decodeChallenge(raw, r.dailyId);
+        if (ch) {
+          setChallenge(ch);
+          showToast(`🤝 u/${ch.by} challenged you to beat ★${ch.score}`);
+        }
         // open straight into today's garden (resuming any saved draft)
         setScreen({ kind: 'daily', run: 0 });
       })
@@ -129,6 +144,9 @@ export const App = () => {
         }
         shared={init.shared}
         prev={init.prev}
+        username={init.username}
+        subscribed={init.subscribed}
+        challenge={challenge}
         onActions={saveDraft}
         onNext={() => setScreen({ kind: 'daily', run: screen.run + 1 })}
         {...common}

@@ -23,7 +23,8 @@
     "../src/client/app/hint.ts",
     "../src/client/app/sharePrompts.ts",
     "../src/client/app/seed.ts",
-    "../src/server/core/streak.ts"
+    "../src/server/core/streak.ts",
+    "../src/client/app/resultAction.ts"
   ],
   "exclude": []
 }

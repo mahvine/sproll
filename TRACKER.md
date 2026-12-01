@@ -42,6 +42,7 @@ Written and tested in the browser, but not yet confirmed on Reddit itself.
 - [ ] **Save and resume**: mid-round refresh resumes; a finished daily reopens to its garden and results without re-asking to comment
 - [ ] **Share image**: upload `assets/share.png` to Reddit and paste its i.redd.it link into the app setting **Share image URL** (applies to new posts)
 - [ ] **Hint worker** loads inside Reddit's webview (falls back to the main thread if not)
+- [ ] **Results-card extra button** on a phone: 🤝 Challenge a friend opens the share sheet (Messenger/Viber), the link opens with the challenge toast and a 'You beat u/x' line; 🔔 Subscribe works (needs the `SUBSCRIBE_TO_SUBREDDIT` user permission, which may also be attributed to the app before approval)
 - [ ] Ask in r/Devvit or the Devvit Discord whether hackathon apps can get user-action approval, so comments come from the player during judging
 - [ ] Playtest the hard days (🌳 Fri–Sat, 🌸 Sun) and a spread of levels (e.g. 1, 5, 10, 18, 26) for fairness
 
@@ -69,6 +70,7 @@ Written and tested in the browser, but not yet confirmed on Reddit itself.
 **Reddit-y**
 - [x] Inline post (no splash); daily post cron at 00:05 UTC; mod menu items
 - [x] Server-verified scores, personal best, leaderboard, save and resume, finished garden restored on return
+- [x] One rotating extra button on the results card: 🤝 Challenge a friend (share sheet + challenge link) · 🔔 Subscribe · ◀ Previous garden, picked by eligibility and a stable shuffle
 - [x] Post comment: 50 honest rotating prompts; only right after finishing; remembers what was posted; spoiler emoji grid; names the player if Reddit attributes it to the app
 - [x] Play streak on the results card (score flair was tried and removed: one flair can't match each day's comments)
 

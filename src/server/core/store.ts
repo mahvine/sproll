@@ -242,13 +242,14 @@ export const topEntries = async (
 };
 
 /** Fixed-window rate limit; returns false when exceeded. */
-export type RateAction = 'draft' | 'submit' | 'share';
+export type RateAction = 'draft' | 'submit' | 'share' | 'subscribe';
 
 /** Requests allowed per player per minute, counted separately for each action. */
 export const RATE_LIMITS: Readonly<Record<RateAction, number>> = {
   draft: 120,
   submit: 20,
   share: 5,
+  subscribe: 5,
 };
 
 /**
@@ -303,7 +304,11 @@ export const previousPuzzleLink = async (
   if (pick.kind === 'level') {
     for (let n = pick.number - 1; n >= 1 && n >= pick.number - 30; n--) {
       const id = await postForDaily(levelId(n));
-      if (id) return { label: `Previous level ${n}`, url: postUrl(subredditName, id) };
+      if (id)
+        return {
+          label: `Previous level ${n}`,
+          url: postUrl(subredditName, id),
+        };
     }
     return null;
   }
@@ -322,3 +327,14 @@ export const previousPuzzleLink = async (
   }
   return null;
 };
+
+/** Whether this player subscribed through SPROLL's button (Reddit doesn't let apps check real subscriptions). */
+export const subscribedViaApp = async (
+  subredditName: string | undefined,
+  userId: string
+): Promise<boolean> =>
+  Boolean(
+    subredditName && (await redis.get(`subscribed:${subredditName}:${userId}`))
+  );
+export const markSubscribed = (subredditName: string, userId: string) =>
+  redis.set(`subscribed:${subredditName}:${userId}`, '1');

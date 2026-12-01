@@ -17,6 +17,7 @@ import { DiePips, GardenIcon } from './art';
 import { featureSeed } from './seed';
 import { Results } from './Results';
 import { useGame } from './useGame';
+import type { Challenge } from './resultAction';
 import { SoundButton } from './SoundButton';
 import { sfx } from './sound';
 
@@ -40,6 +41,10 @@ type Props = {
   /** Comment already posted for this puzzle (score shown in it). */
   shared?: { score: number; url: string | null } | null;
   prev?: { label: string; url: string } | null;
+  username?: string | null;
+  subscribed?: boolean;
+  /** Opened from a friend's challenge link for this puzzle. */
+  challenge?: Challenge | null;
   label: string;
   ranked: { dailyId: string; title: string; canRank: boolean } | null;
   onActions?: (actions: readonly Action[], finished: boolean) => void;
@@ -307,6 +312,9 @@ export const Play = (props: Props) => {
           prior={props.prior ?? null}
           shared={props.shared ?? null}
           prev={props.prev ?? null}
+          username={props.username ?? null}
+          subscribed={props.subscribed ?? false}
+          challenge={props.challenge ?? null}
           onReplay={props.onNext}
         />
       ) : (

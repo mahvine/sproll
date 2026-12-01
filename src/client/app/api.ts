@@ -54,6 +54,11 @@ export const api = {
     ),
   onboarded: () =>
     call<{ ok: boolean }>('/api/onboarded', { method: 'POST', body: '{}' }),
+  subscribe: () =>
+    call<{ ok: boolean; subreddit: string }>('/api/subscribe', {
+      method: 'POST',
+      body: '{}',
+    }),
   share: (body: ShareRequest) =>
     call<ShareResponse>('/api/share', {
       method: 'POST',

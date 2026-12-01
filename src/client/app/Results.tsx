@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { navigateTo, showToast } from '@devvit/web/client';
+import { navigateTo, showShareSheet, showToast } from '@devvit/web/client';
 import type {
   BestResult,
   LeaderboardResponse,
@@ -11,6 +11,11 @@ import { api } from './api';
 import { HarmonyButton } from './HarmonyLegend';
 import { Popup } from './Popup';
 import { pickPrompt } from './sharePrompts';
+import {
+  encodeChallenge,
+  pickResultAction,
+  type Challenge,
+} from './resultAction';
 import { StandingView } from './StandingView';
 
 type Props = {
@@ -20,6 +25,9 @@ type Props = {
   shared: { score: number; url: string | null } | null;
   /** Nearest earlier puzzle with a post here (opens that post). */
   prev: { label: string; url: string } | null;
+  username: string | null;
+  subscribed: boolean;
+  challenge: Challenge | null;
   onReplay: () => void;
   /** ms before the results card opens by itself; null opens it immediately. */
   cardDelay: number | null;
@@ -34,6 +42,9 @@ export const Results = ({
   cardDelay,
   shared,
   prev,
+  username,
+  subscribed,
+  challenge,
 }: Props) => {
   const { score, state, puzzle, session } = game;
   const [submit, setSubmit] = useState<{
@@ -178,6 +189,62 @@ export const Results = ({
     }
   };
 
+  // ---- one rotating extra button: challenge a friend · subscribe · previous ----
+  const [joined, setJoined] = useState(subscribed);
+  const [joining, setJoining] = useState(false);
+  const myBest = submit.res?.best.score ?? score.total;
+  const action = pickResultAction({
+    key: `${ranked?.dailyId ?? puzzle.id}:${score.total}`,
+    canChallenge: Boolean(ranked && username),
+    greatRound:
+      Boolean(submit.res?.improved) ||
+      (submit.res?.rank ?? 99) <= 3 ||
+      (board?.standing ? board.standing.topPct <= 10 : false),
+    canSubscribe: Boolean(ranked?.canRank) && !joined,
+    hasPrevious: prev !== null,
+  });
+
+  const challengeFriend = async () => {
+    if (!ranked || !username) return;
+    try {
+      await showShareSheet({
+        title: 'SPROLL challenge',
+        text: `I grew ★${myBest} in SPROLL ${ranked.title}. Can you beat it? 🌱`,
+        data: encodeChallenge({
+          by: username,
+          score: myBest,
+          id: ranked.dailyId,
+        }),
+      });
+    } catch {
+      showToast('Could not open sharing right now');
+    }
+  };
+
+  const subscribe = async () => {
+    setJoining(true);
+    try {
+      const res = await api.subscribe();
+      setJoined(true);
+      showToast(`Subscribed to r/${res.subreddit} 🌱`);
+    } catch (e) {
+      showToast(
+        e instanceof Error ? e.message : 'Could not subscribe right now'
+      );
+    } finally {
+      setJoining(false);
+    }
+  };
+
+  // opened from a friend's challenge: say how it went
+  const challengeLine = challenge
+    ? myBest > challenge.score
+      ? `🏆 You beat u/${challenge.by}'s ★${challenge.score}!`
+      : myBest === challenge.score
+        ? `🤝 You tied u/${challenge.by} at ★${challenge.score}`
+        : `u/${challenge.by} still leads with ★${challenge.score}. Try again?`
+    : null;
+
   const rows: [string, string, number][] = [
     ['🌿', 'Gardens', score.base],
     ['✨', 'Synergy', score.harmony + score.biodiversity],
@@ -267,6 +334,7 @@ export const Results = ({
             ))}
           </ul>
           <div className="rc-standing">{standing}</div>
+          {challengeLine && <p className="challenge-line">{challengeLine}</p>}
           {board?.standing && <StandingView s={board.standing} />}
           {board && !board.standing && board.entries.length > 0 && (
             <ol className="leaderboard" aria-label="Top gardeners">
@@ -343,12 +411,29 @@ export const Results = ({
               </div>
             )}
           <div className="row">
-            {prev && (
+            {action === 'previous' && prev && (
               <button
                 className="btn prev-link"
                 onClick={() => navigateTo(prev.url)}
               >
                 ◀ {prev.label}
+              </button>
+            )}
+            {action === 'challenge' && (
+              <button
+                className="btn prev-link"
+                onClick={() => void challengeFriend()}
+              >
+                🤝 Challenge a friend
+              </button>
+            )}
+            {action === 'subscribe' && (
+              <button
+                className="btn prev-link"
+                onClick={() => void subscribe()}
+                disabled={joining}
+              >
+                🔔 Subscribe
               </button>
             )}
             <button

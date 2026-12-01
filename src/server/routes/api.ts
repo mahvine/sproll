@@ -39,6 +39,8 @@ import {
   dailyIdForPost,
   getDaily,
   getLevel,
+  markSubscribed,
+  subscribedViaApp,
   previousPuzzleLink,
   allScores,
   recordPlayDay,
@@ -139,6 +141,9 @@ api.get('/init', async (c) => {
       guide: guideFor(daily),
       shared,
       prev: await previousPuzzleLink(daily, context.subredditName),
+      subscribed: userId
+        ? await subscribedViaApp(context.subredditName, userId)
+        : false,
       // logged-out viewers: the client decides from local storage
       firstRun: userId ? !onboarded && !best : true,
     });
@@ -346,4 +351,26 @@ api.post('/onboarded', async (c) => {
   if (!userId) return c.json({ type: 'onboarded', ok: false });
   await markOnboarded(userId);
   return c.json({ type: 'onboarded', ok: true });
+});
+
+/** Player-initiated: join the subreddit the app is installed in. */
+api.post('/subscribe', async (c) => {
+  const userId = context.userId;
+  const sub = context.subredditName;
+  if (!userId || !sub)
+    return err(c, 401, 'LOGIN_REQUIRED', 'Log in to subscribe.');
+  if (!(await allowRequest(userId, 'subscribe')))
+    return err(c, 429, 'RATE_LIMITED', 'Slow down a little.');
+  try {
+    await reddit.subscribeToCurrentSubreddit();
+    await markSubscribed(sub, userId);
+    return c.json({ type: 'subscribe', ok: true, subreddit: sub });
+  } catch (e) {
+    console.error('subscribe failed', e);
+    const reason =
+      e instanceof Error
+        ? e.message.split('\n')[0]!.slice(0, 160)
+        : 'unknown error';
+    return err(c, 500, 'SUBSCRIBE_FAILED', `Could not subscribe: ${reason}`);
+  }
 });
