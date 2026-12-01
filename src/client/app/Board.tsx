@@ -55,12 +55,15 @@ export const Board = ({
   guide = null,
   celebrate = false,
   dieEmoji = null,
+  sprout = null,
 }: {
   game: Game;
   guide?: { x: number; y: number } | null;
   celebrate?: boolean;
   /** Finished garden: leftover dice show this emoji instead of pips. */
   dieEmoji?: string | null;
+  /** No dice left over: the one cell where the emoji sprouts instead. */
+  sprout?: { x: number; y: number } | null;
 }) => {
   const { puzzle, state, previews, selected, pending, hint, lastRoll } = game;
   const { ref, cell } = useCellSize(puzzle.width, puzzle.height);
@@ -165,6 +168,22 @@ export const Board = ({
             aria-hidden="true"
           >
             <span>👆</span>
+          </div>
+        )}
+        {sprout && dieEmoji && (
+          <div
+            className="sprout-spot"
+            style={{
+              transform: `translate(${sprout.x * cell}px, ${sprout.y * cell}px)`,
+              zIndex: 20 + sprout.y,
+            }}
+            role="img"
+            aria-label={`${dieEmoji} growing at column ${sprout.x + 1}, row ${sprout.y + 1}`}
+          >
+            <span key={`grow-${dieEmoji}`} className="die-inner die-emoji">
+              <span className="sprout-seed">🌱</span>
+              <span className="sprout-bloom">{dieEmoji}</span>
+            </span>
           </div>
         )}
         {state.dice.map((d, i) => {

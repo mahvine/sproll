@@ -8,6 +8,9 @@ import {
   replay,
   puzzleTitle,
   resultLine,
+  sproutCell,
+  sproutNumber,
+  growSpots,
   shareText,
   type Action,
 } from './index';
@@ -48,5 +51,31 @@ describe('share text', () => {
     expect(resultLine(s, p, sc, '#7')).toMatch(/^SPROLL #7 ★\d+/);
     expect(resultLine(s, p, sc, '#7', '🍄')).toMatch(/^🍄 SPROLL #7 ★\d+/);
     expect(resultLine(s, p, sc, '#7')).not.toContain('\n');
+  });
+  it('sprouts on cell N by date, or the nearest free one', () => {
+    expect(sproutNumber('daily', '2026-12-02', 5)).toBe(2);
+    expect(sproutNumber('level', '2026-12-02', 7)).toBe(7);
+    const empty = { ...s, dice: [], features: [] };
+    const open = { ...p, blockedCells: [] };
+    expect(sproutCell(empty, open, 1)).toEqual({ x: 0, y: 0 });
+    expect(sproutCell(empty, open, 2)).toEqual({ x: 1, y: 0 });
+    expect(sproutCell(empty, open, open.width + 1)).toEqual({ x: 0, y: 1 });
+    // wraps on small boards
+    const total = open.width * open.height;
+    expect(sproutCell(empty, open, total + 2)).toEqual({ x: 1, y: 0 });
+    // cell 2 taken: the next free one, later first
+    const blocked = { ...open, blockedCells: [{ x: 1, y: 0 }] };
+    expect(sproutCell(empty, blocked, 2)).toEqual({ x: 2, y: 0 });
+    // never on a garden, rock or die
+    const c = sproutCell(s, p, 2);
+    expect(c).not.toBeNull();
+    const taken = new Set([
+      ...p.blockedCells.map((b) => `${b.x},${b.y}`),
+      ...s.dice.map((d) => `${d.x},${d.y}`),
+      ...s.features.flatMap((f) => f.cells.map((x) => `${x.x},${x.y}`)),
+    ]);
+    expect(taken.has(`${c!.x},${c!.y}`)).toBe(false);
+    // leftover dice take precedence
+    expect(growSpots(s, p, 2)).toHaveLength(Math.max(s.dice.length, 1));
   });
 });

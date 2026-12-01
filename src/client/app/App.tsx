@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { InitResponse } from '../../shared/api';
 import type { Action, Puzzle } from '../../shared/engine/types';
 import { loadPuzzles } from '../../shared/puzzles/validate';
-import { puzzleTitle } from '../../shared/engine/share';
+import { puzzleTitle, sproutNumber } from '../../shared/engine/share';
 import { getShareData, showToast } from '@devvit/web/client';
 import { api } from './api';
 import { decodeChallenge, type Challenge } from './resultAction';
@@ -145,6 +145,7 @@ export const App = () => {
         shared={init.shared}
         prev={init.prev}
         leftoverEmoji={init.leftoverEmoji}
+        sproutN={sproutNumber(init.kind, init.date, init.dailyNumber)}
         username={init.username}
         subscribed={init.subscribed}
         challenge={challenge}

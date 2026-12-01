@@ -16,6 +16,7 @@ import { HarmonyButton } from './HarmonyLegend';
 import { DiePips, GardenIcon } from './art';
 import { featureSeed } from './seed';
 import { Results } from './Results';
+import { sproutCell } from '../../shared/engine/share';
 import { useGame } from './useGame';
 import type { Challenge } from './resultAction';
 import { SoundButton } from './SoundButton';
@@ -43,6 +44,8 @@ type Props = {
   prev?: { label: string; url: string } | null;
   /** Emoji already growing on this player's leftover dice. */
   leftoverEmoji?: string | null;
+  /** Cell number for the sprout when no dice are left over (day of month / level). */
+  sproutN?: number;
   username?: string | null;
   subscribed?: boolean;
   /** Opened from a friend's challenge link for this puzzle. */
@@ -313,6 +316,11 @@ export const Play = (props: Props) => {
         guide={guide}
         celebrate={celebrating}
         dieEmoji={state.status === 'FINISHED' ? dieEmoji : null}
+        sprout={
+          state.status === 'FINISHED' && dieEmoji && state.dice.length === 0
+            ? sproutCell(state, puzzle, props.sproutN ?? 1)
+            : null
+        }
       />
 
       {state.status === 'FINISHED' ? (
@@ -327,6 +335,7 @@ export const Play = (props: Props) => {
           subscribed={props.subscribed ?? false}
           challenge={props.challenge ?? null}
           dieEmoji={dieEmoji}
+          sproutN={props.sproutN ?? 1}
           onDieEmoji={setDieEmoji}
           onReplay={props.onNext}
         />

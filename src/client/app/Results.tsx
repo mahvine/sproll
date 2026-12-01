@@ -11,7 +11,11 @@ import type {
   SubmitResponse,
 } from '../../shared/api';
 import type { Game } from './useGame';
-import { shareText as buildShareText } from '../../shared/engine/share';
+import {
+  growSpots,
+  shareText as buildShareText,
+  sproutCell,
+} from '../../shared/engine/share';
 import {
   cleanEmoji,
   commentQuestion,
@@ -41,6 +45,7 @@ type Props = {
   /** Emoji on the leftover dice (saved, or the one being previewed). */
   dieEmoji: string | null;
   onDieEmoji: (emoji: string | null) => void;
+  sproutN: number;
   onReplay: () => void;
   /** ms before the results card opens by itself; null opens it immediately. */
   cardDelay: number | null;
@@ -60,6 +65,7 @@ export const Results = ({
   challenge,
   dieEmoji,
   onDieEmoji,
+  sproutN,
 }: Props) => {
   const { score, state, puzzle, session } = game;
   const [submit, setSubmit] = useState<{
@@ -129,10 +135,13 @@ export const Results = ({
     score,
     ranked?.title ?? '',
     false,
-    dieEmoji ?? undefined
+    dieEmoji ?? undefined,
+    sproutCell(state, puzzle, sproutN)
   );
   // leftover dice: pick what grows there; previewed on the board right away
-  const leftovers = state.dice.length;
+  // where the emoji grows: each leftover die, or one sprout cell picked by date
+  const dice = state.dice.length;
+  const leftovers = growSpots(state, puzzle, sproutN).length;
   const choices = growableChoices(
     `${ranked?.dailyId ?? puzzle.id}:${score.total}`
   );
@@ -215,7 +224,9 @@ export const Results = ({
       title: question,
       description:
         leftovers > 0
-          ? 'Your comment starts with your emoji, one per leftover die'
+          ? dice > 0
+            ? 'Your comment starts with your emoji, one per leftover die'
+            : 'Your comment starts with your emoji'
           : 'Your comment starts with 🌱',
       fields: leftovers > 0 ? [emojiField, wordsField] : [wordsField],
       acceptLabel: beatPosted ? 'Update comment' : 'Post comment',
@@ -528,7 +539,9 @@ export const Results = ({
                       {beatPosted && postedScore
                         ? `You beat your posted score (★${postedScore.score})! Update the thread?`
                         : leftovers > 0
-                          ? `${'🎲'.repeat(Math.min(leftovers, 5))} ${leftovers === 1 ? '1 die' : `${leftovers} dice`} left over. What should grow there?`
+                          ? dice > 0
+                            ? `${'🎲'.repeat(Math.min(dice, 5))} ${dice === 1 ? '1 die' : `${dice} dice`} left over. What should grow there?`
+                            : '🌱 Every die found a home, but one patch is free. What should grow there?'
                           : prompt}
                     </p>
                     {leftovers > 0 && (

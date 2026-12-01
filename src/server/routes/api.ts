@@ -10,7 +10,12 @@ import type {
   ShareResponse,
   SubmitResponse,
 } from '../../shared/api';
-import { getRuleset, replay } from '../../shared/engine/index';
+import {
+  getRuleset,
+  growSpots,
+  replay,
+  sproutNumber,
+} from '../../shared/engine/index';
 import { cleanEmoji, cleanWords, commentEmoji } from '../../shared/growables';
 import {
   isDateString,
@@ -334,7 +339,12 @@ api.post('/share', async (c) => {
         ? 'Links can’t go in the comment. Try just words?'
         : 'Write a few words first.'
     );
-  const text = `${commentEmoji(lineEmoji, state.dice.length)} ${words}`;
+  const spots = growSpots(
+    state,
+    daily.puzzle,
+    sproutNumber(daily.kind ?? 'daily', daily.date, daily.number)
+  ).length;
+  const text = `${commentEmoji(lineEmoji, spots)} ${words}`;
   const player = best.username;
   // the app account wrote it (app not yet approved): name the player in it
   const named = (asPlayer: boolean) =>
