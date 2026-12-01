@@ -17,6 +17,7 @@ import {
   type Orientation,
   type Puzzle,
   type Session,
+  OPPOSITE,
 } from '../../shared/engine/index';
 import { mergesAfterRoll, undoTurn, type MergeGroup } from './autoMerge';
 import { guidePlantsHere, type Hint } from './hint';
@@ -200,10 +201,29 @@ export const useGame = (
   };
 
   const doUndo = useCallback(() => {
+    if (!canUndo(session)) return;
     // an automatic merge is undone together with the roll that caused it
-    setSession((s) => (canUndo(s) ? undoTurn(s) : s));
+    const back = undoTurn(session);
+    setSession(back);
     reset();
-  }, []);
+    // undoing a roll plays the roll backwards: the die tumbles home
+    const k = back.actions.length;
+    const undone = session.actions[k];
+    const rolled = session.states[k + 1]?.dice.find(
+      (d) => undone?.type === 'ROLL' && d.id === undone.dieId
+    );
+    if (undone?.type === 'ROLL' && rolled) {
+      rollingUntil.current = performance.now() + ROLL_MS * 0.85;
+      sfx('roll');
+      window.setTimeout(() => sfx('land'), ROLL_MS - 50);
+      setLastRoll((p) => ({
+        dieId: undone.dieId,
+        direction: OPPOSITE[undone.direction],
+        seq: (p?.seq ?? 0) + 1,
+        from: rolled.orientation,
+      }));
+    }
+  }, [session]);
 
   const doRestart = useCallback(() => {
     setSession((s) => restart(s));
