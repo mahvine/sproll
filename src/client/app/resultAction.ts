@@ -1,21 +1,29 @@
 import { seedOf } from './seed';
 
-export type ResultAction = 'challenge' | 'subscribe' | 'previous';
+export type ResultAction = 'challenge' | 'subscribe' | 'previous' | 'comment';
 
 /**
  * The one extra button on the results card. Only actions that make sense are
- * eligible. "Previous" leads, to keep players solving: weight 4 when it points
- * at a garden they haven't finished, 2 otherwise. Challenge gets 2 after a
- * great round (else 1); subscribe gets 1. The pick is random but stable for
+ * eligible. "Previous" (an unfinished recent garden) leads with weight 4, to
+ * keep players solving; challenge gets 2 after a great round (else 1);
+ * subscribe and post-a-comment get 1. The pick is random but stable for
  * the same result, so reopening the card never flips the button.
  */
+/** seedOf with an avalanche step, so near-identical keys still spread evenly. */
+const mixed = (key: string): number => {
+  let h = Math.floor(seedOf(key) * 4294967296);
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+};
+
 export const pickResultAction = (o: {
   key: string;
   canChallenge: boolean;
   greatRound: boolean;
   canSubscribe: boolean;
   hasPrevious: boolean;
-  previousUnplayed?: boolean;
+  canComment?: boolean;
 }): ResultAction | null => {
   const pool: ResultAction[] = [];
   if (o.canChallenge)
@@ -25,14 +33,10 @@ export const pickResultAction = (o: {
         : ['challenge']) as ResultAction[])
     );
   if (o.canSubscribe) pool.push('subscribe');
-  if (o.hasPrevious)
-    pool.push(
-      ...((o.previousUnplayed
-        ? ['previous', 'previous', 'previous', 'previous']
-        : ['previous', 'previous']) as ResultAction[])
-    );
+  if (o.canComment) pool.push('comment');
+  if (o.hasPrevious) pool.push('previous', 'previous', 'previous', 'previous');
   if (pool.length === 0) return null;
-  return pool[Math.floor(seedOf(`action:${o.key}`) * pool.length)]!;
+  return pool[Math.floor(mixed(`action:${o.key}`) * pool.length)]!;
 };
 
 /** Hidden payload carried by a challenge link (read back with getShareData). */

@@ -24,7 +24,7 @@ type Props = {
   prior: { best: BestResult; rank: number | null } | null;
   shared: { score: number; url: string | null } | null;
   /** Nearest earlier puzzle with a post here (opens that post). */
-  prev: { label: string; url: string; unplayed: boolean } | null;
+  prev: { label: string; url: string } | null;
   username: string | null;
   subscribed: boolean;
   challenge: Challenge | null;
@@ -171,10 +171,9 @@ export const Results = ({
             : 'Comment posted 💬'
       );
     } catch (e) {
-      setPost({
-        status: 'failed',
-        reason: e instanceof Error ? e.message : 'Unknown error',
-      });
+      const reason = e instanceof Error ? e.message : 'Unknown error';
+      setPost({ status: 'failed', reason });
+      if (prior) showToast(reason); // no prompt on screen to show it
     } finally {
       setSharing(false);
     }
@@ -189,7 +188,7 @@ export const Results = ({
     }
   };
 
-  // ---- one rotating extra button: challenge a friend · subscribe · previous ----
+  // ---- one rotating extra button: previous · challenge a friend · subscribe · comment ----
   const [joined, setJoined] = useState(subscribed);
   const [joining, setJoining] = useState(false);
   const myBest = submit.res?.best.score ?? score.total;
@@ -202,7 +201,12 @@ export const Results = ({
       (board?.standing ? board.standing.topPct <= 10 : false),
     canSubscribe: Boolean(ranked?.canRank) && !joined,
     hasPrevious: prev !== null,
-    previousUnplayed: prev?.unplayed ?? false,
+    canComment:
+      // reopened card: the post prompt isn't shown, so offer it here
+      Boolean(ranked?.canRank) &&
+      Boolean(prior) &&
+      !alreadyPosted &&
+      post.status !== 'posted',
   });
 
   const challengeFriend = async () => {
@@ -426,6 +430,15 @@ export const Results = ({
                 onClick={() => void challengeFriend()}
               >
                 🤝 Challenge a friend
+              </button>
+            )}
+            {action === 'comment' && (
+              <button
+                className="btn prev-link"
+                onClick={() => void postComment()}
+                disabled={sharing}
+              >
+                💬 Post comment
               </button>
             )}
             {action === 'subscribe' && (

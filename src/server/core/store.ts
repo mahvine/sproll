@@ -292,16 +292,16 @@ const postUrl = (subredditName: string, postId: string) =>
   `https://www.reddit.com/r/${subredditName}/comments/${postId.replace(/^t3_/, '')}/`;
 
 /**
- * Link to an earlier puzzle that has a post here, to keep players playing:
- * the nearest one this player hasn't finished yet ("Try garden #N"), or, if
- * they've finished them all, the nearest one ("Previous garden #N").
+ * Link to keep players solving: the nearest of the last three posted puzzles
+ * before this one that this player hasn't finished ("Try garden #N"). Null
+ * when they've finished all three, so the results card offers something else.
  * Dailies look back up to two weeks (never before launch); levels count down.
  */
 export const previousPuzzleLink = async (
   pick: DailyPick,
   subredditName: string | undefined,
   userId: string | undefined
-): Promise<{ label: string; url: string; unplayed: boolean } | null> => {
+): Promise<{ label: string; url: string } | null> => {
   if (!subredditName) return null;
   const candidates: { id: string; name: string; noun: 'garden' | 'level' }[] =
     [];
@@ -322,17 +322,19 @@ export const previousPuzzleLink = async (
       });
     }
   }
-  let nearest: { label: string; url: string; unplayed: boolean } | null = null;
+  let posted = 0;
   for (const c of candidates) {
     const postId = await postForDaily(c.id);
     if (!postId) continue;
-    const url = postUrl(subredditName, postId);
     const finished = userId ? Boolean(await loadBest(c.id, userId)) : false;
     if (!finished)
-      return { label: `Try ${c.noun} ${c.name}`, url, unplayed: true };
-    nearest ??= { label: `Previous ${c.noun} ${c.name}`, url, unplayed: false };
+      return {
+        label: `Try ${c.noun} ${c.name}`,
+        url: postUrl(subredditName, postId),
+      };
+    if (++posted >= 3) break;
   }
-  return nearest;
+  return null;
 };
 
 /** Whether this player subscribed through SPROLL's button (Reddit doesn't let apps check real subscriptions). */

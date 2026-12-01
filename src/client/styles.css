@@ -1397,7 +1397,9 @@ button {
   animation: patch-in 450ms ease-out both;
 }
 @keyframes patch-in {
-  from { opacity: 0; }
+  from {
+    opacity: 0;
+  }
 }
 .furrows path {
   fill: none;
@@ -1425,8 +1427,13 @@ button {
   transform-origin: center;
 }
 @keyframes lily-bob {
-  0%, 100% { transform: rotate(-6deg) translateY(0); }
-  50% { transform: rotate(6deg) translateY(1px); }
+  0%,
+  100% {
+    transform: rotate(-6deg) translateY(0);
+  }
+  50% {
+    transform: rotate(6deg) translateY(1px);
+  }
 }
 
 /* warm parchment with a faint leaf pattern */
@@ -1436,7 +1443,6 @@ body,
   background-color: var(--paper);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23d9c9a0' stroke-width='2' stroke-linecap='round' opacity='0.55'%3E%3Cpath d='M20 30 q10 -14 22 -6 q-8 12 -22 6 z M31 27 l-10 12'/%3E%3Cpath d='M86 82 q12 -10 22 0 q-10 10 -22 0 z M97 82 h-14'/%3E%3Ccircle cx='70' cy='26' r='2.5'/%3E%3Ccircle cx='30' cy='92' r='2'/%3E%3C/g%3E%3C/svg%3E");
 }
-
 
 /* how-to-play: example roll drawn a bit larger so the leaf reads */
 .htp-die.htp-big {
@@ -1553,36 +1559,129 @@ body,
   animation-fill-mode: both;
 }
 /* north: old face tips toward the top edge, new face rises from the bottom edge */
-.tumble-N .face-old { transform-origin: 50% 0%; animation-name: tip-old-N; }
-.tumble-N .face-new { transform-origin: 50% 100%; animation-name: tip-new-N; }
-.tumble-S .face-old { transform-origin: 50% 100%; animation-name: tip-old-S; }
-.tumble-S .face-new { transform-origin: 50% 0%; animation-name: tip-new-S; }
-.tumble-E .face-old { transform-origin: 100% 50%; animation-name: tip-old-E; }
-.tumble-E .face-new { transform-origin: 0% 50%; animation-name: tip-new-E; }
-.tumble-W .face-old { transform-origin: 0% 50%; animation-name: tip-old-W; }
-.tumble-W .face-new { transform-origin: 100% 50%; animation-name: tip-new-W; }
-@keyframes tip-old-N { from { transform: rotateX(0deg); } to { transform: rotateX(90deg); } }
-@keyframes tip-new-N { from { transform: rotateX(-90deg); } to { transform: rotateX(0deg); } }
-@keyframes tip-old-S { from { transform: rotateX(0deg); } to { transform: rotateX(-90deg); } }
-@keyframes tip-new-S { from { transform: rotateX(90deg); } to { transform: rotateX(0deg); } }
-@keyframes tip-old-E { from { transform: rotateY(0deg); } to { transform: rotateY(-90deg); } }
-@keyframes tip-new-E { from { transform: rotateY(90deg); } to { transform: rotateY(0deg); } }
-@keyframes tip-old-W { from { transform: rotateY(0deg); } to { transform: rotateY(90deg); } }
-@keyframes tip-new-W { from { transform: rotateY(-90deg); } to { transform: rotateY(0deg); } }
+.tumble-N .face-old {
+  transform-origin: 50% 0%;
+  animation-name: tip-old-N;
+}
+.tumble-N .face-new {
+  transform-origin: 50% 100%;
+  animation-name: tip-new-N;
+}
+.tumble-S .face-old {
+  transform-origin: 50% 100%;
+  animation-name: tip-old-S;
+}
+.tumble-S .face-new {
+  transform-origin: 50% 0%;
+  animation-name: tip-new-S;
+}
+.tumble-E .face-old {
+  transform-origin: 100% 50%;
+  animation-name: tip-old-E;
+}
+.tumble-E .face-new {
+  transform-origin: 0% 50%;
+  animation-name: tip-new-E;
+}
+.tumble-W .face-old {
+  transform-origin: 0% 50%;
+  animation-name: tip-old-W;
+}
+.tumble-W .face-new {
+  transform-origin: 100% 50%;
+  animation-name: tip-new-W;
+}
+@keyframes tip-old-N {
+  from {
+    transform: rotateX(0deg);
+  }
+  to {
+    transform: rotateX(90deg);
+  }
+}
+@keyframes tip-new-N {
+  from {
+    transform: rotateX(-90deg);
+  }
+  to {
+    transform: rotateX(0deg);
+  }
+}
+@keyframes tip-old-S {
+  from {
+    transform: rotateX(0deg);
+  }
+  to {
+    transform: rotateX(-90deg);
+  }
+}
+@keyframes tip-new-S {
+  from {
+    transform: rotateX(90deg);
+  }
+  to {
+    transform: rotateX(0deg);
+  }
+}
+@keyframes tip-old-E {
+  from {
+    transform: rotateY(0deg);
+  }
+  to {
+    transform: rotateY(-90deg);
+  }
+}
+@keyframes tip-new-E {
+  from {
+    transform: rotateY(90deg);
+  }
+  to {
+    transform: rotateY(0deg);
+  }
+}
+@keyframes tip-old-W {
+  from {
+    transform: rotateY(0deg);
+  }
+  to {
+    transform: rotateY(90deg);
+  }
+}
+@keyframes tip-new-W {
+  from {
+    transform: rotateY(-90deg);
+  }
+  to {
+    transform: rotateY(0deg);
+  }
+}
 /* small hop mid-roll, then a soft thud on landing */
 @keyframes roll-hop {
-  0% { transform: translateY(0) scale(1); }
-  45% { transform: translateY(-9%) scale(1.03); }
-  82% { transform: translateY(0) scale(1); }
-  90% { transform: translateY(1%) scale(1.04, 0.95); }
-  100% { transform: translateY(0) scale(1); }
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  45% {
+    transform: translateY(-9%) scale(1.03);
+  }
+  82% {
+    transform: translateY(0) scale(1);
+  }
+  90% {
+    transform: translateY(1%) scale(1.04, 0.95);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
 }
 /* after a roll, the die's next ghosts appear once it has landed */
 .ghost.after-roll {
   animation: ghost-in 180ms ease-out 300ms both;
 }
 @keyframes ghost-in {
-  from { opacity: 0; transform: scale(0.85); }
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
 }
 /* reduced motion: no tumble, just the new face */
 [data-motion='reduced'] .tumble .face-old {
@@ -1602,9 +1701,15 @@ body,
   font-variant-numeric: tabular-nums;
   text-align: left;
 }
-.num.n2 { min-width: 2ch; }
-.num.n3 { min-width: 3ch; }
-.num.n4 { min-width: 4ch; }
+.num.n2 {
+  min-width: 2ch;
+}
+.num.n3 {
+  min-width: 3ch;
+}
+.num.n4 {
+  min-width: 4ch;
+}
 
 .challenge-line {
   margin: 4px 0 0;

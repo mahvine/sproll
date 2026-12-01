@@ -35,13 +35,25 @@ describe('result card action slot', () => {
     );
     expect(seen).toEqual(new Set(['challenge', 'subscribe', 'previous']));
   });
-  it('favours an unplayed previous garden', () => {
-    const count = (previousUnplayed: boolean) =>
-      Array.from({ length: 400 }, (_, i) =>
-        pickResultAction({ ...base, key: `k${i}`, previousUnplayed })
-      ).filter((a) => a === 'previous').length;
-    expect(count(true)).toBeGreaterThan(400 * 0.55);
-    expect(count(true)).toBeGreaterThan(count(false));
+  it('favours the previous garden when there is one', () => {
+    const picks = Array.from({ length: 400 }, (_, i) =>
+      pickResultAction({ ...base, key: `k${i}`, canComment: true })
+    );
+    expect(picks.filter((a) => a === 'previous').length).toBeGreaterThan(200);
+    expect(picks).toContain('comment');
+  });
+  it('offers comment, challenge or subscribe once recent gardens are done', () => {
+    const seen = new Set(
+      Array.from({ length: 60 }, (_, i) =>
+        pickResultAction({
+          ...base,
+          key: `k${i}`,
+          hasPrevious: false,
+          canComment: true,
+        })
+      )
+    );
+    expect(seen).toEqual(new Set(['challenge', 'subscribe', 'comment']));
   });
 });
 

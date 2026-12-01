@@ -434,6 +434,7 @@ describe('faceAngle (visible rotation of the top face)', () => {
     for (const a of ALL_ORIENTATIONS)
       for (const b of ALL_ORIENTATIONS)
         if (a[0] === b[0] && faceAngle(a) === faceAngle(b))
-          for (const d of DIRECTIONS) expect(previewTop(a, d)).toBe(previewTop(b, d));
+          for (const d of DIRECTIONS)
+            expect(previewTop(a, d)).toBe(previewTop(b, d));
   });
 });
