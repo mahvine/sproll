@@ -91,6 +91,8 @@ export const Results = ({
   const [sharing, setSharing] = useState(false);
   // results card: opens after the celebration (or at once for a returning player)
   const [cardOpen, setCardOpen] = useState(cardDelay === null);
+  // 🏆: today's standings, kept off the results card
+  const [boardOpen, setBoardOpen] = useState(false);
   useEffect(() => {
     if (cardDelay === null) return;
     const t = window.setTimeout(() => setCardOpen(true), cardDelay);
@@ -480,8 +482,8 @@ export const Results = ({
             )}
             <button
               className="btn round"
-              onClick={() => setCardOpen(true)}
-              aria-label="Results"
+              onClick={() => setBoardOpen(true)}
+              aria-label="Standings"
             >
               🏆
             </button>
@@ -494,6 +496,59 @@ export const Results = ({
             </button>
           </div>
         </section>
+      )}
+
+      {boardOpen && (
+        <Popup
+          onClose={() => setBoardOpen(false)}
+          label="Standings"
+          className="standings-card"
+        >
+          <p className="rc-title">
+            <span>Today's gardeners</span>
+          </p>
+          {board?.standing && <StandingView s={board.standing} />}
+          {board && !board.standing && board.entries.length > 0 && (
+            <ol className="leaderboard" aria-label="Top gardeners">
+              {board.entries.slice(0, 5).map((e) => (
+                <li
+                  key={`${e.rank}-${e.username}`}
+                  className={board.me?.username === e.username ? 'me' : ''}
+                >
+                  <span className="rank">{e.rank}</span>
+                  <span className="who">u/{e.username}</span>
+                  <span className="pts">{e.score}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+          {!board && (
+            <p className="muted">
+              {ranked?.canRank ? 'Loading…' : 'Log in to see the standings.'}
+            </p>
+          )}
+          {board && !board.standing && board.entries.length === 0 && (
+            <p className="muted">You're the first gardener here 🌱</p>
+          )}
+          <div className="row">
+            <button
+              className="btn"
+              onClick={() => {
+                setBoardOpen(false);
+                setCardOpen(true);
+              }}
+            >
+              🖼 My garden
+            </button>
+            <button
+              className="btn round"
+              onClick={() => setBoardOpen(false)}
+              aria-label="Close"
+            >
+              ✕
+            </button>
+          </div>
+        </Popup>
       )}
 
       {cardOpen && (
@@ -517,21 +572,6 @@ export const Results = ({
             <figcaption className="plaque">{plaque}</figcaption>
           </figure>
           {challengeLine && <p className="challenge-line">{challengeLine}</p>}
-          {board?.standing && <StandingView s={board.standing} />}
-          {board && !board.standing && board.entries.length > 0 && (
-            <ol className="leaderboard" aria-label="Top gardeners">
-              {board.entries.slice(0, 5).map((e) => (
-                <li
-                  key={`${e.rank}-${e.username}`}
-                  className={board.me?.username === e.username ? 'me' : ''}
-                >
-                  <span className="rank">{e.rank}</span>
-                  <span className="who">u/{e.username}</span>
-                  <span className="pts">{e.score}</span>
-                </li>
-              ))}
-            </ol>
-          )}
           {/* ask right after finishing a round only; once posted, a toast is enough */}
           {ranked?.canRank &&
             submit.status === 'done' &&
