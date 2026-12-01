@@ -275,6 +275,9 @@ api.get('/leaderboard', async (c) => {
   });
 });
 
+const isCommentId = (id: unknown): id is `t1_${string}` =>
+  typeof id === 'string' && id.startsWith('t1_');
+
 /** Explicit, user-initiated share of the verified best as a comment by the user. */
 api.post('/share', async (c) => {
   const userId = context.userId;
@@ -299,6 +302,10 @@ api.post('/share', async (c) => {
       ? (body as { emoji?: unknown }).emoji
       : undefined;
   const emoji = isLeftoverEmoji(rawEmoji) ? rawEmoji : undefined;
+  // an update keeps the emoji they chose before unless they picked a new one
+  const savedEmoji = await loadLeftoverEmoji(daily.dailyId, userId);
+  const lineEmoji =
+    emoji ?? (isLeftoverEmoji(savedEmoji) ? savedEmoji : undefined);
   const already = await lastShared(daily.dailyId, userId);
   if (already && already.score >= best.score)
     return c.json<ShareResponse>({
@@ -319,9 +326,54 @@ api.post('/share', async (c) => {
     daily.puzzle,
     calculateScore(state, daily.puzzle, rules),
     puzzleTitle(daily.kind ?? 'daily', daily.number),
-    emoji
+    lineEmoji
   );
+  const player = best.username;
+  // the app account wrote it (app not yet approved): name the player in it
+  const named = (asPlayer: boolean) =>
+    asPlayer ? text : `🌱 **u/${player}**'s garden\n\n${text}`;
+  const done = async (
+    commentId: string,
+    url: string | null,
+    asPlayer: boolean,
+    updated: boolean
+  ) => {
+    await recordShared(daily.dailyId, userId, {
+      score: best.score,
+      url,
+      commentId,
+      asPlayer,
+    });
+    if (emoji) await saveLeftoverEmoji(daily.dailyId, userId, emoji);
+    return c.json<ShareResponse>({
+      type: 'share',
+      commentUrl: url,
+      alreadyShared: false,
+      asPlayer,
+      updated,
+    });
+  };
   try {
+    // a better score updates the player's comment instead of adding another
+    const oldId = already?.commentId;
+    // deleted or removed since: post a fresh one instead
+    const old = isCommentId(oldId)
+      ? await reddit.getCommentById(oldId).catch(() => null)
+      : null;
+    if (old && !old.removed) {
+      if (already?.asPlayer === false) {
+        // the app wrote it, so the app can edit it in place
+        await old.edit({ text: named(false) });
+        return await done(old.id, old.permalink ?? already.url, false, true);
+      }
+      // the player wrote it (the app can't edit theirs): reply under it
+      await reddit.submitComment({
+        id: old.id,
+        text: `New best ⬆️ ${text}`,
+        runAs: 'USER',
+      });
+      return await done(old.id, old.permalink ?? null, true, true);
+    }
     const comment = await reddit.submitComment({
       id: postId as `t3_${string}`,
       text,
@@ -330,24 +382,15 @@ api.post('/share', async (c) => {
     // Before Reddit approves the app (playtest / unpublished), "as the user"
     // comments are attributed to the app account for everyone but the owner.
     // In that case, name the player in the comment so it's still theirs.
-    const player = best.username;
     const asPlayer = comment.authorName.toLowerCase() === player.toLowerCase();
     if (!asPlayer) {
       try {
-        await comment.edit({ text: `🌱 **u/${player}**'s garden\n\n${text}` });
+        await comment.edit({ text: named(false) });
       } catch (e) {
         console.warn('could not add player name to app-attributed comment', e);
       }
     }
-    const url = comment.permalink ?? null;
-    await recordShared(daily.dailyId, userId, best.score, url);
-    if (emoji) await saveLeftoverEmoji(daily.dailyId, userId, emoji);
-    return c.json<ShareResponse>({
-      type: 'share',
-      commentUrl: url,
-      alreadyShared: false,
-      asPlayer,
-    });
+    return await done(comment.id, comment.permalink ?? null, asPlayer, false);
   } catch (e) {
     console.error('share failed', e);
     // pass Reddit's reason through so the player (and the dev) can see why

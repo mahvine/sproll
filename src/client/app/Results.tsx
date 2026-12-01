@@ -196,9 +196,11 @@ export const Results = ({
       showToast(
         res.alreadyShared
           ? 'Already posted today 💬'
-          : res.asPlayer === false
-            ? 'Posted by SPROLL with your name 💬'
-            : 'Comment posted 💬'
+          : res.updated
+            ? 'Comment updated with your new best 💬'
+            : res.asPlayer === false
+              ? 'Posted by SPROLL with your name 💬'
+              : 'Comment posted 💬'
       );
       return true;
     } catch (e) {
@@ -333,7 +335,7 @@ export const Results = ({
           }}
           disabled={sharing}
         >
-          💬 Post comment
+          {beatPosted ? '💬 Update comment' : '💬 Post comment'}
         </button>
         <button className="btn round" onClick={stopGrowing} aria-label="Back">
           ✕
@@ -477,7 +479,7 @@ export const Results = ({
                         onClick={() => void postComment()}
                         disabled={sharing}
                       >
-                        💬 Post comment
+                        {beatPosted ? '💬 Update comment' : '💬 Post comment'}
                       </button>
                       <button
                         className="btn"
@@ -544,7 +546,7 @@ export const Results = ({
                 onClick={() => void postComment()}
                 disabled={sharing}
               >
-                💬 Post comment
+                {beatPosted ? '💬 Update comment' : '💬 Post comment'}
               </button>
             )}
             {action === 'subscribe' && (

@@ -128,19 +128,24 @@ export const markOnboarded = (userId: string) =>
 export const lastShared = async (
   dailyId: string,
   userId: string
-): Promise<{ score: number; url: string | null } | null> => {
+): Promise<SharedComment | null> => {
   const raw = await redis.get(k.shared(dailyId, userId));
-  return raw
-    ? (JSON.parse(raw) as { score: number; url: string | null })
-    : null;
+  return raw ? (JSON.parse(raw) as SharedComment) : null;
+};
+/** The player's comment for a puzzle: its score, link, and (newer records) id and author. */
+export type SharedComment = {
+  score: number;
+  url: string | null;
+  commentId?: string;
+  /** False when Reddit attributed it to the app account (so the app can edit it). */
+  asPlayer?: boolean;
 };
 export const recordShared = (
   dailyId: string,
   userId: string,
-  score: number,
-  url: string | null
+  shared: SharedComment
 ) =>
-  redis.set(k.shared(dailyId, userId), JSON.stringify({ score, url }), {
+  redis.set(k.shared(dailyId, userId), JSON.stringify(shared), {
     expiration: new Date(Date.now() + 7 * 86_400_000),
   });
 

@@ -90,6 +90,8 @@ export type ShareResponse = {
   alreadyShared: boolean;
   /** False when Reddit attributed the comment to the app account (app not yet approved). */
   asPlayer?: boolean;
+  /** A better score went into the player's existing comment (edited, or as a reply under it). */
+  updated?: boolean;
 };
 
 export type ErrorResponse = { type: 'error'; code: string; message: string };
