@@ -132,8 +132,8 @@ export const Board = ({
         )}
         {previews.map((p) => (
           <button
-            key={`g${p.direction}`}
-            className={`ghost ${hintDir === p.direction ? 'hinted' : ''}`}
+            key={`g${p.direction}-${lastRoll?.dieId === selected ? lastRoll?.seq : 0}`}
+            className={`ghost ${hintDir === p.direction ? 'hinted' : ''} ${lastRoll?.dieId === selected ? 'after-roll' : ''}`}
             style={{ transform: `translate(${p.x * cell}px, ${p.y * cell}px)` }}
             onClick={() => selected && game.roll(selected, p.direction)}
             aria-label={`Roll ${DIR_NAME[p.direction]}; top face becomes ${p.top}`}
@@ -158,10 +158,7 @@ export const Board = ({
           const t = top(d);
           const isSel = selected === d.id;
           const isMerging = merging.has(d.id);
-          const rolling =
-            lastRoll && lastRoll.dieId === d.id
-              ? `roll-${lastRoll.direction} seq${lastRoll.seq % 2}`
-              : '';
+          const tumble = lastRoll && lastRoll.dieId === d.id ? lastRoll : null;
           return (
             <button
               key={d.id}
@@ -174,9 +171,27 @@ export const Board = ({
               aria-pressed={isSel}
               aria-label={`Die showing ${t} at column ${d.x + 1}, row ${d.y + 1}${isSel ? ', selected' : ''}${isMerging ? ', merging; tap to keep rolling' : ''}. Rolls up: ${DIRECTIONS.map((dir) => `${DIR_NAME[dir]} ${previewTop(d.orientation, dir)}`).join(', ')}`}
             >
-              <span className={`die-inner ${rolling}`}>
-                <DiePips face={t} angle={faceAngle(d.orientation)} />
-              </span>
+              {tumble ? (
+                // cube roll: the old top face tips over the leading edge while the new one rolls up
+                <span
+                  key={`roll${tumble.seq}`}
+                  className={`die-inner tumble tumble-${tumble.direction}`}
+                >
+                  <span className="face face-old">
+                    <DiePips
+                      face={tumble.from[0]}
+                      angle={faceAngle(tumble.from)}
+                    />
+                  </span>
+                  <span className="face face-new">
+                    <DiePips face={t} angle={faceAngle(d.orientation)} />
+                  </span>
+                </span>
+              ) : (
+                <span className="die-inner">
+                  <DiePips face={t} angle={faceAngle(d.orientation)} />
+                </span>
+              )}
             </button>
           );
         })}

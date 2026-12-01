@@ -14,6 +14,7 @@ import {
   restart,
   type Action,
   type Direction,
+  type Orientation,
   type Puzzle,
   type Session,
 } from '../../shared/engine/index';
@@ -26,7 +27,12 @@ export type LastRoll = {
   dieId: string;
   direction: Direction;
   seq: number;
+  /** Orientation before the roll, so the old face can tip over while the new one rolls up. */
+  from: Orientation;
 } | null;
+
+/** One roll's animation length; taps on a die mid-roll are ignored. */
+export const ROLL_MS = 340;
 
 /** How long a freshly formed group glows before it merges on its own. */
 export const MERGE_DELAY_MS = 900;
@@ -85,6 +91,7 @@ export const useGame = (
   );
   const [selected, setSelected] = useState<string | null>(null);
   const [lastRoll, setLastRoll] = useState<LastRoll>(null);
+  const rollingUntil = useRef(0);
   /** Groups waiting to merge; empty when none or when the player held them. */
   const [pending, setPending] = useState<MergeGroup[]>([]);
   const [hint, setHint] = useState<Hint | null>(null);
@@ -128,17 +135,29 @@ export const useGame = (
 
   const roll = useCallback(
     (dieId: string, direction: Direction) => {
+      // one roll at a time: a quick double tap can't fire two moves
+      const now = performance.now();
+      if (now < rollingUntil.current) return;
+      const fromDie = current(session).dice.find((d) => d.id === dieId);
       const r = dispatch(session, { type: 'ROLL', dieId, direction });
       if (!r.ok) {
         setBump((b) => b + 1);
         sfx('bump');
         return;
       }
-      sfx('roll');
+      rollingUntil.current = now + ROLL_MS * 0.85;
+      sfx('roll'); // soft tumble now, wooden clack on landing
+      window.setTimeout(() => sfx('land'), ROLL_MS - 50);
       const next = r.value;
       setSession(next);
       setHint(null);
-      setLastRoll((p) => ({ dieId, direction, seq: (p?.seq ?? 0) + 1 }));
+      if (fromDie)
+        setLastRoll((p) => ({
+          dieId,
+          direction,
+          seq: (p?.seq ?? 0) + 1,
+          from: fromDie.orientation,
+        }));
       // a cluster that just became exactly N dice showing N merges on its own
       const after = current(next);
       const onPath = guide

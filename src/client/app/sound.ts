@@ -13,7 +13,7 @@
  */
 
 export type Sfx =
-  'roll' | 'select' | 'merge' | 'goal' | 'finish' | 'bump' | 'hint';
+  'roll' | 'land' | 'select' | 'merge' | 'goal' | 'finish' | 'bump' | 'hint';
 
 const KEY = 'sproll:sound';
 const MUSIC_LEVEL = 0.16;
@@ -278,8 +278,13 @@ export const sfx = (name: Sfx) => {
   const t = e.ctx.currentTime + 0.01;
   switch (name) {
     case 'roll':
+      // soft tumble while the die turns over
+      noise(e, t, 420, 0.16, 0.45);
+      break;
+    case 'land':
+      // wooden clack as it lands
       noise(e, t, 900, 0.07, 1.4);
-      noise(e, t + 0.09, 650, 0.06, 0.9);
+      noise(e, t + 0.05, 650, 0.05, 0.7);
       break;
     case 'select':
       pluck(e, e.sfx, 1046.5, t, 0.12, 0.18);
