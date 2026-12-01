@@ -1396,19 +1396,19 @@ button {
   content: '';
   position: absolute;
   top: 8px;
-  width: 14px;
+  width: 30px;
   height: 100%;
   background: #3f6f3a;
   border: 3px solid var(--ink);
   z-index: -1;
 }
 .rc-title span::before {
-  left: -12px;
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 40% 50%);
+  left: -26px;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 35% 50%);
 }
 .rc-title span::after {
-  right: -12px;
-  clip-path: polygon(0 0, 100% 0, 60% 50%, 100% 100%, 0 100%);
+  right: -26px;
+  clip-path: polygon(0 0, 100% 0, 65% 50%, 100% 100%, 0 100%);
 }
 
 /* results card: the live board hangs framed in the middle of the card */
