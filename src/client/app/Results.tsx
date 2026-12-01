@@ -330,7 +330,9 @@ export const Results = ({
           onClick={() => {
             void postComment().then((ok) => {
               setGrowing(false);
-              if (!ok) setCardOpen(true); // show why, with Try again
+              // back to the results: at once on failure (to show why), else
+              // after a moment to enjoy the grown garden
+              window.setTimeout(() => setCardOpen(true), ok ? 900 : 0);
             });
           }}
           disabled={sharing}
