@@ -1,17 +1,15 @@
 import { Hono } from 'hono';
 import type { Context } from 'hono';
-import { context, realtime, reddit } from '@devvit/web/server';
+import { context, reddit } from '@devvit/web/server';
 import type {
   BestResult,
   DraftResponse,
   ErrorResponse,
   InitResponse,
   LeaderboardResponse,
-  LiveGrowth,
   ShareResponse,
   SubmitResponse,
 } from '../../shared/api';
-import { liveChannel } from '../../shared/api';
 import {
   calculateScore,
   getRuleset,
@@ -344,17 +342,6 @@ api.post('/share', async (c) => {
     const url = comment.permalink ?? null;
     await recordShared(daily.dailyId, userId, best.score, url);
     if (emoji) await saveLeftoverEmoji(daily.dailyId, userId, emoji);
-    // let everyone with this post open see it grow, live
-    try {
-      await realtime.send<LiveGrowth>(liveChannel(postId), {
-        emoji: emoji ?? '🌱',
-        user: player,
-        score: best.score,
-        t2: userId,
-      });
-    } catch (e) {
-      console.warn('live broadcast failed', e);
-    }
     return c.json<ShareResponse>({
       type: 'share',
       commentUrl: url,
