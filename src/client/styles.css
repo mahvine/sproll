@@ -1591,8 +1591,7 @@ body,
 
 /* link to the previous day's (or level's) post */
 .btn.prev-link {
-  display: block;
-  margin: 8px auto 0;
-  min-height: 40px;
+  min-height: 48px;
   font-size: 0.95rem;
+  padding: 0 14px;
 }

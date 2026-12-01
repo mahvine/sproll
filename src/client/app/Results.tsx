@@ -342,15 +342,15 @@ export const Results = ({
                 )}
               </div>
             )}
-          {prev && (
-            <button
-              className="btn prev-link"
-              onClick={() => navigateTo(prev.url)}
-            >
-              ◀ {prev.label}
-            </button>
-          )}
           <div className="row">
+            {prev && (
+              <button
+                className="btn prev-link"
+                onClick={() => navigateTo(prev.url)}
+              >
+                ◀ {prev.label}
+              </button>
+            )}
             <button
               className="btn round"
               onClick={() => setCardOpen(false)}
