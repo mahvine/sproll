@@ -39,6 +39,7 @@ import {
   dailyIdForPost,
   getDaily,
   getLevel,
+  previousPuzzleLink,
   allScores,
   recordPlayDay,
   guideFor,
@@ -137,6 +138,7 @@ api.get('/init', async (c) => {
       rank,
       guide: guideFor(daily),
       shared,
+      prev: await previousPuzzleLink(daily, context.subredditName),
       // logged-out viewers: the client decides from local storage
       firstRun: userId ? !onboarded && !best : true,
     });

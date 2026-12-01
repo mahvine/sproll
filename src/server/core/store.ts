@@ -5,7 +5,13 @@ import { CATALOG, LEVELS } from '../../shared/puzzles/index';
 import { checkWitness } from '../../shared/puzzles/validate';
 import { nextStreak, type StreakState } from './streak';
 import witnessesJson from '../../shared/puzzles/witnesses.json';
-import { levelId, pickDaily, type DailyPick } from '../../shared/puzzles/daily';
+import {
+  LAUNCH_DATE,
+  dailyNumber,
+  levelId,
+  pickDaily,
+  type DailyPick,
+} from '../../shared/puzzles/daily';
 
 const k = {
   puzzle: (dailyId: string) => `puzzle:${dailyId}`,
@@ -280,3 +286,39 @@ export const allScores = async (dailyId: string): Promise<number[]> =>
   (await redis.zRange(k.board(dailyId), 0, -1, { by: 'rank' })).map(
     (r) => r.score
   );
+
+const postUrl = (subredditName: string, postId: string) =>
+  `https://www.reddit.com/r/${subredditName}/comments/${postId.replace(/^t3_/, '')}/`;
+
+/**
+ * Link to the nearest earlier puzzle that actually has a post here: the
+ * previous day for a daily (looking back up to two weeks, never before
+ * launch), or the previous posted level for a level post.
+ */
+export const previousPuzzleLink = async (
+  pick: DailyPick,
+  subredditName: string | undefined
+): Promise<{ label: string; url: string } | null> => {
+  if (!subredditName) return null;
+  if (pick.kind === 'level') {
+    for (let n = pick.number - 1; n >= 1 && n >= pick.number - 30; n--) {
+      const id = await postForDaily(levelId(n));
+      if (id) return { label: `Previous level ${n}`, url: postUrl(subredditName, id) };
+    }
+    return null;
+  }
+  const day = Date.parse(`${pick.date}T00:00:00Z`);
+  const launch = Date.parse(`${LAUNCH_DATE}T00:00:00Z`);
+  for (let back = 1; back <= 14; back++) {
+    const t = day - back * 86_400_000;
+    if (t < launch) break;
+    const date = new Date(t).toISOString().slice(0, 10);
+    const id = await postForDaily(`daily-${date}`);
+    if (id)
+      return {
+        label: `Previous garden #${dailyNumber(date)}`,
+        url: postUrl(subredditName, id),
+      };
+  }
+  return null;
+};

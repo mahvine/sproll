@@ -18,6 +18,8 @@ type Props = {
   ranked: { dailyId: string; title: string; canRank: boolean } | null;
   prior: { best: BestResult; rank: number | null } | null;
   shared: { score: number; url: string | null } | null;
+  /** Nearest earlier puzzle with a post here (opens that post). */
+  prev: { label: string; url: string } | null;
   onReplay: () => void;
   /** ms before the results card opens by itself; null opens it immediately. */
   cardDelay: number | null;
@@ -31,6 +33,7 @@ export const Results = ({
   onReplay,
   cardDelay,
   shared,
+  prev,
 }: Props) => {
   const { score, state, puzzle, session } = game;
   const [submit, setSubmit] = useState<{
@@ -279,27 +282,14 @@ export const Results = ({
               ))}
             </ol>
           )}
+          {/* ask right after finishing a round only; once posted, a toast is enough */}
           {ranked?.canRank &&
             submit.status === 'done' &&
-            (!prior || alreadyPosted) && (
+            !prior &&
+            !alreadyPosted &&
+            post.status !== 'posted' && (
               <div className="post-ask" aria-live="polite">
-                {post.status === 'ask' && alreadyPosted && (
-                  <p className="post-q">
-                    Posted to the comments 💬{' '}
-                    {postedScore?.url && (
-                      <button
-                        className="link"
-                        onClick={() =>
-                          postedScore.url && navigateTo(postedScore.url)
-                        }
-                      >
-                        View
-                      </button>
-                    )}
-                  </p>
-                )}
-                {/* only ask right after finishing a round, never on a restored garden */}
-                {post.status === 'ask' && !alreadyPosted && !prior && (
+                {post.status === 'ask' && (
                   <>
                     <p className="post-q">
                       {beatPosted && postedScore
@@ -325,21 +315,6 @@ export const Results = ({
                 )}
                 {post.status === 'posting' && (
                   <p className="post-q">Posting…</p>
-                )}
-                {post.status === 'posted' && (
-                  <p className="post-q">
-                    {post.already
-                      ? 'Already in today’s thread 💬'
-                      : 'Posted to the comments 💬'}{' '}
-                    {post.url && (
-                      <button
-                        className="link"
-                        onClick={() => post.url && navigateTo(post.url)}
-                      >
-                        View
-                      </button>
-                    )}
-                  </p>
                 )}
                 {post.status === 'declined' && (
                   <button
@@ -367,6 +342,14 @@ export const Results = ({
                 )}
               </div>
             )}
+          {prev && (
+            <button
+              className="btn prev-link"
+              onClick={() => navigateTo(prev.url)}
+            >
+              ◀ {prev.label}
+            </button>
+          )}
           <div className="row">
             <button
               className="btn round"

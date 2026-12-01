@@ -128,6 +128,7 @@ export const App = () => {
             : null
         }
         shared={init.shared}
+        prev={init.prev}
         onActions={saveDraft}
         onNext={() => setScreen({ kind: 'daily', run: screen.run + 1 })}
         {...common}
