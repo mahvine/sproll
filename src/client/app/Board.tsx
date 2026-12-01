@@ -167,7 +167,7 @@ export const Board = ({
             <span>👆</span>
           </div>
         )}
-        {state.dice.map((d) => {
+        {state.dice.map((d, i) => {
           const t = top(d);
           const isSel = selected === d.id;
           const isMerging = merging.has(d.id);
@@ -185,8 +185,15 @@ export const Board = ({
               aria-label={`Die showing ${t} at column ${d.x + 1}, row ${d.y + 1}${isSel ? ', selected' : ''}${isMerging ? ', merging; tap to keep rolling' : ''}. Rolls up: ${DIRECTIONS.map((dir) => `${DIR_NAME[dir]} ${previewTop(d.orientation, dir)}`).join(', ')}`}
             >
               {dieEmoji ? (
-                <span className="die-inner die-emoji" aria-hidden="true">
-                  {dieEmoji}
+                // sprouts: a seedling pops up, then the chosen emoji (one die after another)
+                <span
+                  key={`grow-${dieEmoji}`}
+                  className="die-inner die-emoji"
+                  style={{ '--i': i } as CSSProperties}
+                  aria-hidden="true"
+                >
+                  <span className="sprout-seed">🌱</span>
+                  <span className="sprout-bloom">{dieEmoji}</span>
                 </span>
               ) : tumble ? (
                 // cube roll: the old top face tips over the leading edge while the new one rolls up

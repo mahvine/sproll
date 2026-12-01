@@ -128,10 +128,19 @@ export const Results = ({
   const leftovers = state.dice.length;
   const [savedEmoji] = useState(dieEmoji);
   const [picked, setPicked] = useState<string | null>(null);
+  // choosing: the card steps aside so the dice sprout on the board in view
+  const [growing, setGrowing] = useState(false);
   const pick = (e: string) => {
-    const next = picked === e ? null : e;
-    setPicked(next);
-    onDieEmoji(next ?? savedEmoji);
+    setPicked(e);
+    onDieEmoji(e);
+    setCardOpen(false);
+    setGrowing(true);
+  };
+  const stopGrowing = () => {
+    setGrowing(false);
+    setPicked(null);
+    onDieEmoji(savedEmoji);
+    setCardOpen(true);
   };
 
   // ---- post as a comment: honest prompt, explicit "Post comment" / "Not now" ----
@@ -166,8 +175,8 @@ export const Results = ({
     verifiedBest > postedScore.score;
   const alreadyPosted = postedScore !== null && !beatPosted;
 
-  const postComment = async () => {
-    if (!ranked) return;
+  const postComment = async (): Promise<boolean> => {
+    if (!ranked) return false;
     setSharing(true);
     setPost({ status: 'posting' });
     try {
@@ -191,10 +200,12 @@ export const Results = ({
             ? 'Posted by SPROLL with your name 💬'
             : 'Comment posted 💬'
       );
+      return true;
     } catch (e) {
       const reason = e instanceof Error ? e.message : 'Unknown error';
       setPost({ status: 'failed', reason });
       if (prior) showToast(reason); // no prompt on screen to show it
+      return false;
     } finally {
       setSharing(false);
     }
@@ -290,55 +301,100 @@ export const Results = ({
     </span>
   ) : null;
 
+  const growBar = (
+    <section className="grow-bar" aria-label="What should grow there?">
+      <div
+        className="emoji-pick"
+        role="group"
+        aria-label="Grow on leftover dice"
+      >
+        {LEFTOVER_EMOJI.map((e) => (
+          <button
+            key={e}
+            className={`emoji-opt ${picked === e ? 'on' : ''}`}
+            onClick={() => {
+              setPicked(e);
+              onDieEmoji(e);
+            }}
+            aria-pressed={picked === e}
+          >
+            {e}
+          </button>
+        ))}
+      </div>
+      <div className="row">
+        <button
+          className="btn primary"
+          onClick={() => {
+            void postComment().then((ok) => {
+              setGrowing(false);
+              if (!ok) setCardOpen(true); // show why, with Try again
+            });
+          }}
+          disabled={sharing}
+        >
+          💬 Post comment
+        </button>
+        <button className="btn round" onClick={stopGrowing} aria-label="Back">
+          ✕
+        </button>
+      </div>
+    </section>
+  );
+
   return (
     <>
-      <section className="result-bar" aria-label="Garden complete">
-        <div className="result-score">
-          <span className="big-score" aria-label={`Score ${score.total}`}>
-            ★ {score.total}
-          </span>
-          <span className="breakdown">
-            <span aria-label={`Gardens ${score.base}`}>
-              <span aria-hidden="true">🌿</span>
-              {score.base}
+      {growing ? (
+        growBar
+      ) : (
+        <section className="result-bar" aria-label="Garden complete">
+          <div className="result-score">
+            <span className="big-score" aria-label={`Score ${score.total}`}>
+              ★ {score.total}
             </span>
-            <span aria-label={`Unused rolls ${score.efficiency}`}>
-              <span aria-hidden="true">🎲</span>
-              {score.efficiency}
+            <span className="breakdown">
+              <span aria-label={`Gardens ${score.base}`}>
+                <span aria-hidden="true">🌿</span>
+                {score.base}
+              </span>
+              <span aria-label={`Unused rolls ${score.efficiency}`}>
+                <span aria-hidden="true">🎲</span>
+                {score.efficiency}
+              </span>
+              <HarmonyButton score={score} rules={game.rules} />
             </span>
-            <HarmonyButton score={score} rules={game.rules} />
-          </span>
-          {standing}
-        </div>
-        <div className="row">
-          {submit.status === 'error' && (
+            {standing}
+          </div>
+          <div className="row">
+            {submit.status === 'error' && (
+              <button
+                className="btn round"
+                onClick={() => {
+                  setSubmit({ status: 'sending' });
+                  send();
+                }}
+                aria-label={`Retry: ${submit.error ?? ''}`}
+              >
+                ⚠
+              </button>
+            )}
             <button
               className="btn round"
-              onClick={() => {
-                setSubmit({ status: 'sending' });
-                send();
-              }}
-              aria-label={`Retry: ${submit.error ?? ''}`}
+              onClick={() => setCardOpen(true)}
+              aria-label="Results"
             >
-              ⚠
+              🏆
             </button>
-          )}
-          <button
-            className="btn round"
-            onClick={() => setCardOpen(true)}
-            aria-label="Results"
-          >
-            🏆
-          </button>
-          <button
-            className="btn round primary"
-            onClick={onReplay}
-            aria-label="Play again"
-          >
-            ↻
-          </button>
-        </div>
-      </section>
+            <button
+              className="btn round primary"
+              onClick={onReplay}
+              aria-label="Play again"
+            >
+              ↻
+            </button>
+          </div>
+        </section>
+      )}
 
       {cardOpen && (
         <Popup

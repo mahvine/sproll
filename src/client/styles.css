@@ -739,19 +739,40 @@ button {
 .play.finished .die:has(.die-emoji) {
   opacity: 1;
 }
-.die-emoji {
-  animation: emoji-grow 0.35s ease-out;
+/* sprouting: seedling pops up and shrinks away as the bloom grows in */
+.die-emoji > span {
+  grid-area: 1 / 1;
 }
-@keyframes emoji-grow {
-  from {
-    transform: scale(0.3);
+.sprout-seed {
+  opacity: 0;
+  animation: sprout-seed 0.5s ease-out calc(var(--i, 0) * 0.12s) both;
+}
+.sprout-bloom {
+  animation: sprout-bloom 0.45s cubic-bezier(0.3, 1.6, 0.5, 1)
+    calc(var(--i, 0) * 0.12s + 0.3s) both;
+}
+@keyframes sprout-seed {
+  0% {
     opacity: 0;
+    transform: translateY(30%) scale(0.2);
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(0) scale(0.8);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.4);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .die-emoji {
-    animation: none;
+@keyframes sprout-bloom {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
   }
+}
+[data-motion='reduced'] .sprout-seed {
+  display: none;
 }
 .result-bar {
   display: flex;
@@ -1741,6 +1762,29 @@ body,
   place-items: center;
   font-size: calc(var(--cell) * 0.6);
   line-height: 1;
+}
+.grow-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  animation: rise 300ms ease-out both;
+}
+.grow-bar .emoji-pick {
+  flex-wrap: nowrap;
+  margin: 0;
+}
+.grow-bar .emoji-opt {
+  width: 34px;
+  height: 34px;
+  font-size: 19px;
+}
+.grow-bar .row {
+  margin: 0;
+}
+.grow-bar .btn.round {
+  width: 44px;
+  height: 44px;
 }
 .emoji-pick {
   display: flex;
