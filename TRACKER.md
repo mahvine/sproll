@@ -23,8 +23,8 @@ Judging ⚠️: equally weighted **Delightful UX · Polish · Reddit-y · Daily 
   `npx devvit install r/sproll_demo`, or set the repo **variable** `DEVVIT_SUBREDDIT=sproll_demo` so every push updates it
 - [ ] **Demo post link**: open the subreddit menu → "SPROLL: post today's garden", copy the post URL
 - [ ] **App listing link**: `https://developers.reddit.com/apps/play-sproll` (confirm the exact URL)
-- [ ] **Player-facing README section** ⚠️ (rules say a README describing the game): what it is, how to play, daily loop, scoring. *Claude can write this.*
-- [ ] **Devpost write-up**: inspiration, what it does, how it's built, challenges, accomplishments, what's next. *Claude can draft this.*
+- [x] **Player-facing README section**: what it is, how to play, scoring, the daily rhythm (top of README.md)
+- [ ] **Devpost write-up**: drafted in `DEVPOST.md` (paste each section into Devpost; fill in the demo post link)
 - [ ] **Decide `LAUNCH_DATE`** (`src/shared/puzzles/daily.ts`): judges see "#N". Today day #1 is Nov 29, so on Dec 9 they'd see #11. Keep, or move day #1 closer to judging. *One-line change.*
 - [ ] Optional ⚠️: demo video **under 1 minute**
 - [ ] Optional: make the GitHub repo public and link it on Devpost
@@ -75,7 +75,7 @@ Written and tested in the browser, but not yet confirmed on Reddit itself.
 
 **Engineering**
 - [x] 119 automated tests; puzzle validator (79/79 valid)
-- [x] Auto-deploy: every push to `main` checks, builds and uploads to Reddit (first upload: version 0.0.2, Nov 30)
+- [x] Auto-deploy: every push to `main` checks, builds, uploads to Reddit and installs on r/play_sproll_dev (or `DEVVIT_SUBREDDIT`)
 
 ## 4. Nice to have (after the hackathon)
 

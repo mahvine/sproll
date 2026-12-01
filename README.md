@@ -1,17 +1,58 @@
-# SPROLL — Roll. Match. Grow.
+# SPROLL 🌱 Roll. Match. Grow.
 
-A cozy daily dice-garden puzzle for Reddit, built on Devvit Web, for the Reddit × Devpost hackathon. Roll dice across a small grid, line up matching top faces and plant them into gardens. The design source of truth is the GDD (`docs/` is not in the repo yet).
+**A cozy daily dice-garden puzzle on Reddit.** Every day there's a new garden to grow: roll dice across a small plot, line up matching numbers, and watch them sprout into flowers, trees, ponds, mushrooms and cherry blossoms. Everyone gets the same garden, so you can compare scores in the comments.
 
-## Status (MVP vertical slice)
+<p align="center"><img src="assets/share.png" alt="SPROLL: a garden board with cherry blossoms, a pond, daisies and dice" width="600"></p>
 
-| Area | State |
+## How to play
+
+1. **Tap a die, then tap a ghost** to roll it one step. The ghost shows the number that will land on top.
+   Dice are real dice: what comes up depends on which way they're turned. A die's face is drawn turned the way it sits, with a small **sprout in one corner**, so **dice that look the same always roll the same way**.
+2. **Touching dice with the same number grow a garden**, once exactly the right number of them touch:
+
+   | Dice | Garden |
+   |---|---|
+   | 2 twos | 🌼 Flower bed |
+   | 3 threes | 🌳 Tree grove |
+   | 4 fours | 💧 Pond |
+   | 5 fives | 🍄 Mushroom grove |
+   | 6 sixes | 🌸 Cherry blossoms |
+
+3. **Grow every goal** shown at the top before your **🎲 rolls** run out. The garden is finished the moment all goals are met.
+
+Stuck? **💡** shows a good next move (following it from the start always finishes the garden), **↶** undoes, **⟲** starts over. The **How to play?** button explains it all again.
+
+### Scoring
+
+| | Points |
 |---|---|
-| Pure rules engine (roll, preview, match, plant, objectives, score, undo, replay) | ✅ `src/shared/engine`, unit-tested |
-| Puzzle validation, witness replay, bounded solver | ✅ `src/shared/puzzles` |
-| Offline generator: 14 daily gardens, all witness-verified | ✅ `tools/scripts` |
-| Portrait React UI: icon-only, tap to roll, auto-merge, auto-finish, 💡 hint, keyboard, reduced motion | ✅ DOM/SVG renderer, placeholder art |
-| Server: daily pick (UTC), save/resume, replay-verified submit, leaderboard, share-as-comment, daily post cron | ✅ written, **not yet run on Reddit** |
-| PixiJS renderer, final art, sound, swipe, hints | ⏳ not started |
+| 🌿 **Gardens** | 5 × N² per garden (flowers 20 · trees 45 · pond 80 · mushrooms 125 · cherry 180) |
+| ✨ **Synergy** | Gardens that touch: flowers + pond 15 · trees + pond 20 · mushrooms + trees 25 · cherry + pond 30; three different kinds anywhere +20 (tap ✨ in the game for the list) |
+| 🎲 **Unused rolls** | 5 points each |
+
+### The daily rhythm
+
+- **A new garden every day** at 00:05 UTC, the same for everyone.
+- **A weekly difficulty curve:** 🌱 Mon–Tue · 🌿 Wed–Thu · 🌳 Fri–Sat (mushrooms) · 🌸 Sunday (cherry grove).
+- **Your result stays:** come back to the post any time and see your finished garden and score.
+- **Compare with everyone:** the results card shows the top gardeners, or your percentile once 30+ people have played (ties counted fairly).
+- **Share in the comments:** post your garden as a spoiler-hidden emoji grid, Wordle-style.
+- **Flair and streaks:** your latest result and play streak appear next to your name, e.g. `🌿 SPROLL #12 ★295 · 🔥3`.
+
+---
+
+## For developers
+
+SPROLL is a [Devvit Web](https://developers.reddit.com/) app (React 19 + Vite client, Hono server, Redis) built for Reddit's Game of the Day Hackathon. The game plays inline in the post (512 px tall, expandable).
+
+| Area | What's there |
+|---|---|
+| Rules engine | Pure TypeScript in `src/shared/engine`: real die orientations, roll previews, exact-size merging, objectives, scoring, replay. The server re-plays every submitted action log, so scores can't be faked |
+| Puzzles | 49 daily puzzles (7 weeks, weekday difficulty curve) and a 30-level practice pack, each with a verified solution; generator, bounded solver and budget tuning in `tools/scripts` |
+| Client | Wordless UI with auto-merge, auto-finish, 💡 hint (Web Worker), undo, how-to-play card, guide hand, effects, results card |
+| Art and sound | Original SVG cut-out art, Fredoka font, synthesized music and sound effects (Web Audio, no audio files) |
+| Reddit | Daily post cron, mod menu (post today's garden / post a level), leaderboards, save and resume, comment sharing, score flair and streaks |
+| Quality | 119 automated tests, puzzle validator, GitHub Actions deploy |
 
 ## Commands
 
@@ -71,5 +112,4 @@ tools/scripts/       generate.ts, validate-catalog.ts; src/shared/puzzles/witnes
 
 ## Open items
 
-- Playtest on Reddit (`npm run dev`). Still unverified: `runAs: 'USER'` comments, Redis transaction conflict semantics, scheduler cron.
-- Budget/scoring tuning, final art, name/trademark check, hackathon submission requirements.
+See [TRACKER.md](TRACKER.md) for what's left before submission and what still needs checking on Reddit.
