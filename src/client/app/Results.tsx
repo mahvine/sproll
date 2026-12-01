@@ -31,6 +31,7 @@ import {
   type Challenge,
 } from './resultAction';
 import { StandingView } from './StandingView';
+import { Board } from './Board';
 
 type Props = {
   game: Game;
@@ -367,11 +368,16 @@ export const Results = ({
         : `u/${challenge.by} still leads with ★${challenge.score}. Try again?`
     : null;
 
-  const rows: [string, string, number][] = [
-    ['🌿', 'Gardens', score.base],
-    ['✨', 'Synergy', score.harmony + score.biodiversity],
-    ['🎲', 'Unused rolls', score.efficiency],
-  ];
+  // the finished garden, hung like a painting on the card
+  const paintingCell = Math.max(
+    16,
+    Math.floor(Math.min(200 / puzzle.width, 126 / puzzle.height))
+  );
+  const paintingSprout =
+    dieEmoji && dice === 0 ? sproutCell(state, puzzle, sproutN) : null;
+  const plaque = ranked?.title
+    ? `Garden ${ranked.title}`
+    : (puzzle.title ?? 'My garden');
   const standing = submit.res ? (
     <span className="muted">
       {submit.res.improved ? '🏅 New best' : `Best ★${submit.res.best.score}`}
@@ -496,20 +502,20 @@ export const Results = ({
           label="Results"
           className="result-card"
         >
-          <p className="rc-title">🌸 Garden complete</p>
-          <p className="rc-score" aria-label={`Score ${score.total}`}>
-            ★ {score.total}
+          <p className="rc-title">
+            <span>Garden complete</span>
           </p>
-          <ul className="rc-rows">
-            {rows.map(([icon, label, v]) => (
-              <li key={label}>
-                <span aria-hidden="true">{icon}</span>
-                <span>{label}</span>
-                <b>+{v}</b>
-              </li>
-            ))}
-          </ul>
-          <div className="rc-standing">{standing}</div>
+          <figure className="painting">
+            <div className="painting-frame">
+              <Board
+                game={game}
+                fixedCell={paintingCell}
+                dieEmoji={dieEmoji}
+                sprout={paintingSprout}
+              />
+            </div>
+            <figcaption className="plaque">{plaque}</figcaption>
+          </figure>
           {challengeLine && <p className="challenge-line">{challengeLine}</p>}
           {board?.standing && <StandingView s={board.standing} />}
           {board && !board.standing && board.entries.length > 0 && (

@@ -1373,35 +1373,84 @@ button {
   }
 }
 .rc-title {
-  margin: 0;
-  font-weight: 800;
-  color: var(--ok);
+  margin: -4px 0 8px;
+  text-align: center;
 }
-.rc-score {
-  margin: 0;
-  font-size: 2.6rem;
+/* ribbon banner */
+.rc-title span {
+  position: relative;
+  display: inline-block;
+  padding: 3px 20px 4px;
+  background: var(--ok);
+  color: #fffbe9;
   font-weight: 900;
-  text-shadow: 3px 3px 0 var(--sun);
+  font-size: 1.15rem;
+  letter-spacing: 0.02em;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  box-shadow: 0 3px 0 var(--ink);
 }
-.rc-rows {
-  list-style: none;
-  margin: 4px auto 6px;
-  padding: 0;
-  max-width: 220px;
+.rc-title span::before,
+.rc-title span::after {
+  content: '';
+  position: absolute;
+  top: 8px;
+  width: 14px;
+  height: 100%;
+  background: #3f6f3a;
+  border: 3px solid var(--ink);
+  z-index: -1;
 }
-.rc-rows li {
+.rc-title span::before {
+  left: -12px;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 40% 50%);
+}
+.rc-title span::after {
+  right: -12px;
+  clip-path: polygon(0 0, 100% 0, 60% 50%, 100% 100%, 0 100%);
+}
+
+/* the finished garden as a framed painting */
+.painting {
+  margin: 0 auto 8px;
   display: flex;
-  gap: 8px;
+  flex-direction: column;
   align-items: center;
-  padding: 2px 0;
-  border-bottom: 1px dashed var(--paper-2);
 }
-.rc-rows li span:nth-child(2) {
-  flex: 1;
-  text-align: left;
+.painting-frame {
+  padding: 5px;
+  background: #f7efd9; /* mat */
+  border: 6px solid #9a6a3c; /* wooden frame */
+  border-radius: 4px;
+  box-shadow:
+    inset 0 0 0 2px #7a5130,
+    0 0 0 2px var(--ink),
+    0 5px 0 2px var(--ink),
+    0 8px 14px rgba(0, 0, 0, 0.18);
 }
-.rc-standing {
-  min-height: 1.2em;
+.board-wrap.still {
+  flex: none;
+}
+.board-wrap.still .board {
+  margin: 0;
+  border-width: 2px;
+  border-radius: 3px;
+  box-shadow: none;
+}
+.board-wrap.still .die,
+.board-wrap.still .ghost {
+  pointer-events: none;
+}
+.plaque {
+  position: relative;
+  margin-top: -9px; /* screwed onto the bottom of the frame */
+  padding: 2px 12px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #5b3f22;
+  background: linear-gradient(#f3d98b, #d9b35c);
+  border: 2px solid var(--ink);
+  border-radius: 4px;
 }
 .result-card .leaderboard {
   margin: 6px auto;
@@ -1838,4 +1887,16 @@ body,
   padding: 3px;
   display: grid;
   pointer-events: none;
+}
+
+/* results card: the emoji choice fits one row */
+.result-card .emoji-pick {
+  flex-wrap: nowrap;
+  gap: 3px;
+}
+.result-card .emoji-opt {
+  width: 31px;
+  height: 31px;
+  font-size: 18px;
+  border-radius: 8px;
 }

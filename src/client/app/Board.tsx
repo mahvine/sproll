@@ -56,6 +56,7 @@ export const Board = ({
   celebrate = false,
   dieEmoji = null,
   sprout = null,
+  fixedCell,
 }: {
   game: Game;
   guide?: { x: number; y: number } | null;
@@ -64,9 +65,13 @@ export const Board = ({
   dieEmoji?: string | null;
   /** No dice left over: the one cell where the emoji sprouts instead. */
   sprout?: { x: number; y: number } | null;
+  /** Draw at this cell size, not interactive (the results card's painting). */
+  fixedCell?: number;
 }) => {
   const { puzzle, state, previews, selected, pending, hint, lastRoll } = game;
-  const { ref, cell } = useCellSize(puzzle.width, puzzle.height);
+  const { ref, cell: measuredCell } = useCellSize(puzzle.width, puzzle.height);
+  const cell = fixedCell ?? measuredCell;
+  const still = fixedCell !== undefined;
   const merging = new Set(pending.flatMap((g) => g.dieIds));
   const hintDir = hint?.kind === 'roll' ? hint.direction : null;
   // a ghost is drawn exactly as the die will look after that roll (face turn + leaf)
@@ -84,7 +89,11 @@ export const Board = ({
     for (const c of f.cells) featureAt.set(`${c.x},${c.y}`, f.id);
 
   return (
-    <div className="board-wrap" ref={ref}>
+    <div
+      className={`board-wrap ${still ? 'still' : ''}`}
+      ref={ref}
+      aria-hidden={still || undefined}
+    >
       <div
         className={`board ${game.bump % 2 ? 'bump-a' : game.bump > 0 ? 'bump-b' : ''} ${celebrate ? 'celebrate' : ''}`}
         style={style}
