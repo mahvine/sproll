@@ -1960,3 +1960,40 @@ body,
 .play.finished .board.framed .die {
   opacity: 1;
 }
+
+/* results card: compact comment prompt, so the framed board gets the room */
+.frame-overlay {
+  gap: 4px;
+}
+.frame-panel.sheet {
+  padding: 8px 10px 10px;
+}
+.frame-panel .post-ask {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.frame-panel .post-q {
+  margin: 0 0 4px;
+  font-size: 0.9rem;
+  line-height: 1.2;
+}
+.frame-panel .emoji-pick {
+  margin: 0 0 4px;
+}
+.frame-panel .words-input {
+  margin: 0 0 6px;
+  padding: 6px 12px;
+}
+.frame-panel .post-ask .row {
+  margin-top: 0;
+}
+.frame-panel .post-ask .btn {
+  min-height: 36px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+.frame-slot {
+  margin-bottom: 12px; /* room for the plaque under the frame */
+}
