@@ -390,7 +390,10 @@ export const Results = ({
 
   return (
     <>
-      <section className="result-bar" aria-label="Garden complete">
+      <section
+        className={`result-bar ${cardOpen ? 'under-card' : ''}`}
+        aria-label="Garden complete"
+      >
         <div className="result-score">
           {/* easter egg: tapping the score copies the emoji garden */}
           <button
@@ -510,7 +513,8 @@ export const Results = ({
             </p>
             <div className="frame-slot" ref={slotRef} />
             <div
-              className="sheet result-card frame-panel"
+              // once answered, no card: just the one button under the painting
+              className={`result-card frame-panel ${asking ? 'sheet' : 'bare'}`}
               onClick={(e) => e.stopPropagation()}
             >
               {challengeLine && (
@@ -671,13 +675,6 @@ export const Results = ({
                       🔔 Subscribe
                     </button>
                   )}
-                  <button
-                    className="btn round"
-                    onClick={() => setCardOpen(false)}
-                    aria-label="See my garden"
-                  >
-                    ✕
-                  </button>
                 </div>
               )}
             </div>
