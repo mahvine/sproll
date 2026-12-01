@@ -51,6 +51,17 @@ export const gardenRows = (
 export const puzzleTitle = (kind: 'daily' | 'level', n: number): string =>
   kind === 'level' ? `Level ${n}` : `#${n}`;
 
+/** One-line result posted as the comment; led by the emoji grown on the leftover dice. */
+export const resultLine = (
+  s: GameState,
+  p: Puzzle,
+  score: ScoreBreakdown,
+  title: string,
+  emoji?: string
+): string =>
+  `${emoji ? `${emoji} ` : ''}SPROLL ${title} ★${score.total} · 🎲${s.movesUsed}/${p.moveBudget} · ✨${score.harmony + score.biodiversity}`;
+
+/** Full result with the emoji garden grid (copied to the clipboard). */
 export const shareText = (
   s: GameState,
   p: Puzzle,
@@ -59,7 +70,7 @@ export const shareText = (
   spoiler = true,
   dieEmoji: string = DIE
 ): string => {
-  const head = `SPROLL ${title} ★${score.total} · 🎲${s.movesUsed}/${p.moveBudget} · ✨${score.harmony + score.biodiversity}`;
+  const head = resultLine(s, p, score, title);
   const rows = gardenRows(s, p, dieEmoji).map((r) =>
     spoiler ? `>!${r}!<` : r
   );

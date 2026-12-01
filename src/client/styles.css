@@ -1807,3 +1807,23 @@ body,
   background: #e7f5d9;
   transform: scale(1.08);
 }
+
+/* the score doubles as a hidden "copy my garden" button */
+.big-score.egg {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font-family: inherit;
+  line-height: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.big-score.egg:focus-visible {
+  outline: 2px solid #3f7d3a;
+  border-radius: 6px;
+}
+.big-score.egg:active {
+  transform: scale(0.95);
+}

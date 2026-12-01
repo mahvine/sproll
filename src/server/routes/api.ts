@@ -15,7 +15,7 @@ import {
   getRuleset,
   replay,
   puzzleTitle,
-  shareText,
+  resultLine,
 } from '../../shared/engine/index';
 import { isLeftoverEmoji } from '../../shared/engine/share';
 import {
@@ -313,12 +313,12 @@ api.post('/share', async (c) => {
   if (!replayed?.ok || !rules)
     return err(c, 400, 'NO_RESULT', 'Finish a garden first.');
   const state = replayed.value.state;
-  const text = shareText(
+  // just the result line; the emoji garden grid is a clipboard easter egg
+  const text = resultLine(
     state,
     daily.puzzle,
     calculateScore(state, daily.puzzle, rules),
     puzzleTitle(daily.kind ?? 'daily', daily.number),
-    true,
     emoji
   );
   try {

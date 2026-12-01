@@ -36,7 +36,7 @@ Written and tested in the browser, but not yet confirmed on Reddit itself.
 - [ ] **Play on phones**: iOS and Android Reddit apps plus desktop (inline 512 px view, fullscreen expand, sound, the corner sprout's visibility)
 - [ ] **Dark mode**: the post forces a parchment background; check it looks intentional
 - [ ] **Logged-out viewer**: game playable, ranking hidden gracefully
-- [ ] **Post comment**: works, spoiler rows render, and app-attributed comments start with `🌱 **u/name**'s garden`
+- [ ] **Post comment**: works, shows one result line led by the chosen emoji, and app-attributed comments start with `🌱 **u/name**'s garden`
 - [ ] **Daily post cron** fires at 00:05 UTC
 - [ ] **Leaderboard** with several accounts (ties share rank; percentile view from 30 players)
 - [ ] **Save and resume**: mid-round refresh resumes; a finished daily reopens to its garden and results without re-asking to comment
@@ -71,7 +71,7 @@ Written and tested in the browser, but not yet confirmed on Reddit itself.
 - [x] Inline post (no splash); daily post cron at 00:05 UTC; mod menu items
 - [x] Server-verified scores, personal best, leaderboard, save and resume, finished garden restored on return
 - [x] One rotating extra button on the results card: 🤝 Challenge a friend (share sheet + challenge link) · 🔔 Subscribe · ◀ Previous garden, picked by eligibility and a stable shuffle
-- [x] Post comment: 50 honest rotating prompts; only right after finishing; remembers what was posted; spoiler emoji grid; names the player if Reddit attributes it to the app
+- [x] Post comment: 50 honest rotating prompts; only right after finishing; remembers what was posted; leftover-dice emoji that sprouts live; emoji grid is a tap-the-score clipboard easter egg; names the player if Reddit attributes it to the app
 - [x] Play streak on the results card (score flair was tried and removed: one flair can't match each day's comments)
 
 **Engineering**

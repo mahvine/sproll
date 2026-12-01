@@ -7,6 +7,7 @@ import {
   gardenRows,
   replay,
   puzzleTitle,
+  resultLine,
   shareText,
   type Action,
 } from './index';
@@ -41,5 +42,11 @@ describe('share text', () => {
     const rows = gardenRows(s, p, '🌻').join('');
     expect(rows).not.toContain('🎲');
     expect([...rows.matchAll(/🌻/gu)]).toHaveLength(s.dice.length);
+  });
+  it('posts a single result line, led by the chosen emoji', () => {
+    const sc = calculateScore(s, p, RULESET_V1);
+    expect(resultLine(s, p, sc, '#7')).toMatch(/^SPROLL #7 ★\d+/);
+    expect(resultLine(s, p, sc, '#7', '🍄')).toMatch(/^🍄 SPROLL #7 ★\d+/);
+    expect(resultLine(s, p, sc, '#7')).not.toContain('\n');
   });
 });

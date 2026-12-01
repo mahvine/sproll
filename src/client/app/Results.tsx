@@ -214,7 +214,7 @@ export const Results = ({
   const copyResult = async () => {
     try {
       await navigator.clipboard.writeText(clipboardText);
-      showToast('Result copied 📋');
+      showToast('Garden copied 📋');
     } catch {
       showToast('Could not copy right now');
     }
@@ -349,9 +349,14 @@ export const Results = ({
       ) : (
         <section className="result-bar" aria-label="Garden complete">
           <div className="result-score">
-            <span className="big-score" aria-label={`Score ${score.total}`}>
+            {/* easter egg: tapping the score copies the emoji garden */}
+            <button
+              className="big-score egg"
+              onClick={() => void copyResult()}
+              aria-label={`Score ${score.total}. Copy my garden`}
+            >
               ★ {score.total}
-            </span>
+            </button>
             <span className="breakdown">
               <span aria-label={`Gardens ${score.base}`}>
                 <span aria-hidden="true">🌿</span>
