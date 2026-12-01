@@ -92,4 +92,28 @@ export type ShareResponse = {
   asPlayer?: boolean;
 };
 
+/** Realtime message on a post's channel when someone posts their garden. */
+export type LiveGrowth = {
+  emoji: string;
+  user: string;
+  score: number;
+  /** Sender's user id, so a player's own message can be skipped. */
+  t2: string;
+};
+export const isLiveGrowth = (x: unknown): x is LiveGrowth =>
+  typeof x === 'object' &&
+  x !== null &&
+  'emoji' in x &&
+  typeof x.emoji === 'string' &&
+  x.emoji.length <= 16 &&
+  'user' in x &&
+  typeof x.user === 'string' &&
+  'score' in x &&
+  typeof x.score === 'number' &&
+  't2' in x &&
+  typeof x.t2 === 'string';
+/** Realtime channel for one post (letters, digits and underscores only). */
+export const liveChannel = (postId: string): string =>
+  `garden_${postId.replace(/[^a-zA-Z0-9_]/g, '')}`;
+
 export type ErrorResponse = { type: 'error'; code: string; message: string };

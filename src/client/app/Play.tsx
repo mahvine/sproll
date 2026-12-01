@@ -16,6 +16,7 @@ import { HarmonyButton } from './HarmonyLegend';
 import { DiePips, GardenIcon } from './art';
 import { featureSeed } from './seed';
 import { Results } from './Results';
+import { LiveGrowths } from './LiveGrowths';
 import { useGame } from './useGame';
 import type { Challenge } from './resultAction';
 import { SoundButton } from './SoundButton';
@@ -314,6 +315,7 @@ export const Play = (props: Props) => {
         celebrate={celebrating}
         dieEmoji={state.status === 'FINISHED' ? dieEmoji : null}
       />
+      {ranked && <LiveGrowths />}
 
       {state.status === 'FINISHED' ? (
         <Results
