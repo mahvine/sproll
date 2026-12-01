@@ -19,7 +19,7 @@ const k = {
   onboarded: (userId: string) => `onboarded:${userId}`,
   streak: (userId: string) => `streak:${userId}`,
   board: (dailyId: string) => `lb:${dailyId}`,
-  rate: (userId: string) => `rate:${userId}`,
+  rate: (action: RateAction, userId: string) => `rate:${action}:${userId}`,
 };
 
 const DRAFT_TTL = 3 * 86_400;
@@ -236,14 +236,28 @@ export const topEntries = async (
 };
 
 /** Fixed-window rate limit; returns false when exceeded. */
+export type RateAction = 'draft' | 'submit' | 'share';
+
+/** Requests allowed per player per minute, counted separately for each action. */
+export const RATE_LIMITS: Readonly<Record<RateAction, number>> = {
+  draft: 120,
+  submit: 20,
+  share: 5,
+};
+
+/**
+ * Fixed-window rate limit, one counter per action. (A single shared counter
+ * let progress saves during play use up the comment limit: the first
+ * "Post comment" after a round got 429.)
+ */
 export const allowRequest = async (
   userId: string,
-  limitPerMinute: number
+  action: RateAction
 ): Promise<boolean> => {
-  const key = `${k.rate(userId)}:${Math.floor(Date.now() / 60_000)}`;
+  const key = `${k.rate(action, userId)}:${Math.floor(Date.now() / 60_000)}`;
   const n = await redis.incrBy(key, 1);
   if (n === 1) await redis.expire(key, 120);
-  return n <= limitPerMinute;
+  return n <= RATE_LIMITS[action];
 };
 
 /**

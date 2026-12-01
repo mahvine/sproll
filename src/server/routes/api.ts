@@ -149,7 +149,7 @@ api.get('/init', async (c) => {
 api.post('/draft', async (c) => {
   const userId = context.userId;
   if (!userId) return err(c, 401, 'LOGIN_REQUIRED', 'Log in to save progress.');
-  if (!(await allowRequest(userId, 60)))
+  if (!(await allowRequest(userId, 'draft')))
     return err(c, 429, 'RATE_LIMITED', 'Slow down a little.');
   let body: unknown;
   try {
@@ -169,7 +169,7 @@ api.post('/submit', async (c) => {
   const userId = context.userId;
   if (!userId)
     return err(c, 401, 'LOGIN_REQUIRED', 'Log in to submit a ranked garden.');
-  if (!(await allowRequest(userId, 20)))
+  if (!(await allowRequest(userId, 'submit')))
     return err(c, 429, 'RATE_LIMITED', 'Slow down a little.');
   let body: unknown;
   try {
@@ -271,7 +271,7 @@ api.get('/leaderboard', async (c) => {
 api.post('/share', async (c) => {
   const userId = context.userId;
   if (!userId) return err(c, 401, 'LOGIN_REQUIRED', 'Log in to share.');
-  if (!(await allowRequest(userId, 5)))
+  if (!(await allowRequest(userId, 'share')))
     return err(c, 429, 'RATE_LIMITED', 'Slow down a little.');
   let body: unknown;
   try {
