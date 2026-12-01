@@ -10,14 +10,8 @@ import type {
   ShareResponse,
   SubmitResponse,
 } from '../../shared/api';
-import {
-  calculateScore,
-  getRuleset,
-  replay,
-  puzzleTitle,
-  resultLine,
-} from '../../shared/engine/index';
-import { isLeftoverEmoji } from '../../shared/engine/share';
+import { getRuleset, replay } from '../../shared/engine/index';
+import { commentLine, isGrowable } from '../../shared/growables';
 import {
   isDateString,
   levelId,
@@ -301,11 +295,10 @@ api.post('/share', async (c) => {
     typeof body === 'object' && body !== null
       ? (body as { emoji?: unknown }).emoji
       : undefined;
-  const emoji = isLeftoverEmoji(rawEmoji) ? rawEmoji : undefined;
+  const emoji = isGrowable(rawEmoji) ? rawEmoji : undefined;
   // an update keeps the emoji they chose before unless they picked a new one
   const savedEmoji = await loadLeftoverEmoji(daily.dailyId, userId);
-  const lineEmoji =
-    emoji ?? (isLeftoverEmoji(savedEmoji) ? savedEmoji : undefined);
+  const lineEmoji = emoji ?? (isGrowable(savedEmoji) ? savedEmoji : undefined);
   const already = await lastShared(daily.dailyId, userId);
   if (already && already.score >= best.score)
     return c.json<ShareResponse>({
@@ -320,13 +313,11 @@ api.post('/share', async (c) => {
   if (!replayed?.ok || !rules)
     return err(c, 400, 'NO_RESULT', 'Finish a garden first.');
   const state = replayed.value.state;
-  // just the result line; the emoji garden grid is a clipboard easter egg
-  const text = resultLine(
-    state,
-    daily.puzzle,
-    calculateScore(state, daily.puzzle, rules),
-    puzzleTitle(daily.kind ?? 'daily', daily.number),
-    lineEmoji
+  // a playful line about what grew, no stats (the grid is a clipboard easter egg)
+  const text = commentLine(
+    lineEmoji,
+    state.dice.length,
+    `${daily.dailyId}:${userId}`
   );
   const player = best.username;
   // the app account wrote it (app not yet approved): name the player in it
@@ -369,7 +360,7 @@ api.post('/share', async (c) => {
       // the player wrote it (the app can't edit theirs): reply under it
       await reddit.submitComment({
         id: old.id,
-        text: `New best ⬆️ ${text}`,
+        text: `New best ⬆️ ★${best.score}! ${text}`,
         runAs: 'USER',
       });
       return await done(old.id, old.permalink ?? null, true, true);

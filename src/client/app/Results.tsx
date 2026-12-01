@@ -6,10 +6,8 @@ import type {
   SubmitResponse,
 } from '../../shared/api';
 import type { Game } from './useGame';
-import {
-  LEFTOVER_EMOJI,
-  shareText as buildShareText,
-} from '../../shared/engine/share';
+import { shareText as buildShareText } from '../../shared/engine/share';
+import { growableChoices } from '../../shared/growables';
 import { api } from './api';
 import { HarmonyButton } from './HarmonyLegend';
 import { Popup } from './Popup';
@@ -126,6 +124,9 @@ export const Results = ({
   );
   // leftover dice: pick what grows there; previewed on the board right away
   const leftovers = state.dice.length;
+  const choices = growableChoices(
+    `${ranked?.dailyId ?? puzzle.id}:${score.total}`
+  );
   const [savedEmoji] = useState(dieEmoji);
   const [picked, setPicked] = useState<string | null>(null);
   // choosing: the card steps aside so the dice sprout on the board in view
@@ -310,7 +311,7 @@ export const Results = ({
         role="group"
         aria-label="Grow on leftover dice"
       >
-        {LEFTOVER_EMOJI.map((e) => (
+        {choices.map((e) => (
           <button
             key={e}
             className={`emoji-opt ${picked === e ? 'on' : ''}`}
@@ -463,7 +464,7 @@ export const Results = ({
                         role="group"
                         aria-label="Grow on leftover dice"
                       >
-                        {LEFTOVER_EMOJI.map((e) => (
+                        {choices.map((e) => (
                           <button
                             key={e}
                             className={`emoji-opt ${picked === e ? 'on' : ''}`}

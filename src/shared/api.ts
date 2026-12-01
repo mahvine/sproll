@@ -82,7 +82,7 @@ export type LeaderboardResponse = {
   standing?: Standing;
 };
 
-/** emoji: one of LEFTOVER_EMOJI, grown on the garden's leftover dice. */
+/** emoji: one of GROWABLES, grown on the garden's leftover dice. */
 export type ShareRequest = { dailyId: string; emoji?: string };
 export type ShareResponse = {
   type: 'share';

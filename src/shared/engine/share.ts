@@ -12,20 +12,6 @@ const EMPTY = '🟩';
 const DIE = '🎲';
 const ROCK = '🪨';
 
-/** What a player can grow on their leftover dice (chosen when commenting). */
-export const LEFTOVER_EMOJI = [
-  '🌻',
-  '🍄',
-  '🐝',
-  '🌵',
-  '🍓',
-  '🐸',
-  '🌈',
-  '🦋',
-] as const;
-export const isLeftoverEmoji = (e: unknown): e is string =>
-  typeof e === 'string' && (LEFTOVER_EMOJI as readonly string[]).includes(e);
-
 /** Emoji rows of the garden, one string per board row (Wordle-style). */
 export const gardenRows = (
   s: GameState,

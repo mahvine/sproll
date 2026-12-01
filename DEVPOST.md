@@ -33,7 +33,7 @@ Around the puzzle:
 - **A daily ritual:** a new garden posts itself every day, with a weekly difficulty curve from a gentle 🌱 Monday to a 🌸 Sunday cherry grove.
 - **Plays right in the feed:** the game runs inline in the post, with no splash screen to tap through.
 - **Wordless onboarding:** a one-page picture guide and a little 👆 hand for the first roll; a 💡 hint that always knows a way to finish; undo that takes back a whole turn.
-- **Community:** results are verified on the server, with a leaderboard that switches to a percentile view (with an honest count of ties) once 30+ people have played. Players post their result to the comments and choose an emoji that sprouts live on their leftover dice, so every garden ends up a little different. Tapping the score copies the garden as a Wordle-style emoji grid, and players build a 🔥 daily streak.
+- **Community:** results are verified on the server, with a leaderboard that switches to a percentile view (with an honest count of ties) once 30+ people have played. Players choose an emoji that sprouts live on their leftover dice and post a playful line about it that invites replies ("🐸🐸 Two frogs hopped in my garden. What should I name them?"), so every garden ends up a little different. Tapping the score copies the garden as a Wordle-style emoji grid, and players build a 🔥 daily streak.
 - **Cozy feel:** original hand-drawn style art that sways and ripples, a tumbling roll animation, a petal burst when you finish, and gentle generated music.
 
 ## How we built it
