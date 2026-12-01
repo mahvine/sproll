@@ -37,4 +37,9 @@ describe('share text', () => {
       shareText(s, p, calculateScore(s, p, RULESET_V1), 'Level 7', false)
     ).not.toContain('>!');
   });
+  it('grows the chosen emoji on leftover dice', () => {
+    const rows = gardenRows(s, p, '🌻').join('');
+    expect(rows).not.toContain('🎲');
+    expect([...rows.matchAll(/🌻/gu)]).toHaveLength(s.dice.length);
+  });
 });

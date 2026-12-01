@@ -12,13 +12,31 @@ const EMPTY = '🟩';
 const DIE = '🎲';
 const ROCK = '🪨';
 
+/** What a player can grow on their leftover dice (chosen when commenting). */
+export const LEFTOVER_EMOJI = [
+  '🌻',
+  '🍄',
+  '🐝',
+  '🌵',
+  '🍓',
+  '🐸',
+  '🌈',
+  '🦋',
+] as const;
+export const isLeftoverEmoji = (e: unknown): e is string =>
+  typeof e === 'string' && (LEFTOVER_EMOJI as readonly string[]).includes(e);
+
 /** Emoji rows of the garden, one string per board row (Wordle-style). */
-export const gardenRows = (s: GameState, p: Puzzle): string[] => {
+export const gardenRows = (
+  s: GameState,
+  p: Puzzle,
+  dieEmoji: string = DIE
+): string[] => {
   const grid: string[][] = Array.from({ length: p.height }, () =>
     Array<string>(p.width).fill(EMPTY)
   );
   for (const c of p.blockedCells) grid[c.y]![c.x] = ROCK;
-  for (const d of s.dice) grid[d.y]![d.x] = DIE;
+  for (const d of s.dice) grid[d.y]![d.x] = dieEmoji;
   for (const f of s.features)
     for (const c of f.cells) grid[c.y]![c.x] = FEATURE_EMOJI[f.type];
   return grid.map((row) => row.join(''));
@@ -38,9 +56,12 @@ export const shareText = (
   p: Puzzle,
   score: ScoreBreakdown,
   title: string,
-  spoiler = true
+  spoiler = true,
+  dieEmoji: string = DIE
 ): string => {
   const head = `SPROLL ${title} ★${score.total} · 🎲${s.movesUsed}/${p.moveBudget} · ✨${score.harmony + score.biodiversity}`;
-  const rows = gardenRows(s, p).map((r) => (spoiler ? `>!${r}!<` : r));
+  const rows = gardenRows(s, p, dieEmoji).map((r) =>
+    spoiler ? `>!${r}!<` : r
+  );
   return [head, '', ...rows.map((r) => `${r}  `)].join('\n');
 };

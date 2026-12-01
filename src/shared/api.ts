@@ -37,6 +37,8 @@ export type InitResponse = {
   guide: Action[] | null;
   /** The comment this player already posted for this puzzle (and the score it showed). */
   shared: { score: number; url: string | null } | null;
+  /** Emoji growing on this player's leftover dice (chosen when they commented). */
+  leftoverEmoji: string | null;
   /** The nearest earlier puzzle that has a post in this subreddit (previous day, or previous level). */
   prev: { label: string; url: string } | null;
   /** True once this player subscribed through SPROLL's button. */
@@ -80,7 +82,8 @@ export type LeaderboardResponse = {
   standing?: Standing;
 };
 
-export type ShareRequest = { dailyId: string };
+/** emoji: one of LEFTOVER_EMOJI, grown on the garden's leftover dice. */
+export type ShareRequest = { dailyId: string; emoji?: string };
 export type ShareResponse = {
   type: 'share';
   commentUrl: string | null;

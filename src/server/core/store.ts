@@ -23,6 +23,8 @@ const k = {
   bestLog: (dailyId: string, userId: string) => `bestlog:${dailyId}:${userId}`,
   shared: (dailyId: string, userId: string) => `shared:${dailyId}:${userId}`,
   onboarded: (userId: string) => `onboarded:${userId}`,
+  leftover: (dailyId: string, userId: string) =>
+    `leftover:${dailyId}:${userId}`,
   streak: (userId: string) => `streak:${userId}`,
   board: (dailyId: string) => `lb:${dailyId}`,
   rate: (action: RateAction, userId: string) => `rate:${action}:${userId}`,
@@ -141,6 +143,18 @@ export const recordShared = (
   redis.set(k.shared(dailyId, userId), JSON.stringify({ score, url }), {
     expiration: new Date(Date.now() + 7 * 86_400_000),
   });
+
+/** Emoji this player grows on the leftover dice of their garden (set when commenting). */
+export const loadLeftoverEmoji = async (
+  dailyId: string,
+  userId: string
+): Promise<string | null> =>
+  (await redis.get(k.leftover(dailyId, userId))) ?? null;
+export const saveLeftoverEmoji = (
+  dailyId: string,
+  userId: string,
+  emoji: string
+) => redis.set(k.leftover(dailyId, userId), emoji);
 
 export const clearDraft = (dailyId: string, userId: string) =>
   redis.del(k.draft(dailyId, userId));

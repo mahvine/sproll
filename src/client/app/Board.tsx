@@ -54,10 +54,13 @@ export const Board = ({
   game,
   guide = null,
   celebrate = false,
+  dieEmoji = null,
 }: {
   game: Game;
   guide?: { x: number; y: number } | null;
   celebrate?: boolean;
+  /** Finished garden: leftover dice show this emoji instead of pips. */
+  dieEmoji?: string | null;
 }) => {
   const { puzzle, state, previews, selected, pending, hint, lastRoll } = game;
   const { ref, cell } = useCellSize(puzzle.width, puzzle.height);
@@ -181,7 +184,11 @@ export const Board = ({
               aria-pressed={isSel}
               aria-label={`Die showing ${t} at column ${d.x + 1}, row ${d.y + 1}${isSel ? ', selected' : ''}${isMerging ? ', merging; tap to keep rolling' : ''}. Rolls up: ${DIRECTIONS.map((dir) => `${DIR_NAME[dir]} ${previewTop(d.orientation, dir)}`).join(', ')}`}
             >
-              {tumble ? (
+              {dieEmoji ? (
+                <span className="die-inner die-emoji" aria-hidden="true">
+                  {dieEmoji}
+                </span>
+              ) : tumble ? (
                 // cube roll: the old top face tips over the leading edge while the new one rolls up
                 <span
                   key={`roll${tumble.seq}`}

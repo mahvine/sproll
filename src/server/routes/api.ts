@@ -17,6 +17,7 @@ import {
   puzzleTitle,
   shareText,
 } from '../../shared/engine/index';
+import { isLeftoverEmoji } from '../../shared/engine/share';
 import {
   isDateString,
   levelId,
@@ -33,6 +34,8 @@ import {
   clearDraft,
   isOnboarded,
   lastShared,
+  loadLeftoverEmoji,
+  saveLeftoverEmoji,
   loadBestActions,
   markOnboarded,
   recordShared,
@@ -113,16 +116,18 @@ api.get('/init', async (c) => {
     const username = userId
       ? ((await reddit.getCurrentUsername()) ?? null)
       : null;
-    const [draft, best, bestActions, rank, onboarded, shared] = userId
-      ? await Promise.all([
-          loadDraft(daily.dailyId, userId),
-          loadBest(daily.dailyId, userId),
-          loadBestActions(daily.dailyId, userId),
-          rankOf(daily.dailyId, userId),
-          isOnboarded(userId),
-          lastShared(daily.dailyId, userId),
-        ])
-      : [null, null, null, null, false, null];
+    const [draft, best, bestActions, rank, onboarded, shared, leftoverEmoji] =
+      userId
+        ? await Promise.all([
+            loadDraft(daily.dailyId, userId),
+            loadBest(daily.dailyId, userId),
+            loadBestActions(daily.dailyId, userId),
+            rankOf(daily.dailyId, userId),
+            isOnboarded(userId),
+            lastShared(daily.dailyId, userId),
+            loadLeftoverEmoji(daily.dailyId, userId),
+          ])
+        : [null, null, null, null, false, null, null];
     return c.json<InitResponse>({
       type: 'init',
       dailyId: daily.dailyId,
@@ -140,6 +145,7 @@ api.get('/init', async (c) => {
       rank,
       guide: guideFor(daily),
       shared,
+      leftoverEmoji,
       prev: await previousPuzzleLink(daily, context.subredditName, userId),
       subscribed: userId
         ? await subscribedViaApp(context.subredditName, userId)
@@ -288,6 +294,11 @@ api.post('/share', async (c) => {
   const postId = context.postId ?? (await postForDaily(daily.dailyId));
   if (!postId || !postId.startsWith('t3_'))
     return err(c, 404, 'NO_POST', 'No post to comment on.');
+  const rawEmoji =
+    typeof body === 'object' && body !== null
+      ? (body as { emoji?: unknown }).emoji
+      : undefined;
+  const emoji = isLeftoverEmoji(rawEmoji) ? rawEmoji : undefined;
   const already = await lastShared(daily.dailyId, userId);
   if (already && already.score >= best.score)
     return c.json<ShareResponse>({
@@ -306,7 +317,9 @@ api.post('/share', async (c) => {
     state,
     daily.puzzle,
     calculateScore(state, daily.puzzle, rules),
-    puzzleTitle(daily.kind ?? 'daily', daily.number)
+    puzzleTitle(daily.kind ?? 'daily', daily.number),
+    true,
+    emoji
   );
   try {
     const comment = await reddit.submitComment({
@@ -328,6 +341,7 @@ api.post('/share', async (c) => {
     }
     const url = comment.permalink ?? null;
     await recordShared(daily.dailyId, userId, best.score, url);
+    if (emoji) await saveLeftoverEmoji(daily.dailyId, userId, emoji);
     return c.json<ShareResponse>({
       type: 'share',
       commentUrl: url,

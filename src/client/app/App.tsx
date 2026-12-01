@@ -144,6 +144,7 @@ export const App = () => {
         }
         shared={init.shared}
         prev={init.prev}
+        leftoverEmoji={init.leftoverEmoji}
         username={init.username}
         subscribed={init.subscribed}
         challenge={challenge}

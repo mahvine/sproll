@@ -6,7 +6,10 @@ import type {
   SubmitResponse,
 } from '../../shared/api';
 import type { Game } from './useGame';
-import { shareText as buildShareText } from '../../shared/engine/share';
+import {
+  LEFTOVER_EMOJI,
+  shareText as buildShareText,
+} from '../../shared/engine/share';
 import { api } from './api';
 import { HarmonyButton } from './HarmonyLegend';
 import { Popup } from './Popup';
@@ -28,6 +31,9 @@ type Props = {
   username: string | null;
   subscribed: boolean;
   challenge: Challenge | null;
+  /** Emoji on the leftover dice (saved, or the one being previewed). */
+  dieEmoji: string | null;
+  onDieEmoji: (emoji: string | null) => void;
   onReplay: () => void;
   /** ms before the results card opens by itself; null opens it immediately. */
   cardDelay: number | null;
@@ -45,6 +51,8 @@ export const Results = ({
   username,
   subscribed,
   challenge,
+  dieEmoji,
+  onDieEmoji,
 }: Props) => {
   const { score, state, puzzle, session } = game;
   const [submit, setSubmit] = useState<{
@@ -113,8 +121,18 @@ export const Results = ({
     puzzle,
     score,
     ranked?.title ?? '',
-    false
+    false,
+    dieEmoji ?? undefined
   );
+  // leftover dice: pick what grows there; previewed on the board right away
+  const leftovers = state.dice.length;
+  const [savedEmoji] = useState(dieEmoji);
+  const [picked, setPicked] = useState<string | null>(null);
+  const pick = (e: string) => {
+    const next = picked === e ? null : e;
+    setPicked(next);
+    onDieEmoji(next ?? savedEmoji);
+  };
 
   // ---- post as a comment: honest prompt, explicit "Post comment" / "Not now" ----
   const [post, setPost] = useState<
@@ -153,7 +171,10 @@ export const Results = ({
     setSharing(true);
     setPost({ status: 'posting' });
     try {
-      const res = await api.share({ dailyId: ranked.dailyId });
+      const res = await api.share({
+        dailyId: ranked.dailyId,
+        ...(picked ? { emoji: picked } : {}),
+      });
       setPost({
         status: 'posted',
         url: res.commentUrl,
@@ -367,8 +388,28 @@ export const Results = ({
                     <p className="post-q">
                       {beatPosted && postedScore
                         ? `You beat your posted score (★${postedScore.score})! Update the thread?`
-                        : prompt}
+                        : leftovers > 0
+                          ? `${'🎲'.repeat(Math.min(leftovers, 5))} ${leftovers === 1 ? '1 die' : `${leftovers} dice`} left over. What should grow there?`
+                          : prompt}
                     </p>
+                    {leftovers > 0 && (
+                      <div
+                        className="emoji-pick"
+                        role="group"
+                        aria-label="Grow on leftover dice"
+                      >
+                        {LEFTOVER_EMOJI.map((e) => (
+                          <button
+                            key={e}
+                            className={`emoji-opt ${picked === e ? 'on' : ''}`}
+                            onClick={() => pick(e)}
+                            aria-pressed={picked === e}
+                          >
+                            {e}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                     <div className="row">
                       <button
                         className="btn primary"
@@ -379,7 +420,11 @@ export const Results = ({
                       </button>
                       <button
                         className="btn"
-                        onClick={() => setPost({ status: 'declined' })}
+                        onClick={() => {
+                          setPost({ status: 'declined' });
+                          setPicked(null);
+                          onDieEmoji(savedEmoji);
+                        }}
                       >
                         Not now
                       </button>

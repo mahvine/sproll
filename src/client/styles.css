@@ -735,6 +735,24 @@ button {
   opacity: 0.35;
   pointer-events: none;
 }
+/* ...unless something grows there now */
+.play.finished .die:has(.die-emoji) {
+  opacity: 1;
+}
+.die-emoji {
+  animation: emoji-grow 0.35s ease-out;
+}
+@keyframes emoji-grow {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .die-emoji {
+    animation: none;
+  }
+}
 .result-bar {
   display: flex;
   align-items: center;
@@ -1715,4 +1733,33 @@ body,
   margin: 4px 0 0;
   font-weight: 700;
   color: var(--ok);
+}
+
+/* leftover dice wearing the emoji the player chose */
+.die-emoji {
+  display: grid;
+  place-items: center;
+  font-size: calc(var(--cell) * 0.6);
+  line-height: 1;
+}
+.emoji-pick {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  margin: 2px 0 8px;
+}
+.emoji-opt {
+  font-size: 20px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 2px solid transparent;
+  background: rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+}
+.emoji-opt.on {
+  border-color: #3f7d3a;
+  background: #e7f5d9;
+  transform: scale(1.08);
 }

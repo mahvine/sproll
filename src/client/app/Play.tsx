@@ -41,6 +41,8 @@ type Props = {
   /** Comment already posted for this puzzle (score shown in it). */
   shared?: { score: number; url: string | null } | null;
   prev?: { label: string; url: string } | null;
+  /** Emoji already growing on this player's leftover dice. */
+  leftoverEmoji?: string | null;
   username?: string | null;
   subscribed?: boolean;
   /** Opened from a friend's challenge link for this puzzle. */
@@ -207,6 +209,10 @@ export const Play = (props: Props) => {
     return () => window.clearTimeout(t);
   }, [finishedHere, motion]);
   const endCelebration = useCallback(() => setCelebrating(false), []);
+  // leftover dice: the emoji growing there (saved, or previewed while choosing)
+  const [dieEmoji, setDieEmoji] = useState<string | null>(
+    props.leftoverEmoji ?? null
+  );
   const cardDelay = !finishedHere ? null : motion ? 2400 : 300;
 
   // chips lag behind until the flying ✓ lands
@@ -302,7 +308,12 @@ export const Play = (props: Props) => {
         </div>
       </section>
 
-      <Board game={game} guide={guide} celebrate={celebrating} />
+      <Board
+        game={game}
+        guide={guide}
+        celebrate={celebrating}
+        dieEmoji={state.status === 'FINISHED' ? dieEmoji : null}
+      />
 
       {state.status === 'FINISHED' ? (
         <Results
@@ -315,6 +326,8 @@ export const Play = (props: Props) => {
           username={props.username ?? null}
           subscribed={props.subscribed ?? false}
           challenge={props.challenge ?? null}
+          dieEmoji={dieEmoji}
+          onDieEmoji={setDieEmoji}
           onReplay={props.onNext}
         />
       ) : (
