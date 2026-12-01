@@ -390,10 +390,7 @@ export const Results = ({
 
   return (
     <>
-      <section
-        className={`result-bar ${cardOpen ? 'under-card' : ''}`}
-        aria-label="Garden complete"
-      >
+      <section className="result-bar" aria-label="Garden complete">
         <div className="result-score">
           {/* easter egg: tapping the score copies the emoji garden */}
           <button

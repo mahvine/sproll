@@ -2021,7 +2021,3 @@ body,
   border: 0;
   background: none;
 }
-/* the card's own buttons take this spot while it's open */
-.result-bar.under-card {
-  visibility: hidden;
-}
