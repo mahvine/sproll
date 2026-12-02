@@ -98,7 +98,7 @@ export const HowToPlay = ({ onClose }: { onClose: () => void }) => (
         </span>
         <div className="htp-stack">
           <p>
-            <b>Merge same numbers</b> to grow a 🌱
+            <b>Merge by numbers</b> to grow a 🌱
           </p>
           <div className="htp-rows">
             <MatchRow face={2} type={2} label="2 twos grow flowers" />
