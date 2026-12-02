@@ -12,7 +12,6 @@ import { Board, type Slot } from './Board';
 import { HowToPlay } from './HowToPlay';
 import { Celebration, FlyingChecks } from './Effects';
 import { measureFlight, usePops, type Flight } from './effectsUtil';
-import { HarmonyButton } from './HarmonyLegend';
 import { DiePips, GardenIcon } from './art';
 import { featureSeed } from './seed';
 import { Results } from './Results';
@@ -64,7 +63,7 @@ type Props = {
 export const Play = (props: Props) => {
   const { puzzle, ranked } = props;
   const game = useGame(puzzle, props.initialActions, props.guide ?? null);
-  const { state, objectives, score, remaining } = game;
+  const { state, objectives, remaining } = game;
   const [confirmRestart, setConfirmRestart] = useState(false);
 
   // First-run guide: a hand taps a good die, then the ghost to roll it into.
@@ -306,11 +305,6 @@ export const Play = (props: Props) => {
           >
             <span aria-hidden="true">🎲</span>
             <span className="num n2">{remaining}</span>
-          </span>
-          <HarmonyButton score={score} rules={game.rules} className="counter" />
-          <span className="counter" aria-label={`Score ${score.total}`}>
-            <span aria-hidden="true">★</span>
-            <span className="num n4">{score.total}</span>
           </span>
         </div>
       </section>
