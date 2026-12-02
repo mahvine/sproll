@@ -42,7 +42,7 @@ Written and tested in the browser, but not yet confirmed on Reddit itself.
 - [ ] **Save and resume**: mid-round refresh resumes; a finished daily reopens to its garden and results without re-asking to comment
 - [ ] **Share image**: upload `assets/share.png` to Reddit and paste its i.redd.it link into the app setting **Share image URL** (applies to new posts)
 - [ ] **Hint worker** loads inside Reddit's webview (falls back to the main thread if not)
-- [ ] **Results-card extra button** on a phone: 🤝 Challenge a friend opens the share sheet (Messenger/Viber), the link opens with the challenge toast and a 'You beat u/x' line; 🔔 Subscribe works (needs the `SUBSCRIBE_TO_SUBREDDIT` user permission, which may also be attributed to the app before approval)
+- [ ] **Results-card extra button** on a phone: 🤝 Challenge a friend opens the share sheet (Messenger/Viber), the link opens with the challenge toast and a 'You beat u/x' line; 🔔 Subscribe: Reddit currently refuses it ("permission not granted for subscribe to subreddit") until the app's user actions are approved; the button then opens the subreddit so the player can tap Join
 - [ ] Ask in r/Devvit or the Devvit Discord whether hackathon apps can get user-action approval, so comments come from the player during judging
 - [ ] Playtest the hard days (🌳 Fri–Sat, 🌸 Sun) and a spread of levels (e.g. 1, 5, 10, 18, 26) for fairness
 

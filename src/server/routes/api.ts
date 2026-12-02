@@ -446,6 +446,8 @@ api.post('/subscribe', async (c) => {
       e instanceof Error
         ? e.message.split('\n')[0]!.slice(0, 160)
         : 'unknown error';
+    // until Reddit approves the app's user actions it may refuse this
+    // ("permission not granted"); the client then opens the subreddit instead
     return err(c, 500, 'SUBSCRIBE_FAILED', `Could not subscribe: ${reason}`);
   }
 });

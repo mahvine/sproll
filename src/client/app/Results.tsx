@@ -5,7 +5,12 @@ import {
   useRef,
   useState,
 } from 'react';
-import { navigateTo, showShareSheet, showToast } from '@devvit/web/client';
+import {
+  context,
+  navigateTo,
+  showShareSheet,
+  showToast,
+} from '@devvit/web/client';
 import type {
   BestResult,
   LeaderboardResponse,
@@ -24,7 +29,7 @@ import {
   WORDS_MAX,
   growableChoices,
 } from '../../shared/growables';
-import { api } from './api';
+import { api, ApiError } from './api';
 import { HarmonyButton } from './HarmonyLegend';
 import { Popup } from './Popup';
 import { pickPrompt } from './sharePrompts';
@@ -56,6 +61,15 @@ type Props = {
   onReplay: () => void;
   /** ms before the results card opens by itself; null opens it immediately. */
   cardDelay: number | null;
+};
+
+/** The subreddit this post lives in (unknown outside Reddit). */
+const currentSubreddit = (): string | undefined => {
+  try {
+    return context.subredditName ?? undefined;
+  } catch {
+    return undefined;
+  }
 };
 
 /** The last single emoji in what was typed (keyboards may add more than one). */
@@ -345,9 +359,17 @@ export const Results = ({
       setJoined(true);
       showToast(`Subscribed to r/${res.subreddit} 🌱`);
     } catch (e) {
-      showToast(
-        e instanceof Error ? e.message : 'Could not subscribe right now'
-      );
+      // Reddit can refuse the app subscribing for the player (user actions
+      // not approved yet): open the subreddit so they can tap Join themselves
+      const sub = currentSubreddit();
+      if (e instanceof ApiError && e.code === 'SUBSCRIBE_FAILED' && sub) {
+        showToast(`Opening r/${sub}: tap Join there 🌱`);
+        navigateTo(`https://www.reddit.com/r/${sub}/`);
+      } else {
+        showToast(
+          e instanceof Error ? e.message : 'Could not subscribe right now'
+        );
+      }
     } finally {
       setJoining(false);
     }
