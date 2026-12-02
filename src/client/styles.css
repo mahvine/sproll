@@ -955,14 +955,13 @@ button {
   top: 0;
   width: var(--cell);
   height: var(--cell);
+  display: grid;
+  place-items: center; /* the hand sits in the middle of the die */
   z-index: 90;
   pointer-events: none;
   transition: transform 350ms ease;
 }
 .guide-hand span {
-  position: absolute;
-  left: 38%;
-  top: 36%;
   font-size: calc(var(--cell) * 0.48);
   line-height: 1;
   filter: drop-shadow(0 2px 0 rgba(43, 33, 24, 0.5));

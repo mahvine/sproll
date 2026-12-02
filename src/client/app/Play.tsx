@@ -66,7 +66,7 @@ export const Play = (props: Props) => {
   const { state, objectives, remaining } = game;
   const [confirmRestart, setConfirmRestart] = useState(false);
 
-  // First-run guide: a hand taps a good die, then the ghost to roll it into.
+  // First-run guide: a hand taps a good die (the ghosts then speak for themselves).
   // First visit: the how-to-play card opens by itself; the guide hand follows once it is closed.
   const [showHelp, setShowHelp] = useState(
     () => Boolean(props.firstRun) && props.initialActions === null
@@ -94,15 +94,7 @@ export const Play = (props: Props) => {
   }, [guiding, suggested, game.state, puzzle, game.rules, solution]);
   const guide = (() => {
     if (!guiding || game.pending.length > 0) return null;
-    if (game.selected) {
-      const ghost =
-        game.previews.find(
-          (g) =>
-            game.selected === suggested?.dieId &&
-            g.direction === suggested.direction
-        ) ?? game.previews[0];
-      return ghost ? { x: ghost.x, y: ghost.y } : null;
-    }
+    if (game.selected) return null;
     const die =
       state.dice.find((d) => d.id === suggested?.dieId) ??
       state.dice.find((d) => legalRolls(state, puzzle, d.id).length > 0);
