@@ -535,15 +535,18 @@ export const Results = ({
                 <div className="post-ask" aria-live="polite">
                   {post.status === 'ask' && (
                     <>
-                      <p className="post-q">
-                        {beatPosted && postedScore
-                          ? `You beat your posted score (★${postedScore.score})! Update the thread?`
-                          : leftovers > 0
-                            ? dice > 0
-                              ? `${'🎲'.repeat(Math.min(dice, 5))} ${dice === 1 ? '1 die' : `${dice} dice`} left over. What should grow there?`
-                              : '🌱 Every die found a home, but one patch is free. What should grow there?'
-                            : prompt}
-                      </p>
+                      {/* once an emoji is picked, its question (in the box) takes over */}
+                      {!(picked && !beatPosted) && (
+                        <p className="post-q">
+                          {beatPosted && postedScore
+                            ? `You beat your posted score (★${postedScore.score})! Update the thread?`
+                            : leftovers > 0
+                              ? dice > 0
+                                ? `${'🎲'.repeat(Math.min(dice, 5))} ${dice === 1 ? '1 die' : `${dice} dice`} left over. What should grow there?`
+                                : '🌱 Every die found a home, but one patch is free. What should grow there?'
+                              : prompt}
+                        </p>
+                      )}
                       {leftovers > 0 && (
                         <div
                           className="emoji-pick"
