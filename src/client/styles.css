@@ -1703,35 +1703,56 @@ body,
 /* north: old face tips toward the top edge, new face rises from the bottom edge */
 .tumble-N .face-old {
   transform-origin: 50% 0%;
-  animation-name: tip-old-N;
+  animation-name: tip-old-N, face-out;
 }
 .tumble-N .face-new {
   transform-origin: 50% 100%;
-  animation-name: tip-new-N;
+  animation-name: tip-new-N, face-in;
 }
 .tumble-S .face-old {
   transform-origin: 50% 100%;
-  animation-name: tip-old-S;
+  animation-name: tip-old-S, face-out;
 }
 .tumble-S .face-new {
   transform-origin: 50% 0%;
-  animation-name: tip-new-S;
+  animation-name: tip-new-S, face-in;
 }
 .tumble-E .face-old {
   transform-origin: 100% 50%;
-  animation-name: tip-old-E;
+  animation-name: tip-old-E, face-out;
 }
 .tumble-E .face-new {
   transform-origin: 0% 50%;
-  animation-name: tip-new-E;
+  animation-name: tip-new-E, face-in;
 }
 .tumble-W .face-old {
   transform-origin: 0% 50%;
-  animation-name: tip-old-W;
+  animation-name: tip-old-W, face-out;
 }
 .tumble-W .face-new {
   transform-origin: 100% 50%;
-  animation-name: tip-new-W;
+  animation-name: tip-new-W, face-in;
+}
+/* a face tipped exactly edge-on still shows as a sliver under perspective
+   (the "flap" left beside a rolled or merging die): fade the old face out
+   as it finishes tipping and the new one in as it starts */
+@keyframes face-out {
+  0%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes face-in {
+  0% {
+    opacity: 0;
+  }
+  30%,
+  100% {
+    opacity: 1;
+  }
 }
 @keyframes tip-old-N {
   from {
