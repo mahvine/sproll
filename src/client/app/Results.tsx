@@ -590,20 +590,26 @@ export const Results = ({
                               {e}
                             </button>
                           ))}
-                          <input
+                          {/* a box shaped like the emoji buttons, with the input filling it
+                              (phones size bare inputs their own way and overflowed the row) */}
+                          <label
                             className={`emoji-opt emoji-own ${custom && picked === custom ? 'on' : ''}`}
-                            value={custom}
-                            placeholder="＋"
-                            aria-label="Or type any emoji"
-                            inputMode="text"
-                            enterKeyHint="done"
-                            onChange={(ev) => {
-                              // keep just the newest emoji typed
-                              const e = lastEmoji(ev.target.value);
-                              setCustom(e ?? '');
-                              if (e) pick(e);
-                            }}
-                          />
+                          >
+                            <input
+                              size={1}
+                              value={custom}
+                              placeholder="＋"
+                              aria-label="Or type any emoji"
+                              inputMode="text"
+                              enterKeyHint="done"
+                              onChange={(ev) => {
+                                // keep just the newest emoji typed
+                                const e = lastEmoji(ev.target.value);
+                                setCustom(e ?? '');
+                                if (e) pick(e);
+                              }}
+                            />
+                          </label>
                         </div>
                       )}
                       {composing ? (
