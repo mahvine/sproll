@@ -7,8 +7,10 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
 import { initSound } from './app/sound';
+import { startPerfProbe } from './app/perf';
 
 initSound();
+startPerfProbe();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

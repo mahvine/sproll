@@ -98,6 +98,14 @@ export const useGame = (
   const [hint, setHint] = useState<Hint | null>(null);
   const [thinking, setThinking] = useState(false);
   const [bump, setBump] = useState(0);
+  // a move is animating: the garden's idle loops pause so it gets every frame
+  const [moving, setMoving] = useState(false);
+  const movingTimer = useRef<number | undefined>(undefined);
+  const markMoving = useCallback(() => {
+    setMoving(true);
+    window.clearTimeout(movingTimer.current);
+    movingTimer.current = window.setTimeout(() => setMoving(false), 900);
+  }, []);
 
   const state = current(session);
   const latest = useRef(state);
@@ -147,6 +155,7 @@ export const useGame = (
         return;
       }
       rollingUntil.current = now + ROLL_MS * 0.85;
+      markMoving();
       sfx('roll'); // soft tumble now, wooden clack on landing
       window.setTimeout(() => sfx('land'), ROLL_MS - 50);
       const next = r.value;
@@ -171,7 +180,7 @@ export const useGame = (
       if (groups.length > 0) setSelected(null);
       setPending(groups);
     },
-    [session, guide, puzzle, rules]
+    [session, guide, puzzle, rules, markMoving]
   );
 
   const tapDie = useCallback(
@@ -214,6 +223,7 @@ export const useGame = (
     );
     if (undone?.type === 'ROLL' && rolled) {
       rollingUntil.current = performance.now() + ROLL_MS * 0.85;
+      markMoving();
       sfx('roll');
       window.setTimeout(() => sfx('land'), ROLL_MS - 50);
       setLastRoll((p) => ({
@@ -223,7 +233,7 @@ export const useGame = (
         from: rolled.orientation,
       }));
     }
-  }, [session]);
+  }, [session, markMoving]);
 
   const doRestart = useCallback(() => {
     setSession((s) => restart(s));
@@ -276,6 +286,8 @@ export const useGame = (
     hint,
     thinking,
     bump,
+    /** True briefly during a roll, undo or merge: idle animations pause. */
+    moving: moving || pending.length > 0,
     lastRoll,
     canUndo: canUndo(session),
     tapDie,

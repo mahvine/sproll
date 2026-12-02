@@ -144,6 +144,21 @@ export const Board = ({
 
   return (
     <div className="board-wrap" ref={ref}>
+      {fit && (
+        <div
+          className="frame-dim"
+          style={
+            {
+              width: boardW,
+              height: boardH,
+              left: `calc(50% - ${boardW / 2}px)`,
+              top: `calc(50% - ${boardH / 2}px)`,
+              '--s': fit.s,
+              transform: `translate(${fit.dx}px, ${fit.dy}px) scale(${fit.s})`,
+            } as CSSProperties
+          }
+        />
+      )}
       {fit && frame && (
         <span
           className="plaque"
@@ -156,7 +171,7 @@ export const Board = ({
         </span>
       )}
       <div
-        className={`board ${fit ? 'framed' : ''} ${game.bump % 2 ? 'bump-a' : game.bump > 0 ? 'bump-b' : ''} ${celebrate ? 'celebrate' : ''}`}
+        className={`board ${fit ? 'framed' : ''} ${game.moving ? 'moving' : ''} ${game.bump % 2 ? 'bump-a' : game.bump > 0 ? 'bump-b' : ''} ${celebrate ? 'celebrate' : ''}`}
         style={style}
         role="grid"
         aria-label={`Garden board, ${puzzle.width} by ${puzzle.height}`}
@@ -294,15 +309,16 @@ export const Board = ({
                     <DiePips
                       face={tumble.from[0]}
                       angle={faceAngle(tumble.from)}
+                      shadow
                     />
                   </span>
                   <span className="face face-new">
-                    <DiePips face={t} angle={faceAngle(d.orientation)} />
+                    <DiePips face={t} angle={faceAngle(d.orientation)} shadow />
                   </span>
                 </span>
               ) : (
                 <span className="die-inner">
-                  <DiePips face={t} angle={faceAngle(d.orientation)} />
+                  <DiePips face={t} angle={faceAngle(d.orientation)} shadow />
                 </span>
               )}
             </button>

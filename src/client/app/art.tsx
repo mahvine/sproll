@@ -4,6 +4,7 @@
  * earthy palette. Variants are picked from a stable per-feature seed, so the
  * same garden always looks the same (decoration never affects rules).
  */
+import { memo } from 'react';
 import type { Face, FeatureType } from '../../shared/engine/types';
 
 /* ---------------------------------------------------------------- dice */
@@ -58,6 +59,7 @@ export const DiePips = ({
   ghost = false,
   angle,
   marker = 'sprout',
+  shadow = false,
 }: {
   face: Face;
   ghost?: boolean;
@@ -65,8 +67,13 @@ export const DiePips = ({
   angle?: number | undefined;
   /** Corner marker style; the sprout is the shipped one. */
   marker?: 'leaf' | 'sprout';
+  /** Board dice: a drop shadow drawn in the art (a CSS filter per die is slow on phones). */
+  shadow?: boolean;
 }) => (
   <svg viewBox="0 0 100 100" className="die-svg" aria-hidden="true">
+    {shadow && !ghost && (
+      <path d={DIE_BODY} transform="translate(0 6)" className="die-drop" />
+    )}
     <path
       d={DIE_BODY}
       className={ghost ? 'die-body ghost' : `die-body f${face}`}
@@ -614,7 +621,7 @@ export const FeatureCell = ({
 /* ------------------------------------------------------- board scenery */
 
 /** Rock obstacle with a moss cap; two shapes. */
-export const RockArt = ({ seed }: { seed: number }) => (
+const RockArtSvg = ({ seed }: { seed: number }) => (
   <svg viewBox="0 0 100 100" aria-hidden="true">
     <ellipse cx="52" cy="82" rx="32" ry="7" className="shadow" />
     {seed > 0.5 ? (
@@ -644,7 +651,7 @@ export const RockArt = ({ seed }: { seed: number }) => (
 );
 
 /** Small decorations on empty cells (grass tufts, pebbles, a clover); ~40% of cells. */
-export const CellDecor = ({ seed }: { seed: number }) => {
+const CellDecorSvg = ({ seed }: { seed: number }) => {
   if (seed > 0.42) return null;
   const x = 18 + ((seed * 1000) % 1) * 56;
   const y = 22 + ((seed * 7919) % 1) * 54;
@@ -691,3 +698,7 @@ export const GardenIcon = ({
     seed={seed}
   />
 );
+
+// static scenery: redraw only if its seed changes, not on every roll
+export const RockArt = memo(RockArtSvg);
+export const CellDecor = memo(CellDecorSvg);
