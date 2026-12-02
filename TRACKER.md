@@ -17,7 +17,9 @@ Judging ⚠️: equally weighted **Delightful UX · Polish · Reddit-y · Daily 
 
 ---
 
-## 1. Still missing: needed to submit
+> ✅ **Submitted on Devpost** (Dec 2): https://devpost.com/software/sproll
+
+## 1. Before submitting (kept for reference)
 
 - [ ] **Demo subreddit**: public, **fewer than 200 members**, app installed, today's post live. Create e.g. r/sproll_demo (cleaner for judges than the playtest sub) and install the app there:
   `npx devvit install r/sproll_demo`, or set the repo **variable** `DEVVIT_SUBREDDIT=sproll_demo` so every push updates it
