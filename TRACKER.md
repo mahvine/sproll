@@ -23,7 +23,7 @@ Judging ⚠️: equally weighted **Delightful UX · Polish · Reddit-y · Daily 
   `npx devvit install r/sproll_demo`, or set the repo **variable** `DEVVIT_SUBREDDIT=sproll_demo` so every push updates it
 - [ ] **Demo post link**: open the subreddit menu → "SPROLL: post today's garden", copy the post URL
 - [ ] **App listing link**: `https://developers.reddit.com/apps/play-sproll` (confirm the exact URL)
-- [x] **Player-facing README section**: what it is, how to play, scoring, the daily rhythm (top of README.md)
+- [x] **README.md** (shown on the app page): just How to play + Scoring; developer notes moved to DEVELOPMENT.md
 - [ ] **Devpost write-up**: drafted in `DEVPOST.md` (paste each section into Devpost; fill in the demo post link)
 - [ ] **Decide `LAUNCH_DATE`** (`src/shared/puzzles/daily.ts`): judges see "#N". Today day #1 is Nov 29, so on Dec 9 they'd see #11. Keep, or move day #1 closer to judging. *One-line change.*
 - [ ] Optional ⚠️: demo video **under 1 minute**
