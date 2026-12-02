@@ -962,6 +962,11 @@ button {
   transition: transform 350ms ease;
 }
 .guide-hand span {
+  /* 👆's fingertip is near the top of the glyph: shift the hand so the
+     tip, not the middle of the hand, lands on the die's centre */
+  position: relative;
+  top: 0.42em;
+  left: 0.06em;
   font-size: calc(var(--cell) * 0.48);
   line-height: 1;
   filter: drop-shadow(0 2px 0 rgba(43, 33, 24, 0.5));
