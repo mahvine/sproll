@@ -67,7 +67,7 @@ npm run validate:catalog    # schema + witness replay for every published puzzle
 npm run generate:levels     # regenerate the 30-level practice pack (levels.json), separate seeds
 npm run generate            # regenerate catalog JSON + src/shared/puzzles/witnesses.json (seeded, deterministic), then tune budgets
 npm run tune:budgets        # re-tune roll budgets from a hint playthrough
-npm run render:marketing    # re-render assets/icon.png (app icon) and assets/share.png (share preview) from the game art
+npm run render:marketing    # re-render assets/share.png (share preview) from the game art; assets/icon.png is a supplied illustration
 npm run login               # devvit login
 npm run dev                 # devvit playtest on a test subreddit
 npm run deploy              # typecheck + lint + devvit upload

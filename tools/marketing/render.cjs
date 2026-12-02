@@ -1,7 +1,9 @@
 /**
  * Render the app icon and share card to PNG with the game's real art.
  *   node tools/marketing/render.cjs   (starts its own Vite server)
- * Outputs: assets/icon.png (1024², app listing) and assets/share.png (1200×630).
+ * Outputs: assets/share.png (1200×630). The app icon (assets/icon.png) is a
+ * supplied illustration now, so it is no longer rendered here (pass `icon` to
+ * render the old one to assets/icon-rendered.png).
  */
 const { spawn } = require('node:child_process');
 const { chromium } = require('playwright');
@@ -20,7 +22,9 @@ const port = 5299;
     const b = await chromium.launch();
     fs.mkdirSync(path.join(root, 'assets'), { recursive: true });
     fs.mkdirSync(path.join(root, 'public'), { recursive: true });
-    for (const [mode, w, h, out] of [['icon', 1024, 1024, 'assets/icon.png'], ['share', 1200, 630, 'assets/share.png']]) {
+    const jobs = [['share', 1200, 630, 'assets/share.png']];
+    if (process.argv.includes('icon')) jobs.push(['icon', 1024, 1024, 'assets/icon-rendered.png']);
+    for (const [mode, w, h, out] of jobs) {
       const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
       await p.goto(`http://localhost:${port}/promo.html?render=${mode}`);
       await p.waitForTimeout(800);
