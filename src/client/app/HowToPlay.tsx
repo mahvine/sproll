@@ -90,8 +90,7 @@ export const HowToPlay = ({ onClose }: { onClose: () => void }) => (
           </>
         }
       >
-        <b>Tap a die</b>, then <b>tap a ghost</b> to roll it. Dice that look the
-        same (same number, sprout in the same corner) always roll the same way.
+        <b>Tap and roll</b> the dice
       </Step>
       <li className="htp-step">
         <span className="htp-num" aria-hidden="true">
@@ -99,7 +98,7 @@ export const HowToPlay = ({ onClose }: { onClose: () => void }) => (
         </span>
         <div className="htp-stack">
           <p>
-            Touching dice with the <b>same number</b> grow a garden:
+            <b>Merge same numbers</b> to grow a 🌱
           </p>
           <div className="htp-rows">
             <MatchRow face={2} type={2} label="2 twos grow flowers" />
