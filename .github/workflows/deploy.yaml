@@ -4,7 +4,8 @@
 #   1. Repository secret DEVVIT_AUTH_TOKEN = the full contents of ~/.devvit/token
 #      on your computer (created by `npm run login`).
 #   2. After the upload, the new version is installed on r/play_sproll_dev, or on
-#      the subreddit in the optional repository variable DEVVIT_SUBREDDIT.
+#      every subreddit in the optional repository variable DEVVIT_SUBREDDIT
+#      (one or more names, separated by spaces or commas, without "r/").
 #
 # This never runs `devvit publish`: the hackathon asks apps to stay unpublished.
 name: Deploy to Reddit
@@ -73,10 +74,17 @@ jobs:
           DEVVIT_AUTH_TOKEN: ${{ secrets.DEVVIT_AUTH_TOKEN }}
         run: npx devvit upload --just-do-it
 
-      - name: Install the new version on the subreddit
+      - name: Install the new version on the subreddit(s)
         if: steps.token.outputs.present == 'true'
         env:
           DEVVIT_AUTH_TOKEN: ${{ secrets.DEVVIT_AUTH_TOKEN }}
-          # repo variable DEVVIT_SUBREDDIT overrides the default test subreddit
-          SUBREDDIT: ${{ vars.DEVVIT_SUBREDDIT || 'play_sproll_dev' }}
-        run: npx devvit install "$SUBREDDIT"
+          # repo variable DEVVIT_SUBREDDIT overrides the default test subreddit;
+          # it may list several, e.g. "play_sproll_dev, sproll"
+          SUBREDDITS: ${{ vars.DEVVIT_SUBREDDIT || 'play_sproll_dev' }}
+        run: |
+          set -e
+          for sub in $(echo "$SUBREDDITS" | tr ',' ' '); do
+            sub="${sub#r/}"
+            echo "Installing on r/$sub"
+            npx devvit install "$sub"
+          done
