@@ -63,6 +63,9 @@ type Props = {
   cardDelay: number | null;
 };
 
+/** The 🔔 Subscribe option in the rotating button (see canSubscribe). */
+const SUBSCRIBE_ENABLED = false;
+
 /** The subreddit this post lives in (unknown outside Reddit). */
 const currentSubreddit = (): string | undefined => {
   try {
@@ -325,7 +328,9 @@ export const Results = ({
       Boolean(submit.res?.improved) ||
       (submit.res?.rank ?? 99) <= 3 ||
       (board?.standing ? board.standing.topPct <= 10 : false),
-    canSubscribe: Boolean(ranked?.canRank) && !joined,
+    // off until Reddit approves the app's user actions (it refuses to
+    // subscribe for the player)
+    canSubscribe: SUBSCRIBE_ENABLED && Boolean(ranked?.canRank) && !joined,
     hasPrevious: prev !== null,
     canComment:
       // reopened card: the post prompt isn't shown, so offer it here
