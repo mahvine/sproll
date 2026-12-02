@@ -60,7 +60,7 @@ Written and tested in the browser, but not yet confirmed on Reddit itself.
 - [x] One-page How to play (auto on first visit, "How to play?" button); 👆 guide hand for the first roll
 - [x] ✨ synergy legend; goal chips match the board art; difficulty badge; 🎲 / ✨ / ★ HUD
 - [x] Effects: merge glow, sprout, ✓ flies to its goal chip, finish celebration, idle garden animation (respects Reduce Motion)
-- [x] Results card: score breakdown, best and rank, top 5 or **percentile view from 30 players** (Top X%, ties counted honestly, score histogram)
+- [x] Results: the live board zooms into a wooden frame under a "Garden complete" ribbon; emoji first, then a one-line answer; score stays in the bar under the board; 🏆 opens standings (top 5, or **percentile view from 30 players**)
 
 **Art and sound**
 - [x] Original cut-out SVG art set: paper dice with seed pips, joined garden patches, pond with lily pads, hedge-framed board
@@ -70,12 +70,13 @@ Written and tested in the browser, but not yet confirmed on Reddit itself.
 **Reddit-y**
 - [x] Inline post (no splash); daily post cron at 00:05 UTC; mod menu items
 - [x] Server-verified scores, personal best, leaderboard, save and resume, finished garden restored on return
-- [x] One rotating extra button on the results card: 🤝 Challenge a friend (share sheet + challenge link) · 🔔 Subscribe · ◀ Previous garden, picked by eligibility and a stable shuffle
+- [x] One rotating button after answering: 🤝 Challenge a friend (share sheet + challenge link) · ◀ Try garden #N (nearest unfinished of the last 3); 🔔 Subscribe is built but turned off
 - [x] Post comment: 50 honest rotating prompts; only right after finishing; remembers what was posted; leftover-dice emoji that sprouts live; emoji grid is a tap-the-score clipboard easter egg; names the player if Reddit attributes it to the app
 - [x] Play streak on the results card (score flair was tried and removed: one flair can't match each day's comments)
 
 **Engineering**
-- [x] 119 automated tests; puzzle validator (79/79 valid)
+- [x] 135 automated tests; puzzle validator (79/79 valid)
+- [x] Phone performance: shadows in the SVG art, idle loops pause during moves, automatic lite mode on slow devices
 - [x] Auto-deploy: every push to `main` checks, builds, uploads to Reddit and installs on r/play_sproll_dev (or `DEVVIT_SUBREDDIT`)
 
 ## 4. Nice to have (after the hackathon)
