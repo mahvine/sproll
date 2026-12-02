@@ -64,7 +64,7 @@ const MatchRow = ({
   type,
   label,
 }: {
-  face: 2 | 3 | 4;
+  face: 2 | 3 | 4 | 5 | 6;
   type: FeatureType;
   label: string;
 }) => (
@@ -104,8 +104,9 @@ export const HowToPlay = ({ onClose }: { onClose: () => void }) => (
             <MatchRow face={2} type={2} label="2 twos grow flowers" />
             <MatchRow face={3} type={3} label="3 threes grow trees" />
             <MatchRow face={4} type={4} label="4 fours grow a pond" />
+            <MatchRow face={5} type={5} label="5 fives grow mushrooms" />
+            <MatchRow face={6} type={6} label="6 sixes grow cherry blossoms" />
           </div>
-          <p className="htp-note">5 fives → mushrooms · 6 sixes → blossoms</p>
         </div>
       </li>
     </ol>
