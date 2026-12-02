@@ -227,16 +227,29 @@ export const Results = ({
     (post.status === 'ask' ||
       post.status === 'posting' ||
       post.status === 'failed');
-  // their own words, typed right on the card (one line)
+  // their own words, typed right on the card; the box (with the playful
+  // question as its placeholder) appears once there's something to answer
   const [words, setWords] = useState(postedScore?.words ?? '');
+  const [wordsError, setWordsError] = useState<string | null>(null);
+  const wordsRef = useRef<HTMLTextAreaElement>(null);
+  const composing = leftovers === 0 || picked !== null || beatPosted;
+  const notNow = () => {
+    setPost({ status: 'declined' });
+    setPicked(null);
+    setWordsError(null);
+    onDieEmoji(savedEmoji);
+  };
   const postComment = async (): Promise<'posted' | 'canceled' | 'failed'> => {
     if (!ranked) return 'failed';
-    if (!words.trim()) {
-      showToast('Write a few words first 🌱');
-      return 'canceled';
-    }
-    if (!cleanWords(words)) {
-      showToast('Links can’t go in the comment. Try just words?');
+    // problems show right under the box, which keeps focus for the fix
+    const invalid = !words.trim()
+      ? 'Write a few words first 🌱'
+      : !cleanWords(words)
+        ? 'Links can’t go in the comment. Try just words?'
+        : null;
+    if (invalid) {
+      setWordsError(invalid);
+      wordsRef.current?.focus();
       return 'canceled';
     }
     const emoji = picked;
@@ -525,13 +538,11 @@ export const Results = ({
                       <p className="post-q">
                         {beatPosted && postedScore
                           ? `You beat your posted score (★${postedScore.score})! Update the thread?`
-                          : leftovers > 0 && picked
-                            ? question
-                            : leftovers > 0
-                              ? dice > 0
-                                ? `${'🎲'.repeat(Math.min(dice, 5))} ${dice === 1 ? '1 die' : `${dice} dice`} left over. What should grow there?`
-                                : '🌱 Every die found a home, but one patch is free. What should grow there?'
-                              : prompt}
+                          : leftovers > 0
+                            ? dice > 0
+                              ? `${'🎲'.repeat(Math.min(dice, 5))} ${dice === 1 ? '1 die' : `${dice} dice`} left over. What should grow there?`
+                              : '🌱 Every die found a home, but one patch is free. What should grow there?'
+                            : prompt}
                       </p>
                       {leftovers > 0 && (
                         <div
@@ -565,41 +576,56 @@ export const Results = ({
                           />
                         </div>
                       )}
-                      <input
-                        className="words-input"
-                        value={words}
-                        maxLength={WORDS_MAX}
-                        placeholder={
-                          beatPosted ? 'Say something new…' : 'Your answer…'
-                        }
-                        aria-label={
-                          leftovers > 0 && picked ? question : 'Your comment'
-                        }
-                        enterKeyHint="send"
-                        onChange={(ev) => setWords(ev.target.value)}
-                        onKeyDown={(ev) => {
-                          if (ev.key === 'Enter') void postComment();
-                        }}
-                      />
-                      <div className="row">
-                        <button
-                          className="btn primary"
-                          onClick={() => void postComment()}
-                          disabled={sharing || !words.trim()}
-                        >
-                          {beatPosted ? '💬 Update comment' : '💬 Post comment'}
-                        </button>
-                        <button
-                          className="btn"
-                          onClick={() => {
-                            setPost({ status: 'declined' });
-                            setPicked(null);
-                            onDieEmoji(savedEmoji);
-                          }}
-                        >
+                      {composing ? (
+                        <>
+                          <textarea
+                            ref={wordsRef}
+                            className={`words-input ${wordsError ? 'error' : ''}`}
+                            rows={2}
+                            value={words}
+                            maxLength={WORDS_MAX}
+                            placeholder={
+                              beatPosted ? 'Say something new…' : question
+                            }
+                            aria-label={question}
+                            aria-invalid={Boolean(wordsError)}
+                            enterKeyHint="send"
+                            onChange={(ev) => {
+                              setWords(ev.target.value);
+                              setWordsError(null);
+                            }}
+                            onKeyDown={(ev) => {
+                              if (ev.key === 'Enter' && !ev.shiftKey) {
+                                ev.preventDefault();
+                                void postComment();
+                              }
+                            }}
+                          />
+                          {wordsError && (
+                            <p className="words-error" role="alert">
+                              {wordsError}
+                            </p>
+                          )}
+                          <div className="row">
+                            <button
+                              className="btn primary"
+                              onClick={() => void postComment()}
+                              disabled={sharing}
+                            >
+                              {beatPosted
+                                ? '💬 Update comment'
+                                : '💬 Post comment'}
+                            </button>
+                            <button className="btn" onClick={notNow}>
+                              Not now
+                            </button>
+                          </div>
+                        </>
+                      ) : (
+                        <button className="link" onClick={notNow}>
                           Not now
                         </button>
-                      </div>
+                      )}
                     </>
                   )}
                   {post.status === 'posting' && (

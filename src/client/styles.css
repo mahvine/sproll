@@ -2021,3 +2021,24 @@ body,
   border: 0;
   background: none;
 }
+
+/* the answer box: two lines so the whole question fits as its placeholder */
+textarea.words-input {
+  resize: none;
+  line-height: 1.25;
+  font-family: inherit;
+}
+.words-input.error {
+  border-color: #c0392b;
+  outline: 3px solid rgba(192, 57, 43, 0.25);
+}
+.words-error {
+  margin: -4px 0 6px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #b03a2e;
+  text-align: left;
+}
+.frame-panel .post-ask > .link {
+  margin-top: 2px;
+}
