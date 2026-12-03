@@ -117,6 +117,8 @@ export const Board = ({
 }) => {
   const { puzzle, state, previews, selected, pending, hint, lastRoll } = game;
   const { ref, cell } = useCellSize(puzzle.width, puzzle.height);
+  // the roll whose tumble has finished (its old face is gone)
+  const [settledRoll, setSettledRoll] = useState(0);
   const boardW = cell * puzzle.width + 6;
   const boardH = cell * puzzle.height + 6;
   const fit = useFrameFit(ref, frame?.slot ?? null, boardW, boardH);
@@ -305,14 +307,22 @@ export const Board = ({
                   key={`roll${tumble.seq}`}
                   className={`die-inner tumble tumble-${tumble.direction}`}
                 >
-                  <span className="face face-old">
-                    <DiePips
-                      face={tumble.from[0]}
-                      angle={faceAngle(tumble.from)}
-                      shadow
-                    />
-                  </span>
-                  <span className="face face-new">
+                  {/* once the tumble ends the old face is removed, not just
+                      faded: phones could still draw it as a flap (worst on
+                      upward rolls, when the merge glow animates the die) */}
+                  {settledRoll !== tumble.seq && (
+                    <span className="face face-old">
+                      <DiePips
+                        face={tumble.from[0]}
+                        angle={faceAngle(tumble.from)}
+                        shadow
+                      />
+                    </span>
+                  )}
+                  <span
+                    className="face face-new"
+                    onAnimationEnd={() => setSettledRoll(tumble.seq)}
+                  >
                     <DiePips face={t} angle={faceAngle(d.orientation)} shadow />
                   </span>
                 </span>
