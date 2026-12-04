@@ -2177,3 +2177,139 @@ textarea.words-input {
 [data-motion='reduced'] .bulb-fill {
   display: none;
 }
+
+/* ---------- rock ladybug + mushroom spores (timings per tile, set inline) ---------- */
+.bug {
+  transform-box: view-box;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  opacity: 0;
+}
+.bug-shell {
+  fill: #d8432f;
+  stroke: var(--ink);
+  stroke-width: 1.4;
+}
+.bug-line {
+  stroke: var(--ink);
+  stroke-width: 0.9;
+}
+.bug-head,
+.bug-dot {
+  fill: var(--ink);
+}
+/* single rock: up the left flank, across the top (a pause), down the right */
+.bug-a {
+  animation-name: bug-walk-a;
+}
+@keyframes bug-walk-a {
+  0% {
+    opacity: 0;
+    transform: translate(17px, 66px) rotate(-62deg);
+  }
+  3% {
+    opacity: 1;
+  }
+  10% {
+    transform: translate(29px, 43px) rotate(-45deg);
+  }
+  17% {
+    transform: translate(46px, 31px) rotate(-8deg);
+  }
+  25%,
+  29% {
+    transform: translate(60px, 30px) rotate(6deg);
+  }
+  36% {
+    transform: translate(76px, 38px) rotate(40deg);
+  }
+  41% {
+    opacity: 1;
+    transform: translate(85px, 54px) rotate(70deg);
+  }
+  44%,
+  100% {
+    opacity: 0;
+    transform: translate(86px, 60px) rotate(75deg);
+  }
+}
+/* two rocks: over the small one, a pause in the dip, then over the big one */
+.bug-b {
+  animation-name: bug-walk-b;
+}
+@keyframes bug-walk-b {
+  0% {
+    opacity: 0;
+    transform: translate(13px, 74px) rotate(-70deg);
+  }
+  3% {
+    opacity: 1;
+  }
+  10% {
+    transform: translate(25px, 56px) rotate(-30deg);
+  }
+  16% {
+    transform: translate(40px, 50px) rotate(5deg);
+  }
+  20%,
+  24% {
+    transform: translate(51px, 55px) rotate(10deg);
+  }
+  31% {
+    transform: translate(62px, 42px) rotate(-35deg);
+  }
+  37% {
+    transform: translate(78px, 37px) rotate(8deg);
+  }
+  42% {
+    opacity: 1;
+    transform: translate(87px, 55px) rotate(72deg);
+  }
+  45%,
+  100% {
+    opacity: 0;
+    transform: translate(88px, 60px) rotate(75deg);
+  }
+}
+.spore {
+  fill: #f3ead2;
+  stroke: rgba(43, 33, 24, 0.35);
+  stroke-width: 0.6;
+  transform-box: fill-box;
+  opacity: 0;
+}
+/* only on the board (not the goal chips or how-to-play icons) */
+.board .spore {
+  animation-name: spore-puff;
+  animation-timing-function: ease-out;
+  animation-iteration-count: infinite;
+}
+@keyframes spore-puff {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.6);
+  }
+  4% {
+    opacity: 0.95;
+  }
+  24% {
+    opacity: 0;
+    transform: translate(-7px, -24px) scale(1.2);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-7px, -24px) scale(1.2);
+  }
+}
+/* like the other idle loops: still during a move, off in lite / reduced motion */
+.board.moving .bug,
+.board.moving .spore {
+  animation-play-state: paused;
+}
+[data-perf='lite'] .bug,
+[data-perf='lite'] .spore,
+[data-motion='reduced'] .bug,
+[data-motion='reduced'] .spore {
+  animation: none;
+  opacity: 0;
+}

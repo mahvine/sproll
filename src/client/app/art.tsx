@@ -133,6 +133,9 @@ export const DiePips = ({
 );
 /* ---------------------------------------------------------------- plants */
 
+/** Fractional part, for deriving extra stable numbers from one seed. */
+const frac = (n: number): number => n - Math.floor(n);
+
 const pick = <T,>(seed: number, options: readonly T[]): T =>
   options[Math.floor(seed * options.length) % options.length]!;
 
@@ -384,6 +387,34 @@ const Mushroom = ({ seed }: { seed: number }) => {
           spots={variant === 'red'}
         />
       )}
+      <Spores seed={seed} />
+    </g>
+  );
+};
+
+/** Now and then a few spores puff off the cap and drift away; timing per mushroom. */
+const Spores = ({ seed }: { seed: number }) => {
+  const period = 7 + frac(seed * 7.31) * 6; // 7–13 s between puffs
+  const start = -frac(seed * 3.77) * period; // out of step with its neighbours
+  return (
+    <g aria-hidden="true">
+      {[
+        [44, 46, 0],
+        [52, 42, 0.25],
+        [58, 47, 0.5],
+      ].map(([x, y, lag]) => (
+        <circle
+          key={x}
+          cx={x}
+          cy={y}
+          r="2.3"
+          className="spore"
+          style={{
+            animationDuration: `${period}s`,
+            animationDelay: `${start + lag!}s`,
+          }}
+        />
+      ))}
     </g>
   );
 };
@@ -647,8 +678,33 @@ const RockArtSvg = ({ seed }: { seed: number }) => (
       className="ink thin"
     />
     <path d="M34 54 Q44 46 54 50" className="hl" />
+    <Ladybug seed={seed} twin={seed <= 0.5} />
   </svg>
 );
+
+/**
+ * A ladybug that now and then walks along the rock's top, stops for a look,
+ * walks on and is gone until its next visit. Each rock has its own timing,
+ * so rocks side by side never move together.
+ */
+const Ladybug = ({ seed, twin }: { seed: number; twin: boolean }) => {
+  const period = 9 + frac(seed * 13.7) * 8; // 9–17 s per visit
+  const start = -frac(seed * 5.3) * period;
+  return (
+    <g
+      className={`bug ${twin ? 'bug-b' : 'bug-a'}`}
+      style={{ animationDuration: `${period}s`, animationDelay: `${start}s` }}
+      aria-hidden="true"
+    >
+      <ellipse cx="0" cy="0" rx="6.5" ry="5.2" className="bug-shell" />
+      <path d="M0 -5.2 L0 5.2" className="bug-line" />
+      <circle cx="7" cy="0" r="3" className="bug-head" />
+      <circle cx="-2.8" cy="-2.2" r="1.25" className="bug-dot" />
+      <circle cx="-2.5" cy="2.5" r="1.25" className="bug-dot" />
+      <circle cx="2.8" cy="-2" r="1.1" className="bug-dot" />
+    </g>
+  );
+};
 
 /** Small decorations on empty cells (grass tufts, pebbles, a clover); ~40% of cells. */
 const CellDecorSvg = ({ seed }: { seed: number }) => {
