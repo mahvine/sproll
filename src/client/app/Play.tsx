@@ -60,11 +60,32 @@ type Props = {
   onToggleMotion: () => void;
 };
 
+/** How long the 💡 takes to refill after each hint. */
+const HINT_COOLDOWN_MS = 7000;
+
 export const Play = (props: Props) => {
   const { puzzle, ranked } = props;
   const game = useGame(puzzle, props.initialActions, props.guide ?? null);
   const { state, objectives, remaining } = game;
   const [confirmRestart, setConfirmRestart] = useState(false);
+
+  // 💡 cooldown: after a hint, the bulb refills over HINT_COOLDOWN_MS
+  const [hintCooling, setHintCooling] = useState(false);
+  const [hintUses, setHintUses] = useState(0);
+  const hintTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(hintTimer.current), []);
+  const askHint = game.askHint;
+  const takeHint = useCallback(() => {
+    if (hintCooling) return;
+    askHint();
+    setHintUses((n) => n + 1);
+    setHintCooling(true);
+    window.clearTimeout(hintTimer.current);
+    hintTimer.current = window.setTimeout(
+      () => setHintCooling(false),
+      HINT_COOLDOWN_MS
+    );
+  }, [hintCooling, askHint]);
 
   // First-run guide: a hand taps a good die (the ghosts then speak for themselves).
   // First visit: the how-to-play card opens by itself; the guide hand follows once it is closed.
@@ -133,11 +154,11 @@ export const Play = (props: Props) => {
         game.roll(game.selected, dir);
       } else if (e.key === 'Escape') game.setSelected(null);
       else if ((e.key === 'z' || e.key === 'u') && game.canUndo) game.undo();
-      else if (e.key === 'h') game.askHint();
+      else if (e.key === 'h') takeHint();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [game, state.status]);
+  }, [game, state.status, takeHint]);
 
   // ---- effects: ✓ flies from a new goal garden to its chip; finish → celebration → results card ----
   const motion = !props.reducedMotion;
@@ -342,12 +363,26 @@ export const Play = (props: Props) => {
             ↶
           </button>
           <button
-            className={`btn round bulb ${game.thinking ? 'thinking' : ''} ${outOfRolls ? '' : ''}`}
-            onClick={game.askHint}
-            disabled={state.status !== 'ACTIVE' || outOfRolls || game.thinking}
-            aria-label="Hint"
+            className={`btn round bulb ${game.thinking ? 'thinking' : ''} ${hintCooling ? 'cooling' : ''}`}
+            onClick={takeHint}
+            disabled={
+              state.status !== 'ACTIVE' ||
+              outOfRolls ||
+              game.thinking ||
+              hintCooling
+            }
+            aria-label={hintCooling ? 'Hint recharging' : 'Hint'}
           >
-            💡
+            {/* after each hint the bulb fills with light again over 7 s */}
+            {hintCooling && (
+              <span
+                key={hintUses}
+                className="bulb-fill"
+                style={{ animationDuration: `${HINT_COOLDOWN_MS}ms` }}
+                aria-hidden="true"
+              />
+            )}
+            <span className="bulb-icon">💡</span>
           </button>
           <button
             className={`btn round ${outOfRolls ? 'primary' : ''}`}

@@ -2138,3 +2138,42 @@ textarea.words-input {
 .board.moving .lily {
   animation-play-state: paused;
 }
+
+/* 💡 recharging: light fills the bulb from the bottom, then it's usable again */
+.btn.bulb {
+  position: relative;
+  overflow: hidden;
+}
+.btn.bulb .bulb-icon {
+  position: relative; /* above the fill */
+}
+.btn.bulb.cooling .bulb-icon {
+  opacity: 0.45;
+}
+.btn.bulb:disabled.cooling {
+  opacity: 1; /* the fill is the signal, not a greyed-out button */
+}
+.bulb-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 100%;
+  background: linear-gradient(to top, #f6c94c, #fde7a0);
+  transform-origin: 50% 100%;
+  animation-name: bulb-fill;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+@keyframes bulb-fill {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+/* reduced motion: no fill animation; the faded bulb shows it's recharging */
+[data-motion='reduced'] .bulb-fill {
+  display: none;
+}
