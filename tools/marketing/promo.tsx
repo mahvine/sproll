@@ -82,7 +82,7 @@ const Icon = () => (
   </div>
 );
 
-/** 1200×630 share card: wordmark + tagline left, a little garden right. */
+/** 1200×630 share card: wordmark + one line left, a little garden right. */
 const Share = () => {
   const c = 150;
   const ox = 590;
@@ -96,11 +96,9 @@ const Share = () => {
     <div className="share">
       <div className="share-text">
         <div className="mark">SPROLL</div>
-        <div className="tag">Roll. Match. Grow.</div>
         <div className="sub">A cozy daily dice-garden puzzle on Reddit</div>
         <div className="chips">
           <span>🌱 new garden every day</span>
-          <span>🏆 daily leaderboard</span>
         </div>
       </div>
       <div className="share-board">
