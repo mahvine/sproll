@@ -20,7 +20,7 @@ import {
   OPPOSITE,
 } from '../../shared/engine/index';
 import { mergesAfterRoll, undoTurn, type MergeGroup } from './autoMerge';
-import { guidePlantsHere, type Hint } from './hint';
+import { guidePlantsHere, shouldUndoToPath, type Hint } from './hint';
 import { requestHint } from './hintClient';
 import { sfx } from './sound';
 
@@ -215,6 +215,13 @@ export const useGame = (
     const back = undoTurn(session);
     setSession(back);
     reset();
+    // 💡 pointed at undo: keep pointing until the board is back on the path
+    if (
+      hint?.kind === 'undo' &&
+      guide !== null &&
+      guidePlantsHere(current(back), puzzle, rules, guide) === null
+    )
+      setHint(hint);
     // undoing a roll plays the roll backwards: the die tumbles home
     const k = back.actions.length;
     const undone = session.actions[k];
@@ -233,7 +240,7 @@ export const useGame = (
         from: rolled.orientation,
       }));
     }
-  }, [session, markMoving]);
+  }, [session, markMoving, hint, guide, puzzle, rules]);
 
   const doRestart = useCallback(() => {
     setSession((s) => restart(s));
@@ -253,9 +260,19 @@ export const useGame = (
     if (st.status !== 'ACTIVE') return;
     setThinking(true);
     setSelected(null);
-    void requestHint(st, puzzle, rules, guide).then((h) => {
+    void requestHint(st, puzzle, rules, guide).then((found) => {
       setThinking(false);
       if (latest.current !== st) return; // board changed while thinking
+      // drifted off the verified solution: point at ↶ first (see hint.ts)
+      const h: Hint = shouldUndoToPath(
+        st,
+        base.states.slice(0, -1),
+        puzzle,
+        rules,
+        guide
+      )
+        ? { kind: 'undo' }
+        : found;
       if (h.kind === 'plant') {
         // the best move is a group already on the board: merge it
         const c = findPlantCandidates(st, puzzle, rules).find(
@@ -265,9 +282,9 @@ export const useGame = (
         return;
       }
       setHint(h);
-      if (h.kind === 'roll') sfx('hint');
+      if (h.kind === 'roll' || h.kind === 'undo') sfx('hint');
       if (h.kind === 'roll') setSelected(h.dieId);
-      else setBump((b) => b + 1);
+      else if (h.kind === 'none') setBump((b) => b + 1);
     });
   }, [state.status, session, pending, puzzle, rules, guide]);
 

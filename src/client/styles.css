@@ -2313,3 +2313,19 @@ textarea.words-input {
   animation: none;
   opacity: 0;
 }
+
+/* 💡 points at undo: back to a position that's sure to finish */
+.btn.hint-undo {
+  animation: undo-pulse 0.8s ease-in-out infinite alternate;
+}
+@keyframes undo-pulse {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.1);
+    box-shadow:
+      0 3px 0 var(--ink),
+      0 0 16px 5px var(--sun);
+  }
+}

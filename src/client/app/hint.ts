@@ -7,9 +7,20 @@ import type { Ruleset } from '../../shared/engine/ruleset';
 import type { Action, GameState, Puzzle } from '../../shared/engine/types';
 import { solveFrom } from '../../shared/puzzles/solver';
 
+/**
+ * `sure`: the move is on a known way to finish (the verified solution, or a
+ * search that solved it). Unsure hints come from a search that ran out of room.
+ * `undo`: off the solution's path and no sure way on: take moves back.
+ */
 export type Hint =
-  | { kind: 'roll'; dieId: string; direction: 'N' | 'S' | 'E' | 'W' }
-  | { kind: 'plant'; dieIds: string[] }
+  | {
+      kind: 'roll';
+      dieId: string;
+      direction: 'N' | 'S' | 'E' | 'W';
+      sure?: boolean;
+    }
+  | { kind: 'plant'; dieIds: string[]; sure?: boolean }
+  | { kind: 'undo' }
   | { kind: 'none' };
 
 /** Exact identity of a position: every die by id, plus planted features. */
@@ -39,8 +50,9 @@ export const guideStep = (
   const a = i === null ? undefined : guide[i];
   if (!a) return null;
   if (a.type === 'ROLL')
-    return { kind: 'roll', dieId: a.dieId, direction: a.direction };
-  if (a.type === 'PLANT') return { kind: 'plant', dieIds: [...a.dieIds] };
+    return { kind: 'roll', dieId: a.dieId, direction: a.direction, sure: true };
+  if (a.type === 'PLANT')
+    return { kind: 'plant', dieIds: [...a.dieIds], sure: true };
   return null;
 };
 
@@ -55,7 +67,9 @@ const guideIndex = (
   let g = createInitialState(p);
   let found: number | null = null;
   for (let i = 0; i <= guide.length; i++) {
-    if (exactKey(g) === want) found = i;
+    // same board, and no more rolls spent than the solution had by here
+    // (rolling a die away and back looks identical but costs two rolls)
+    if (exactKey(g) === want && s.movesUsed <= g.movesUsed) found = i;
     const a = guide[i];
     if (!a) break;
     const r = applyAction(g, p, rules, a);
@@ -88,6 +102,22 @@ export const guidePlantsHere = (
 };
 
 /**
+ * Off the verified solution's path, but on it at some earlier point of this
+ * game: 💡 points at ↶ instead of a move. Undoing back onto the path makes
+ * the hint sure to finish; a search from elsewhere can miss on tight budgets.
+ */
+export const shouldUndoToPath = (
+  s: GameState,
+  earlier: readonly GameState[],
+  p: Puzzle,
+  rules: Ruleset,
+  guide: readonly Action[] | null
+): boolean =>
+  guide !== null &&
+  guidePlantsHere(s, p, rules, guide) === null &&
+  earlier.some((past) => guidePlantsHere(past, p, rules, guide) !== null);
+
+/**
  * Next step toward the remaining goals: the verified solution's next move when
  * the player is on its path, otherwise a bounded weighted search (not optimal).
  */
@@ -111,9 +141,15 @@ export const findHint = (
         : [];
   const first = path[0];
   if (!first || !applyAction(s, p, rules, first).ok) return { kind: 'none' };
+  const sure = r.status === 'SOLVED';
   if (first.type === 'ROLL')
-    return { kind: 'roll', dieId: first.dieId, direction: first.direction };
+    return {
+      kind: 'roll',
+      dieId: first.dieId,
+      direction: first.direction,
+      sure,
+    };
   if (first.type === 'PLANT')
-    return { kind: 'plant', dieIds: [...first.dieIds] };
+    return { kind: 'plant', dieIds: [...first.dieIds], sure };
   return { kind: 'none' };
 };

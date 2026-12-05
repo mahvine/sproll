@@ -355,7 +355,8 @@ export const Play = (props: Props) => {
       ) : (
         <nav className="controls" aria-label="Actions">
           <button
-            className="btn round"
+            // 💡 says: you've drifted off every sure way to finish, undo back
+            className={`btn round ${game.hint?.kind === 'undo' ? 'hint-undo' : ''}`}
             onClick={game.undo}
             disabled={!game.canUndo}
             aria-label="Undo"
