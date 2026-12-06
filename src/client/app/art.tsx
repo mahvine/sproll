@@ -651,106 +651,165 @@ export const FeatureCell = ({
 
 /* ------------------------------------------------------- board scenery */
 
-/**
- * Ice: a pale, glassy tile with frost streaks and a glint that catches the
- * light now and then (each tile on its own timing). Dice slide across it.
- */
-const IceTileSvg = ({ seed }: { seed: number }) => (
-  <svg viewBox="0 0 100 100" aria-hidden="true">
-    <rect x="4" y="4" width="92" height="92" rx="14" className="ice-body" />
-    <path d="M18 40 L40 18 M18 62 L62 18" className="ice-streak" />
-    <path d="M58 86 L86 58" className="ice-streak thin" />
-    <path
-      d="M72 26 l3 -9 l3 9 l9 3 l-9 3 l-3 9 l-3 -9 l-9 -3 z"
-      className="ice-glint"
-      style={{
-        animationDuration: `${5 + frac(seed * 7.7) * 4}s`,
-        animationDelay: `${-frac(seed * 3.1) * 9}s`,
-      }}
-    />
-  </svg>
-);
+/** Rounded floor tile shared by ice, mud and goo (full cell, chunky outline). */
+const FLOOR = { x: 3, y: 3, w: 94, h: 94, rx: 16 };
 
-/** Mud: a dark, wet puddle; bubbles rise and pop now and then (per-tile timing). */
-const MudTileSvg = ({ seed }: { seed: number }) => (
-  <svg viewBox="0 0 100 100" aria-hidden="true">
-    <path
-      d="M12 52 Q10 24 36 18 Q58 10 78 22 Q94 34 90 58 Q90 84 62 88 Q34 94 18 78 Q10 68 12 52 Z"
-      className="mud-body"
-    />
-    <path d="M26 40 Q40 30 58 34" className="mud-shine" />
-    {[
-      [38, 62, 0],
-      [62, 52, 0.45],
-      [52, 74, 0.8],
-    ].map(([x, y, lag]) => (
-      <circle
-        key={x}
-        cx={x}
-        cy={y}
-        r="4"
-        className="mud-bubble"
+/** Pick one of several layouts for a tile, per cell (so neighbours differ). */
+const variant = (seed: number, n: number) => Math.floor(frac(seed * 9.137) * n);
+
+/**
+ * Ice floor: pale blue with a web of cracks, snow piled in a corner or two,
+ * and a glint that catches the light now and then.
+ */
+const IceTileSvg = ({ seed }: { seed: number }) => {
+  const turn = variant(seed, 4) * 90;
+  const snow = variant(seed * 1.7, 3); // 0: top-left · 1: bottom-right · 2: both
+  return (
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <rect {...FLOOR} width={FLOOR.w} height={FLOOR.h} className="ice-body" />
+      <g transform={`rotate(${turn} 50 50)`} className="ice-crack">
+        <path d="M6 42 L30 32 L52 46 L76 26 L94 30" />
+        <path d="M30 32 L26 6 M52 46 L58 72 L88 82 M58 72 L34 90 M76 26 L82 6" />
+        <path d="M52 46 L20 64 L8 86" className="thin" />
+      </g>
+      {snow !== 1 && (
+        <path
+          d="M5 34 Q4 6 30 5 Q42 4 46 10 Q36 12 32 18 Q22 15 18 24 Q11 22 5 34 Z"
+          className="ice-snow"
+        />
+      )}
+      {snow !== 0 && (
+        <path
+          d="M95 66 Q96 94 70 95 Q58 96 54 90 Q64 88 68 82 Q78 85 82 76 Q89 78 95 66 Z"
+          className="ice-snow"
+        />
+      )}
+      <path
+        d="M72 22 l3 -9 l3 9 l9 3 l-9 3 l-3 9 l-3 -9 l-9 -3 z"
+        className="ice-glint"
         style={{
-          animationDuration: `${3.5 + frac(seed * 5.9) * 2.5}s`,
-          animationDelay: `${-(frac(seed * 2.3) + lag!) * 4}s`,
+          animationDuration: `${5 + frac(seed * 7.7) * 4}s`,
+          animationDelay: `${-frac(seed * 3.1) * 9}s`,
         }}
       />
-    ))}
-  </svg>
-);
+    </svg>
+  );
+};
+
+/** Mud floor: brown, with darker patches, a wet puddle, pebbles (and now and then a leaf). */
+const MudTileSvg = ({ seed }: { seed: number }) => {
+  const v = variant(seed, 3);
+  const flip = v === 1 ? 'scale(-1 1) translate(-100 0)' : undefined;
+  return (
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <rect {...FLOOR} width={FLOOR.w} height={FLOOR.h} className="mud-body" />
+      <g transform={flip}>
+        <path
+          d="M5 22 Q16 12 30 18 Q36 28 24 32 Q12 34 5 30 Z M70 6 Q86 8 95 18 L95 30 Q84 30 78 22 Q68 16 70 6 Z M60 95 Q62 82 76 80 Q90 80 95 86 L95 95 Z"
+          className="mud-dark"
+        />
+        <path
+          d="M30 56 Q30 40 46 42 Q56 44 60 52 Q72 50 74 60 Q76 72 62 72 Q54 80 44 74 Q30 72 30 56 Z"
+          className="mud-wet"
+        />
+        <path d="M38 52 Q46 46 54 50" className="mud-shine" />
+        <ellipse cx="24" cy="70" rx="6" ry="4.5" className="mud-pebble" />
+        <ellipse cx="78" cy="40" rx="4.5" ry="3.5" className="mud-pebble" />
+        {v === 2 && (
+          <path
+            d="M70 76 Q80 64 90 70 Q82 82 70 76 Z M70 76 L84 70"
+            className="mud-leaf"
+          />
+        )}
+      </g>
+      {[
+        [44, 60, 0],
+        [62, 62, 0.5],
+      ].map(([x, y, lag]) => (
+        <circle
+          key={x}
+          cx={x}
+          cy={y}
+          r="3.4"
+          className="mud-bubble"
+          style={{
+            animationDuration: `${3.5 + frac(seed * 5.9) * 2.5}s`,
+            animationDelay: `${-(frac(seed * 2.3) + lag!) * 4}s`,
+          }}
+        />
+      ))}
+    </svg>
+  );
+};
 
 /**
- * Goo: a pool of green chemical goo that bubbles (per-tile timing). A die
- * that rolls in dissolves. (Stored as `fireCells` in puzzle data.)
+ * Goo floor: bright chemical green with a lighter pool and bubbles that rise
+ * and pop. A die that rolls in burns up. (Stored as `fireCells` in puzzle data.)
  */
-const GooTileSvg = ({ seed }: { seed: number }) => (
-  <svg viewBox="0 0 100 100" aria-hidden="true">
-    <path
-      d="M14 56 Q12 30 36 22 Q56 14 76 24 Q92 34 90 56 Q90 82 64 86 Q36 92 20 78 Q12 70 14 56 Z"
-      className="goo-body"
-    />
-    <path d="M28 40 Q42 30 62 34" className="goo-shine" />
-    <path d="M36 82 Q38 92 34 96" className="goo-drip" />
-    {[
-      [40, 58, 0],
-      [62, 50, 0.4],
-      [54, 72, 0.75],
-    ].map(([x, y, lag]) => (
-      <circle
-        key={x}
-        cx={x}
-        cy={y}
-        r="5"
-        className="goo-bubble"
-        style={{
-          animationDuration: `${2.6 + frac(seed * 4.9) * 1.8}s`,
-          animationDelay: `${-(frac(seed * 2.9) + lag!) * 3}s`,
-        }}
-      />
-    ))}
-  </svg>
-);
+const GooTileSvg = ({ seed }: { seed: number }) => {
+  const v = variant(seed, 3);
+  const flip = v === 1 ? 'scale(-1 1) translate(-100 0)' : undefined;
+  return (
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <rect {...FLOOR} width={FLOOR.w} height={FLOOR.h} className="goo-body" />
+      <g transform={flip}>
+        <path
+          d="M5 20 Q12 10 22 14 Q20 24 10 26 Q6 26 5 24 Z M95 78 Q88 92 74 95 L95 95 Z M30 95 Q32 88 40 88 Q46 92 44 95 Z"
+          className="goo-dark"
+        />
+        <path
+          d="M22 50 Q22 30 46 30 Q60 30 64 40 Q80 40 80 56 Q80 72 60 72 Q46 80 34 70 Q22 66 22 50 Z"
+          className="goo-pool"
+        />
+        <path d="M32 44 Q42 36 56 38" className="goo-shine" />
+        {v === 2 && (
+          <ellipse cx="76" cy="80" rx="5" ry="4" className="mud-pebble" />
+        )}
+      </g>
+      {[
+        [40, 56, 0],
+        [62, 50, 0.4],
+        [54, 66, 0.75],
+        [20, 80, 0.2],
+      ].map(([x, y, lag]) => (
+        <circle
+          key={x}
+          cx={x}
+          cy={y}
+          r={x === 20 ? 3.5 : 5}
+          className="goo-bubble"
+          style={{
+            animationDuration: `${2.6 + frac(seed * 4.9) * 1.8}s`,
+            animationDelay: `${-(frac(seed * 2.9) + lag!) * 3}s`,
+          }}
+        />
+      ))}
+    </svg>
+  );
+};
 
 /**
- * Where goo burned a die and was used up: a scorched blast mark, soot with
- * streaks flung outwards and a few charred bits. Safe ground now.
+ * Where goo burned a die and was used up: a crater, a dark jagged hole with
+ * cracks and a singed rim. Safe ground now.
  */
 const BlastMarkSvg = () => (
   <svg viewBox="0 0 100 100" aria-hidden="true">
     <path
-      d="M50 14 L57 34 L78 20 L68 42 L90 46 L70 56 L84 76 L62 66 L56 88 L48 68 L32 86 L34 64 L12 70 L28 54 L10 40 L32 40 L24 18 L42 32 Z"
-      className="blast-soot"
+      d="M50 12 L58 32 L80 18 L70 40 L92 46 L72 56 L86 78 L62 68 L56 90 L48 70 L30 88 L32 66 L10 72 L26 54 L8 40 L32 40 L22 16 L42 32 Z"
+      className="blast-rim"
     />
-    <circle cx="50" cy="50" r="15" className="blast-core" />
     <path
-      d="M50 50 L50 6 M50 50 L88 24 M50 50 L94 62 M50 50 L66 94 M50 50 L22 92 M50 50 L6 58 M50 50 L14 16"
+      d="M50 26 L56 40 L70 34 L64 48 L76 54 L62 58 L66 72 L52 64 L46 76 L42 62 L28 68 L36 54 L24 46 L38 44 L34 30 L46 38 Z"
+      className="blast-hole"
+    />
+    <path
+      d="M50 50 L50 8 M50 50 L90 26 M50 50 L94 62 M50 50 L64 94 M50 50 L20 94 M50 50 L6 56 M50 50 L14 14"
       className="blast-streak"
     />
-    <circle cx="30" cy="30" r="2.5" className="blast-bit" />
-    <circle cx="74" cy="34" r="2" className="blast-bit" />
-    <circle cx="70" cy="74" r="2.6" className="blast-bit" />
-    <circle cx="26" cy="68" r="2" className="blast-bit" />
-    <circle cx="46" cy="46" r="3" className="blast-glow" />
+    <circle cx="30" cy="28" r="2.5" className="blast-bit" />
+    <circle cx="76" cy="36" r="2" className="blast-bit" />
+    <circle cx="72" cy="76" r="2.6" className="blast-bit" />
+    <circle cx="26" cy="70" r="2" className="blast-bit" />
   </svg>
 );
 
@@ -776,12 +835,13 @@ export const MudCoat = ({ clipId }: { clipId: string }) => (
       <circle cx="58" cy="76" r="3" className="mud-coat-shine-dot" />
     </g>
     <path d={DIE_BODY} className="mud-coat-rim" />
-    {/* the puddle's near edge, in front of the die's foot: it stands in the mud */}
+    {/* mud piled up in front of the sunken die, in lumps */}
     <path
-      d="M-12 92 Q-8 85 8 88 Q30 94 50 92 Q72 94 92 88 Q108 85 112 92 Q108 101 88 102 Q50 106 12 102 Q-8 101 -12 92 Z"
+      d="M-10 96 Q-12 82 2 80 Q8 70 20 76 Q28 66 40 74 Q50 66 60 74 Q72 66 80 76 Q92 70 98 80 Q112 82 110 96 Q100 106 50 106 Q0 106 -10 96 Z"
       className="mud-lip"
     />
-    <path d="M12 95 Q30 99 50 98" className="mud-coat-shine" />
+    <path d="M6 88 Q18 82 30 86" className="mud-coat-shine" />
+    <ellipse cx="72" cy="92" rx="5" ry="3.5" className="mud-pebble" />
   </svg>
 );
 

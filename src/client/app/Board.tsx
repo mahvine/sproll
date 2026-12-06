@@ -212,12 +212,10 @@ export const Board = ({
           </div>
         ))}
         {puzzle.mudCells?.map((c) => {
-          // a die stuck here: the puddle spreads wider so mud shows all round it
-          const held = state.dice.some((d) => d.x === c.x && d.y === c.y);
           return (
             <div
               key={`m${c.x},${c.y}`}
-              className={`ground mud ${held ? 'held' : ''}`}
+              className="ground mud"
               style={{
                 transform: `translate(${c.x * cell}px, ${c.y * cell}px)`,
               }}
@@ -280,6 +278,7 @@ export const Board = ({
             {[0, 1, 2, 3, 4, 5].map((k) => (
               <span key={k} className={`blast-bit-fx b${k}`} />
             ))}
+            <span className="blast-smoke" />
           </div>
         )}
         {puzzle.blockedCells.map((c) => (
@@ -434,7 +433,30 @@ export const Board = ({
                   <DiePips face={t} angle={faceAngle(d.orientation)} shadow />
                 </span>
               )}
+              {tumble && tumble.cells > 1 && (
+                // ice: speed lines and sparkles trail behind the sliding die
+                <span
+                  key={`trail${tumble.seq}`}
+                  className={`slide-trail trail-${tumble.direction}`}
+                  style={{
+                    animationDuration: `${rollDuration(tumble.cells)}ms`,
+                  }}
+                  aria-hidden="true"
+                />
+              )}
               {stuck && <MudCoat clipId={`mudcoat-${d.id}`} />}
+              {stuck && tumble && (
+                // it just landed in the mud: a splash of droplets
+                <span
+                  key={`splash${tumble.seq}`}
+                  className="mud-splash-fx"
+                  aria-hidden="true"
+                >
+                  {[0, 1, 2, 3, 4].map((k) => (
+                    <span key={k} className={`drop d${k}`} />
+                  ))}
+                </span>
+              )}
             </button>
           );
         })}

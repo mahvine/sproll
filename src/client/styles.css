@@ -2345,21 +2345,6 @@ textarea.words-input {
   height: 100%;
   display: block;
 }
-.ice-body {
-  fill: #dff1f8;
-  stroke: #9fcbe0;
-  stroke-width: 4;
-}
-.ice-streak {
-  stroke: rgba(255, 255, 255, 0.9);
-  stroke-width: 5;
-  stroke-linecap: round;
-  fill: none;
-}
-.ice-streak.thin {
-  stroke-width: 3;
-  stroke: rgba(255, 255, 255, 0.7);
-}
 .ice-glint {
   fill: #fff;
   transform-box: fill-box;
@@ -2418,17 +2403,6 @@ textarea.words-input {
   display: block;
   overflow: visible;
 }
-.mud-body {
-  fill: #6e4b2a;
-  stroke: var(--ink);
-  stroke-width: 4;
-}
-.mud-shine {
-  fill: none;
-  stroke: rgba(255, 236, 200, 0.35);
-  stroke-width: 4;
-  stroke-linecap: round;
-}
 .mud-bubble {
   fill: #8a6238;
   stroke: rgba(43, 33, 24, 0.6);
@@ -2482,23 +2456,6 @@ textarea.words-input {
 }
 
 /* ---------- goo (burns dice) ---------- */
-.goo-body {
-  fill: #6ed13f;
-  stroke: var(--ink);
-  stroke-width: 4;
-}
-.goo-shine {
-  fill: none;
-  stroke: rgba(240, 255, 200, 0.8);
-  stroke-width: 5;
-  stroke-linecap: round;
-}
-.goo-drip {
-  fill: none;
-  stroke: #6ed13f;
-  stroke-width: 6;
-  stroke-linecap: round;
-}
 .goo-bubble {
   fill: #a6ec6a;
   stroke: rgba(30, 80, 20, 0.6);
@@ -2566,12 +2523,6 @@ textarea.words-input {
 }
 
 /* ---------- goo blast mark ---------- */
-.blast-soot {
-  fill: rgba(38, 32, 28, 0.62);
-}
-.blast-core {
-  fill: rgba(25, 20, 18, 0.75);
-}
 .blast-streak {
   stroke: rgba(38, 32, 28, 0.45);
   stroke-width: 3;
@@ -2579,10 +2530,6 @@ textarea.words-input {
 }
 .blast-bit {
   fill: #2b241f;
-}
-.blast-glow {
-  fill: #9be35b;
-  opacity: 0.8;
 }
 /* the burn: the die fizzes and chars in the goo, shudders, then pops */
 .blast-fx {
@@ -2722,15 +2669,239 @@ textarea.words-input {
   }
 }
 
-/* mud under a stuck die spreads past the die so the puddle still shows */
-.ground.mud svg {
-  transition: transform 300ms ease-out;
+/* ---------- floor tiles (ice · mud · goo), after the reference art ---------- */
+.ice-body {
+  fill: #bfe1f5;
+  stroke: #5f9cc4;
+  stroke-width: 4.5;
 }
-.ground.mud.held svg {
-  transform: scale(1.32, 1.12) translateY(9%);
+.ice-crack path {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.85);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ice-crack path.thin {
+  stroke-width: 1.6;
+}
+.ice-snow {
+  fill: #fbfdff;
+  stroke: #9cc8e4;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.mud-body {
+  fill: #8b5a33;
+  stroke: #4a2d18;
+  stroke-width: 4.5;
+}
+.mud-dark {
+  fill: #6c4325;
+}
+.mud-wet {
+  fill: #a5744a;
+  stroke: #6c4325;
+  stroke-width: 2;
+}
+.mud-shine {
+  fill: none;
+  stroke: rgba(255, 236, 200, 0.55);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+.mud-pebble {
+  fill: #8f8a84;
+  stroke: #4a3f36;
+  stroke-width: 2;
+}
+.mud-leaf {
+  fill: #7cb342;
+  stroke: #3e6b1f;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.goo-body {
+  fill: #78cf37;
+  stroke: #3a7a18;
+  stroke-width: 4.5;
+}
+.goo-dark {
+  fill: #5bb026;
+}
+.goo-pool {
+  fill: #b2ee66;
+  stroke: #6cc232;
+  stroke-width: 2;
+}
+.goo-shine {
+  fill: none;
+  stroke: rgba(250, 255, 220, 0.9);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+/* a stuck die: sunk and tilted, mud piled in lumps in front */
+.die.stuck .die-inner {
+  transform: translateY(12%) rotate(-6deg);
+}
+.die.stuck .mud-coat {
+  transform: translateY(12%) rotate(-6deg);
 }
 .mud-lip {
-  fill: #6e4b2a;
+  fill: #7a4e2c;
   stroke: var(--ink);
   stroke-width: 3.5;
+  stroke-linejoin: round;
+}
+/* crater left by the goo blast */
+.blast-rim {
+  fill: #5a3420;
+  stroke: #c46a28;
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.blast-hole {
+  fill: #1f1713;
+}
+/* ice: speed lines and sparkles behind a sliding die */
+.slide-trail {
+  position: absolute;
+  top: 18%;
+  height: 64%;
+  width: 120%;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(circle at 30% 30%, #fff 0 2px, transparent 3px),
+    radial-gradient(circle at 55% 75%, #fff 0 1.5px, transparent 2.5px),
+    repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0) 0 14%,
+      rgba(255, 255, 255, 0.85) 14% 20%
+    );
+  -webkit-mask-image: linear-gradient(to right, transparent, #000);
+  mask-image: linear-gradient(to right, transparent, #000);
+  animation-name: slide-trail;
+  animation-timing-function: ease-out;
+  animation-fill-mode: forwards;
+}
+.trail-E {
+  right: 70%;
+}
+.trail-W {
+  left: 70%;
+  transform: scaleX(-1);
+}
+.trail-S,
+.trail-N {
+  left: -10%;
+  width: 120%;
+  top: auto;
+  height: 120%;
+  background:
+    radial-gradient(circle at 30% 30%, #fff 0 2px, transparent 3px),
+    repeating-linear-gradient(
+      to right,
+      rgba(255, 255, 255, 0) 0 14%,
+      rgba(255, 255, 255, 0.85) 14% 20%
+    );
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000);
+  mask-image: linear-gradient(to bottom, transparent, #000);
+}
+.trail-S {
+  bottom: 70%;
+}
+.trail-N {
+  top: 70%;
+  transform: scaleY(-1);
+}
+@keyframes slide-trail {
+  0%,
+  25% {
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+/* mud: a splash of droplets when a die lands in it */
+.mud-splash-fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.mud-splash-fx .drop {
+  position: absolute;
+  left: 46%;
+  top: 70%;
+  width: 11%;
+  height: 11%;
+  border-radius: 50% 50% 50% 0;
+  background: #7a4e2c;
+  border: 1.5px solid var(--ink);
+  opacity: 0;
+  animation: mud-drop 0.6s 0.28s ease-out forwards;
+}
+.mud-splash-fx .d0 {
+  --dx: -260%;
+  --dy: -220%;
+}
+.mud-splash-fx .d1 {
+  --dx: -120%;
+  --dy: -360%;
+}
+.mud-splash-fx .d2 {
+  --dx: 40%;
+  --dy: -400%;
+}
+.mud-splash-fx .d3 {
+  --dx: 200%;
+  --dy: -320%;
+}
+.mud-splash-fx .d4 {
+  --dx: 300%;
+  --dy: -180%;
+}
+@keyframes mud-drop {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(0.6);
+  }
+  60% {
+    opacity: 1;
+    transform: translate(var(--dx), var(--dy)) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), calc(var(--dy) * 0.5)) scale(0.8);
+  }
+}
+/* goo: a last wisp of smoke after the pop */
+.blast-smoke {
+  position: absolute;
+  left: 32%;
+  top: 22%;
+  width: 36%;
+  height: 36%;
+  border-radius: 50%;
+  background: rgba(150, 150, 140, 0.55);
+  opacity: 0;
+  animation: blast-smoke 1.2s 0.95s ease-out forwards;
+}
+@keyframes blast-smoke {
+  0% {
+    opacity: 0.8;
+    transform: scale(0.5) translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.8) translateY(-90%);
+  }
+}
+[data-motion='reduced'] .slide-trail,
+[data-motion='reduced'] .mud-splash-fx {
+  display: none;
 }
