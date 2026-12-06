@@ -43,10 +43,22 @@ export type DailyPick = {
 export const levelId = (n: number): string =>
   `level-${String(n).padStart(3, '0')}`;
 
+/**
+ * A level's number from its id. Ids are `level-091`, or, for a level whose
+ * layout changed after it was first posted, `level-091-1a2b3c4d` (that
+ * layout's signature), so the new layout gets its own post and scores.
+ */
 export const parseLevelId = (id: unknown): number | null => {
-  const m = typeof id === 'string' ? /^level-(\d{1,4})$/.exec(id) : null;
+  const m =
+    typeof id === 'string'
+      ? /^level-(\d{1,4})(?:-[0-9a-f]{8})?$/.exec(id)
+      : null;
   return m ? Number(m[1]) : null;
 };
+
+/** The id for a level's layout version (`level-091` or `level-091-<sig8>`). */
+export const levelVersionId = (n: number, version: string | null): string =>
+  version ? `${levelId(n)}-${version}` : levelId(n);
 
 /**
  * Deterministic daily pick. When the catalog runs out it cycles and flags the

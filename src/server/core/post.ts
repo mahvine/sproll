@@ -18,7 +18,6 @@ const postStyles = async (): Promise<{
   return {};
 };
 import { utcDate } from '../../shared/puzzles/daily';
-import { levelId } from '../../shared/puzzles/daily';
 import { getDaily, getLevel, linkPost, postForDaily } from './store';
 
 /** Create (or reuse) the post for a UTC date. Idempotent per day. */
@@ -45,7 +44,8 @@ const TIER_ICON = { 1: '🌱', 2: '🌿', 3: '🌳', 4: '🌸' } as const;
 export const createLevelPost = async (n: number) => {
   const lvl = await getLevel(n);
   if (!lvl) return null;
-  const id = levelId(n);
+  // the level's current layout (a changed layout has its own versioned id)
+  const id = lvl.dailyId;
   const existing = await postForDaily(id);
   if (existing) return { postId: existing, created: false, level: lvl };
   const icon = lvl.puzzle.difficulty

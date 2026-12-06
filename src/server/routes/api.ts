@@ -19,7 +19,6 @@ import {
 import { cleanEmoji, cleanWords, commentEmoji } from '../../shared/growables';
 import {
   isDateString,
-  levelId,
   nextResetUtc,
   parseLevelId,
   utcDate,
@@ -41,6 +40,7 @@ import {
   dailyIdForPost,
   getDaily,
   getLevel,
+  getLevelById,
   markSubscribed,
   subscribedViaApp,
   previousPuzzleLink,
@@ -69,6 +69,12 @@ const err = (
 
 /** The puzzle this post shows: a level (postData.level) or a daily; falls back to today's (UTC). */
 const resolvePostPuzzle = async (): Promise<DailyPick> => {
+  // a level post: the exact layout it was posted with (old layouts keep working)
+  const postedId = context.postData?.dailyId;
+  if (typeof postedId === 'string' && parseLevelId(postedId) !== null) {
+    const p = await getLevelById(postedId);
+    if (p) return p;
+  }
   const lvl = context.postData?.level;
   if (typeof lvl === 'number') {
     const p = await getLevel(lvl);
@@ -78,9 +84,8 @@ const resolvePostPuzzle = async (): Promise<DailyPick> => {
   if (isDateString(fromData)) return getDaily(fromData);
   if (context.postId) {
     const id = await dailyIdForPost(context.postId);
-    const n = parseLevelId(id);
-    if (n !== null) {
-      const p = await getLevel(n);
+    if (id && parseLevelId(id) !== null) {
+      const p = await getLevelById(id);
       if (p) return p;
     }
     const d = id?.replace(/^daily-/, '');
@@ -101,8 +106,8 @@ const dailyFromBody = async (body: unknown): Promise<DailyPick | null> => {
     typeof body === 'object' && body !== null
       ? (body as { dailyId?: unknown }).dailyId
       : undefined;
-  const n = parseLevelId(id);
-  if (n !== null) return getLevel(n);
+  if (typeof id === 'string' && parseLevelId(id) !== null)
+    return getLevelById(id);
   const date = typeof id === 'string' ? id.replace(/^daily-/, '') : null;
   if (!isDateString(date) || date > utcDate(new Date())) return null;
   return getDaily(date);
@@ -244,7 +249,7 @@ api.get('/leaderboard', async (c) => {
   const date = raw.replace(/^daily-/, '');
   if (lvl === null && !isDateString(date))
     return err(c, 400, 'BAD_REQUEST', 'Missing dailyId.');
-  const dailyId = lvl !== null ? levelId(lvl) : `daily-${date}`;
+  const dailyId = lvl !== null ? raw : `daily-${date}`;
   const { entries, total } = await topEntries(dailyId, 10);
   let me: LeaderboardResponse['me'] = null;
   if (context.userId) {

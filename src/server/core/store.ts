@@ -9,9 +9,12 @@ import {
   LAUNCH_DATE,
   dailyNumber,
   levelId,
+  levelVersionId,
+  parseLevelId,
   pickDaily,
   type DailyPick,
 } from '../../shared/puzzles/daily';
+import { puzzleSignature } from '../../shared/puzzles/signature';
 
 const k = {
   puzzle: (dailyId: string) => `puzzle:${dailyId}`,
@@ -63,22 +66,57 @@ export const getDaily = async (date: string): Promise<DailyPick> => {
 };
 
 /** Resolve level N from the pack, frozen in Redis on first use like a daily. Null if out of range. */
+/** The 8-hex version tag of a layout (from its signature). */
+const layoutTag = (p: Puzzle): string => puzzleSignature(p).slice(3, 11);
+
+const levelPick = (
+  n: number,
+  id: string,
+  base: Puzzle,
+  puzzle: Puzzle
+): DailyPick => ({
+  dailyId: id,
+  number: n,
+  date: '',
+  repeat: false,
+  kind: 'level',
+  baseId: base.id,
+  puzzle,
+});
+
+/**
+ * A level at its current layout. A level's layout is saved the first time
+ * it is posted; if the pack has since changed that level, the new layout is
+ * saved under its own versioned id (so it gets a fresh post and scores),
+ * while posts of the old layout keep loading it (see getLevelById).
+ */
 export const getLevel = async (n: number): Promise<DailyPick | null> => {
   const base = Number.isInteger(n) ? LEVELS[n - 1] : undefined;
   if (!base) return null;
-  const id = levelId(n);
+  const plain = levelId(n);
+  const saved = await redis.get(k.puzzle(plain));
+  const same =
+    !saved || layoutTag(JSON.parse(saved) as Puzzle) === layoutTag(base);
+  const id = same ? plain : levelVersionId(n, layoutTag(base));
   const fresh: Puzzle = { ...base, id, title: `Level ${n}` };
   await redis.set(k.puzzle(id), JSON.stringify(fresh), { nx: true });
   const stored = await redis.get(k.puzzle(id));
-  return {
-    dailyId: id,
-    number: n,
-    date: '',
-    repeat: false,
-    kind: 'level',
-    baseId: base.id,
-    puzzle: stored ? (JSON.parse(stored) as Puzzle) : fresh,
-  };
+  return levelPick(
+    n,
+    id,
+    base,
+    stored ? (JSON.parse(stored) as Puzzle) : fresh
+  );
+};
+
+/** A level by the exact id a post or request carries (old layouts keep working). */
+export const getLevelById = async (id: string): Promise<DailyPick | null> => {
+  const n = parseLevelId(id);
+  const base = n !== null ? LEVELS[n - 1] : undefined;
+  if (n === null || !base) return null;
+  const stored = await redis.get(k.puzzle(id));
+  if (stored) return levelPick(n, id, base, JSON.parse(stored) as Puzzle);
+  return getLevel(n); // never saved: the current layout
 };
 
 export const levelCount = (): number => LEVELS.length;
