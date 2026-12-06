@@ -227,6 +227,7 @@ export const Board = ({
             <IceTile
               seed={seedOf(`ice:${c.x},${c.y}`)}
               sides={joined(puzzle.iceCells, c)}
+              grass={(c.x + c.y) % 2 === 0 ? 'a' : 'b'}
             />
           </div>
         ))}
@@ -244,6 +245,7 @@ export const Board = ({
               <MudTile
                 seed={seedOf(`mud:${c.x},${c.y}`)}
                 sides={joined(puzzle.mudCells, c)}
+                grass={(c.x + c.y) % 2 === 0 ? 'a' : 'b'}
               />
             </div>
           );
@@ -270,6 +272,7 @@ export const Board = ({
                 <GooTile
                   seed={seedOf(`goo:${c.x},${c.y}`)}
                   sides={joined(liveGoo, c)}
+                  grass={(c.x + c.y) % 2 === 0 ? 'a' : 'b'}
                 />
               )}
             </div>
@@ -292,6 +295,11 @@ export const Board = ({
                   `goo:${lastRoll.burnedAt.x},${lastRoll.burnedAt.y}`
                 )}
                 sides={ALONE}
+                grass={
+                  (lastRoll.burnedAt.x + lastRoll.burnedAt.y) % 2 === 0
+                    ? 'a'
+                    : 'b'
+                }
               />
             </span>
             <span className="blast-die">

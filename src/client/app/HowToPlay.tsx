@@ -139,7 +139,7 @@ export const HowToPlay = ({
           <div className="htp-stack">
             {ground.ice && (
               <GroundRow
-                tile={<IceTile seed={0.3} sides={ALONE} />}
+                tile={<IceTile seed={0.3} sides={ALONE} grass="a" />}
                 text={
                   <>
                     <b>Ice</b> is slippery
@@ -149,7 +149,7 @@ export const HowToPlay = ({
             )}
             {ground.mud && (
               <GroundRow
-                tile={<MudTile seed={0.5} sides={ALONE} />}
+                tile={<MudTile seed={0.5} sides={ALONE} grass="a" />}
                 text={
                   <>
                     <b>Mud</b> is sticky
@@ -159,7 +159,7 @@ export const HowToPlay = ({
             )}
             {ground.fire && (
               <GroundRow
-                tile={<GooTile seed={0.2} sides={ALONE} />}
+                tile={<GooTile seed={0.2} sides={ALONE} grass="a" />}
                 text={
                   <>
                     <b>Goo</b> burns dice

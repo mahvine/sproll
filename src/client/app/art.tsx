@@ -4,7 +4,7 @@
  * earthy palette. Variants are picked from a stable per-feature seed, so the
  * same garden always looks the same (decoration never affects rules).
  */
-import { memo } from 'react';
+import { memo, useId } from 'react';
 import type { Face, FeatureType } from '../../shared/engine/types';
 
 /* ---------------------------------------------------------------- dice */
@@ -659,17 +659,84 @@ export const FeatureCell = ({
 const FlatPatch = ({
   sides,
   className,
+  grass,
 }: {
   sides: Sides;
   className: string;
-}) => <path d={patchPath(sides, 7, 18)} className={className} />;
+  /** The cell's grass shade ('a' even, 'b' odd), for the blended edges. */
+  grass: 'a' | 'b';
+}) => {
+  const id = useId();
+  const color = grass === 'a' ? 'var(--soil-a)' : 'var(--soil-b)';
+  // a soft band on each side that meets grass: the ground fades into the lawn
+  const fade = (side: 'n' | 's' | 'e' | 'w') => {
+    const [x1, y1, x2, y2] =
+      side === 'n'
+        ? [0, 0, 0, 1]
+        : side === 's'
+          ? [0, 1, 0, 0]
+          : side === 'w'
+            ? [0, 0, 1, 0]
+            : [1, 0, 0, 0];
+    return (
+      <linearGradient id={`${id}${side}`} x1={x1} y1={y1} x2={x2} y2={y2}>
+        <stop offset="0" stopColor={color} stopOpacity="1" />
+        <stop offset="1" stopColor={color} stopOpacity="0" />
+      </linearGradient>
+    );
+  };
+  const BAND = 20;
+  return (
+    <>
+      <defs>
+        {fade('n')}
+        {fade('s')}
+        {fade('e')}
+        {fade('w')}
+      </defs>
+      <rect x="0" y="0" width="100" height="100" className={className} />
+      {!sides.n && (
+        <rect x="0" y="0" width="100" height={BAND} fill={`url(#${id}n)`} />
+      )}
+      {!sides.s && (
+        <rect
+          x="0"
+          y={100 - BAND}
+          width="100"
+          height={BAND}
+          fill={`url(#${id}s)`}
+        />
+      )}
+      {!sides.w && (
+        <rect x="0" y="0" width={BAND} height="100" fill={`url(#${id}w)`} />
+      )}
+      {!sides.e && (
+        <rect
+          x={100 - BAND}
+          y="0"
+          width={BAND}
+          height="100"
+          fill={`url(#${id}e)`}
+        />
+      )}
+    </>
+  );
+};
 
 /** Ice: a frosty sheet with a couple of faint cracks and an occasional glint. */
-const IceTileSvg = ({ seed, sides }: { seed: number; sides: Sides }) => {
+const IceTileSvg = ({
+  seed,
+  sides,
+  grass,
+}: {
+  seed: number;
+  sides: Sides;
+  grass: 'a' | 'b';
+}) => {
   const turn = Math.floor(frac(seed * 9.137) * 4) * 90;
   return (
     <svg viewBox="0 0 100 100" aria-hidden="true">
-      <FlatPatch sides={sides} className="ice-body" />
+      <FlatPatch sides={sides} grass={grass} className="ice-body" />
       <g transform={`rotate(${turn} 50 50)`} className="ice-crack">
         <path d="M18 44 L36 36 L52 46 L70 32" />
         <path d="M52 46 L56 66 L74 74" />
@@ -687,12 +754,20 @@ const IceTileSvg = ({ seed, sides }: { seed: number; sides: Sides }) => {
 };
 
 /** Mud: wet dark soil with one glossy puddle and a pebble; a bubble now and then. */
-const MudTileSvg = ({ seed, sides }: { seed: number; sides: Sides }) => {
+const MudTileSvg = ({
+  seed,
+  sides,
+  grass,
+}: {
+  seed: number;
+  sides: Sides;
+  grass: 'a' | 'b';
+}) => {
   const flip =
     frac(seed * 9.137) < 0.5 ? 'scale(-1 1) translate(-100 0)' : undefined;
   return (
     <svg viewBox="0 0 100 100" aria-hidden="true">
-      <FlatPatch sides={sides} className="mud-body" />
+      <FlatPatch sides={sides} grass={grass} className="mud-body" />
       <g transform={flip}>
         <path
           d="M30 56 Q30 42 46 44 Q58 44 62 52 Q72 52 72 62 Q72 72 58 72 Q46 78 38 70 Q30 68 30 56 Z"
@@ -719,12 +794,20 @@ const MudTileSvg = ({ seed, sides }: { seed: number; sides: Sides }) => {
  * Goo: soft chemical green with a lighter pool and gentle bubbles. A die that
  * rolls in burns up. (Stored as `fireCells` in puzzle data.)
  */
-const GooTileSvg = ({ seed, sides }: { seed: number; sides: Sides }) => {
+const GooTileSvg = ({
+  seed,
+  sides,
+  grass,
+}: {
+  seed: number;
+  sides: Sides;
+  grass: 'a' | 'b';
+}) => {
   const flip =
     frac(seed * 9.137) < 0.5 ? 'scale(-1 1) translate(-100 0)' : undefined;
   return (
     <svg viewBox="0 0 100 100" aria-hidden="true">
-      <FlatPatch sides={sides} className="goo-body" />
+      <FlatPatch sides={sides} grass={grass} className="goo-body" />
       <g transform={flip}>
         <path
           d="M26 52 Q26 36 44 36 Q58 36 62 44 Q74 46 74 58 Q74 70 58 70 Q46 76 36 68 Q26 64 26 52 Z"
@@ -885,10 +968,11 @@ export const GardenIcon = ({
 export const RockArt = memo(RockArtSvg);
 /** Redraw a ground tile only when its seed or joined sides change. */
 const sameTile = (
-  a: { seed: number; sides: Sides },
-  b: { seed: number; sides: Sides }
+  a: { seed: number; sides: Sides; grass: 'a' | 'b' },
+  b: { seed: number; sides: Sides; grass: 'a' | 'b' }
 ) =>
   a.seed === b.seed &&
+  a.grass === b.grass &&
   a.sides.n === b.sides.n &&
   a.sides.s === b.sides.s &&
   a.sides.e === b.sides.e &&
