@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import witnesses from './witnesses.json';
 import type { Action } from '../engine/types';
+import { RULESET_V1, applyAction, createInitialState } from '../engine/index';
 import { pickDaily } from './daily';
 import { CATALOG, LEVELS } from './index';
 import { levelId, parseLevelId } from './daily';
@@ -32,14 +33,46 @@ describe('published puzzles', () => {
         p.id
       ).not.toBeNull();
   }, 300_000);
-  it('level pack: 30 levels ramping easy to hard, ids round-trip', () => {
-    expect(LEVELS).toHaveLength(30);
-    const tiers = LEVELS.map((p) => p.difficulty ?? 0);
-    expect([...tiers].sort((a, b) => a - b)).toEqual(tiers); // never gets easier
-    expect(tiers[0]).toBe(1);
-    expect(tiers[29]).toBe(4);
+  it('level pack: 300 levels ramping easy to hard, ids round-trip', () => {
+    expect(LEVELS).toHaveLength(300);
+    LEVELS.forEach((p, i) => expect(p.id).toBe(levelId(i + 1)));
+    // the first 30 (no ice) and 31–300 (ice) each never get easier
+    for (const part of [LEVELS.slice(0, 30), LEVELS.slice(30)]) {
+      const tiers = part.map((p) => p.difficulty ?? 0);
+      expect([...tiers].sort((a, b) => a - b)).toEqual(tiers);
+      expect(tiers[0]).toBe(1);
+      expect(tiers.at(-1)).toBe(4);
+    }
     expect(parseLevelId(levelId(7))).toBe(7);
+    expect(parseLevelId(levelId(300))).toBe(300);
     expect(parseLevelId('daily-2026-11-29')).toBeNull();
+  });
+  it('ice: none in dailies or levels 1–30; every level from 31 has ice its solution slides on', () => {
+    for (const p of [...CATALOG, ...LEVELS.slice(0, 30)])
+      expect(p.iceCells ?? []).toEqual([]);
+    for (const p of LEVELS.slice(30)) {
+      expect(p.iceCells?.length ?? 0).toBeGreaterThan(0);
+      // replay the verified solution: at least one roll travels more than one cell
+      let s = createInitialState({ ...p, moveBudget: 999 });
+      let slides = 0;
+      for (const a of witnessOf(p.id)) {
+        const before =
+          a.type === 'ROLL' ? s.dice.find((d) => d.id === a.dieId) : undefined;
+        const r = applyAction(s, { ...p, moveBudget: 999 }, RULESET_V1, a);
+        if (!r.ok) throw new Error(`${p.id}: ${r.error.message}`);
+        s = r.value;
+        const after = before
+          ? s.dice.find((d) => d.id === before.id)
+          : undefined;
+        if (
+          before &&
+          after &&
+          Math.abs(after.x - before.x) + Math.abs(after.y - before.y) > 1
+        )
+          slides++;
+      }
+      expect(slides, p.id).toBeGreaterThan(0);
+    }
   });
   it('daily pick is deterministic, cycles, and flags repeats', () => {
     const a = pickDaily(CATALOG, '2026-11-29');

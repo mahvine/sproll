@@ -25,7 +25,7 @@
       },
       {
         "label": "SPROLL: post a level",
-        "description": "Post one of the 30 practice levels (easy to hard)",
+        "description": "Post one of the 300 practice levels (1–30 classic, 31–300 with ice; easy to hard)",
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/post-level"
@@ -44,10 +44,7 @@
     "reddit": {
       "enable": true,
       "scope": "user",
-      "asUser": [
-        "SUBMIT_COMMENT",
-        "SUBSCRIBE_TO_SUBREDDIT"
-      ]
+      "asUser": ["SUBMIT_COMMENT", "SUBSCRIBE_TO_SUBREDDIT"]
     }
   },
   "scheduler": {

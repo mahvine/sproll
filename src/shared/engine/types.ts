@@ -27,6 +27,12 @@ export type Puzzle = {
   readonly height: number;
   readonly initialDice: readonly Die[];
   readonly blockedCells: readonly Cell[];
+  /**
+   * Ice: a die that rolls onto ice keeps sliding the same way (on the same
+   * face) until the next cell is blocked or it reaches normal ground.
+   * Optional; puzzles without it play exactly as before.
+   */
+  readonly iceCells?: readonly Cell[];
   readonly moveBudget: number;
   readonly objectives: readonly Objective[];
   readonly wildcardEnabled: boolean;

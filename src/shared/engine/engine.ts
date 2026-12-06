@@ -2,6 +2,7 @@ import {
   areAdjacent,
   inBounds,
   isBlocked,
+  isIce,
   isConnected,
   occupantAt,
 } from './board';
@@ -60,7 +61,23 @@ const checkRoll = (
   if (isBlocked(p, x, y)) return fail('BLOCKED', 'Destination is blocked.');
   if (occupantAt(p, s, x, y).kind !== 'empty')
     return fail('OCCUPIED', 'Destination is occupied.');
-  return ok({ ...die, x, y, orientation: rotate(die.orientation, dir) });
+  // ice: keep sliding (no more tumbling) while on ice and the way is clear
+  let fx = x;
+  let fy = y;
+  while (isIce(p, fx, fy)) {
+    const nx = fx + dx;
+    const ny = fy + dy;
+    if (!inBounds(p, nx, ny) || occupantAt(p, s, nx, ny).kind !== 'empty')
+      break;
+    fx = nx;
+    fy = ny;
+  }
+  return ok({
+    ...die,
+    x: fx,
+    y: fy,
+    orientation: rotate(die.orientation, dir),
+  });
 };
 
 /** Legal destinations for a die, each with the resulting top face. */

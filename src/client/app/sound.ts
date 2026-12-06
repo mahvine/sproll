@@ -13,7 +13,15 @@
  */
 
 export type Sfx =
-  'roll' | 'land' | 'select' | 'merge' | 'goal' | 'finish' | 'bump' | 'hint';
+  | 'roll'
+  | 'land'
+  | 'select'
+  | 'merge'
+  | 'goal'
+  | 'finish'
+  | 'bump'
+  | 'hint'
+  | 'slide';
 
 const KEY = 'sproll:sound';
 const MUSIC_LEVEL = 0.16;
@@ -310,6 +318,11 @@ export const sfx = (name: Sfx) => {
       [1567.98, 2093.0].forEach((f, i) =>
         pluck(e, e.sfx, f, t + i * 0.06, 0.12, 0.5)
       );
+      break;
+    case 'slide':
+      // a soft icy "shhh" and a glassy ping
+      noise(e, t, 3200, 0.32, 0.3);
+      pluck(e, e.sfx, 2637.0, t + 0.04, 0.08, 0.35);
       break;
   }
 };

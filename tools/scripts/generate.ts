@@ -17,6 +17,7 @@ import {
   createInitialState,
   findPlantCandidates,
   legalRolls,
+  rotate,
   type Action,
   type Cell,
   type Difficulty,
@@ -34,6 +35,7 @@ import {
 } from '../../src/shared/puzzles/validate';
 import { LAUNCH_DATE } from '../../src/shared/puzzles/daily';
 import { bestPlayablePath, budgetFor, playWithHints } from './budget';
+import { puzzleSignature } from '../../src/shared/puzzles/signature';
 
 const mulberry32 = (seed: number) => () => {
   seed |= 0;
@@ -59,6 +61,8 @@ type Spec = {
   /** Reject boards solvable in fewer rolls. */
   minRolls: number;
   difficulty: Difficulty;
+  /** Ice runs to lay (straight lines of `len` cells); the solution must slide `minSlides` times. */
+  ice?: { runs: number; len: [number, number]; minSlides: number };
 };
 
 type Generated = {
@@ -67,6 +71,63 @@ type Generated = {
   witnessRolls: number;
   solverRolls: number | null;
   optimal: boolean;
+};
+
+/**
+ * Cells a die could have rolled from, going `dir`, to end exactly where it is
+ * now (slides on ice included): each candidate is checked with the engine.
+ */
+const predecessors = (
+  s: GameState,
+  p: Puzzle,
+  die: Die,
+  dir: Direction
+): Die[] => {
+  const { dx, dy } = DELTA[dir];
+  const before = rotate(die.orientation, OPPOSITE[dir]);
+  const out: Die[] = [];
+  for (let k = 1; k <= Math.max(p.width, p.height); k++) {
+    const x = die.x - dx * k;
+    const y = die.y - dy * k;
+    if (x < 0 || y < 0 || x >= p.width || y >= p.height) break;
+    if (p.blockedCells.some((c) => c.x === x && c.y === y)) break;
+    if (s.dice.some((d) => d.id !== die.id && d.x === x && d.y === y)) break;
+    const cand: Die = { ...die, x, y, orientation: before };
+    const trial: GameState = {
+      ...s,
+      dice: s.dice.map((d) => (d.id === die.id ? cand : d)),
+    };
+    const r = applyAction(trial, p, RULESET_V1, {
+      type: 'ROLL',
+      dieId: die.id,
+      direction: dir,
+    });
+    if (!r.ok) continue;
+    const landed = r.value.dice.find((d) => d.id === die.id)!;
+    if (
+      landed.x === die.x &&
+      landed.y === die.y &&
+      landed.orientation.join() === die.orientation.join()
+    )
+      out.push(cand);
+  }
+  return out;
+};
+
+/** How many rolls in a solution slide on ice (travel more than one cell). */
+const slidesIn = (p: Puzzle, path: readonly Action[]): number => {
+  let st = createInitialState({ ...p, moveBudget: 999 });
+  let n = 0;
+  for (const a of path) {
+    const before = st.dice.find((d) => a.type === 'ROLL' && d.id === a.dieId);
+    const r = applyAction(st, { ...p, moveBudget: 999 }, RULESET_V1, a);
+    if (!r.ok) break;
+    st = r.value;
+    const after = st.dice.find((d) => before && d.id === before.id);
+    if (before && after && Math.abs(after.x - before.x) + Math.abs(after.y - before.y) > 1)
+      n++;
+  }
+  return n;
 };
 
 const generate = (spec: Spec, seed: number): Generated | null => {
@@ -86,6 +147,32 @@ const generate = (spec: Spec, seed: number): Generated | null => {
   }
   const free = (x: number, y: number) =>
     x >= 0 && y >= 0 && x < W && y < H && !used.has(cellKey(x, y));
+  // ice: straight runs on open ground (dice may rest on ice)
+  const ice: Cell[] = [];
+  const iceSet = new Set<string>();
+  for (let r = 0; r < (spec.ice?.runs ?? 0); r++) {
+    for (let attempt = 0; attempt < 40; attempt++) {
+      const [lo, hi] = spec.ice!.len;
+      const len = lo + Math.floor(rnd() * (hi - lo + 1));
+      const horiz = rnd() < 0.5;
+      const x0 = Math.floor(rnd() * W);
+      const y0 = Math.floor(rnd() * H);
+      const run: Cell[] = [];
+      for (let k = 0; k < len; k++) {
+        const x = horiz ? x0 + k : x0;
+        const y = horiz ? y0 : y0 + k;
+        if (!free(x, y) || iceSet.has(cellKey(x, y))) break;
+        run.push({ x, y });
+      }
+      if (run.length < len) continue;
+      for (const c of run) {
+        ice.push(c);
+        iceSet.add(cellKey(c.x, c.y));
+      }
+      break;
+    }
+  }
+  if (spec.ice && ice.length === 0) return null;
   const dice: Die[] = [];
   const groups: { type: FeatureType; ids: string[] }[] = [];
   let n = 0;
@@ -159,6 +246,7 @@ const generate = (spec: Spec, seed: number): Generated | null => {
     height: H,
     initialDice: dice,
     blockedCells: blocked,
+    ...(ice.length > 0 ? { iceCells: ice } : {}),
     moveBudget: 999,
     objectives: spec.objectives,
     wildcardEnabled: spec.wildcardEnabled,
@@ -167,12 +255,31 @@ const generate = (spec: Spec, seed: number): Generated | null => {
   const scramble: { id: string; dir: Direction }[] = [];
   let last: { id: string; dir: Direction } | null = null;
   const moved = new Map<string, number>();
+  // With ice, scramble backwards exactly: each step moves a die to a cell
+  // from which one forward roll (slide included) lands where it is now.
+  const iceScramble = ice.length > 0;
+  const from = new Map<string, Die>();
   for (let i = 0; i < spec.scramble; i++) {
     const options: { id: string; dir: Direction }[] = [];
-    for (const d of s.dice)
-      for (const lr of legalRolls(s, target, d.id))
-        if (!(last && last.id === d.id && last.dir === OPPOSITE[lr.direction]))
-          options.push({ id: d.id, dir: lr.direction });
+    from.clear();
+    for (const d of s.dice) {
+      if (!iceScramble) {
+        for (const lr of legalRolls(s, target, d.id))
+          if (
+            !(last && last.id === d.id && last.dir === OPPOSITE[lr.direction])
+          )
+            options.push({ id: d.id, dir: lr.direction });
+        continue;
+      }
+      for (const dir of DIRECTIONS) {
+        if (last && last.id === d.id && last.dir === dir) continue;
+        const preds = predecessors(s, target, d, dir);
+        if (preds.length === 0) continue;
+        const p = pick(preds);
+        from.set(`${d.id}:${dir}`, p);
+        options.push({ id: d.id, dir });
+      }
+    }
     if (options.length === 0) return null;
     // prefer dice belonging to groups and dice moved less often
     const weighted = options.flatMap((o) => {
@@ -181,14 +288,21 @@ const generate = (spec: Spec, seed: number): Generated | null => {
       return Array<typeof o>(w).fill(o);
     });
     const m = pick(weighted);
-    const r = applyAction(s, target, RULESET_V1, {
-      type: 'ROLL',
-      dieId: m.id,
-      direction: m.dir,
-    });
-    if (!r.ok) return null;
-    s = r.value;
-    scramble.push(m);
+    if (iceScramble) {
+      // step back: the die goes to its predecessor; the forward roll is m.dir
+      const p = from.get(`${m.id}:${m.dir}`)!;
+      s = { ...s, dice: s.dice.map((d) => (d.id === m.id ? p : d)) };
+      scramble.push({ id: m.id, dir: OPPOSITE[m.dir] });
+    } else {
+      const r = applyAction(s, target, RULESET_V1, {
+        type: 'ROLL',
+        dieId: m.id,
+        direction: m.dir,
+      });
+      if (!r.ok) return null;
+      s = r.value;
+      scramble.push(m);
+    }
     moved.set(m.id, (moved.get(m.id) ?? 0) + 1);
     last = m;
   }
@@ -236,6 +350,7 @@ const generate = (spec: Spec, seed: number): Generated | null => {
   if (!best) return null;
   const ref = best.filter((a) => a.type === 'ROLL').length;
   if (ref < spec.minRolls) return null; // too easy for this tier
+  if (spec.ice && slidesIn(draft, best) < spec.ice.minSlides) return null; // ice must matter
   const puzzle: Puzzle = {
     ...draft,
     moveBudget: budgetFor(ref, spec.difficulty),
@@ -415,6 +530,90 @@ const level = (i: number): Spec => {
     difficulty,
   };
 };
+
+/**
+ * Levels 31+ (GEN_LEVELS_TO=300): a gradual ramp on top of the first 30,
+ * which stay as they are. Ice arrives at 31 (one short run) and grows to
+ * three longer runs; difficulty climbs tier by tier.
+ */
+const levelWithIce = (i: number): Spec => {
+  const t = Math.min(1, (i - 30) / 269);
+  const difficulty = (1 + Math.min(3, Math.floor(t * 4))) as Difficulty;
+  const tier = TIERS[difficulty];
+  const sh = tier.shapes[i % tier.shapes.length]!;
+  return {
+    id: `level-${String(i + 1).padStart(3, '0')}`,
+    title: `Level ${i + 1}`,
+    width: 5,
+    height: 6,
+    objectives: sh.objectives,
+    extraDice: sh.extra,
+    bonusGroups: sh.bonus,
+    blocked: tier.blocked,
+    scramble: tier.scramble + Math.floor(t * 4),
+    slack: 0,
+    wildcardEnabled: false,
+    minRolls: tier.minRolls,
+    difficulty,
+    ice: {
+      runs: 1 + Math.min(2, Math.floor(t * 3)),
+      len: [2, 3 + Math.floor(t * 2)],
+      minSlides: t < 0.4 ? 1 : 2,
+    },
+  };
+};
+
+if (process.env.GEN_LEVELS_TO) {
+  const to = Number(process.env.GEN_LEVELS_TO);
+  const dry = Boolean(process.env.GEN_DRY);
+  const levels = JSON.parse(
+    readFileSync('src/shared/puzzles/levels.json', 'utf8')
+  ) as Puzzle[];
+  const catalog = JSON.parse(
+    readFileSync('src/shared/puzzles/catalog.json', 'utf8')
+  ) as Puzzle[];
+  const wit = JSON.parse(
+    readFileSync('src/shared/puzzles/witnesses.json', 'utf8')
+  ) as Record<string, unknown>;
+  const seen = new Set([...catalog, ...levels].map(puzzleSignature));
+  const save = () => {
+    if (dry) return;
+    writeFileSync(
+      'src/shared/puzzles/levels.json',
+      JSON.stringify(levels, null, 1) + '\n'
+    );
+    writeFileSync(
+      'src/shared/puzzles/witnesses.json',
+      JSON.stringify(wit, null, 1) + '\n'
+    );
+  };
+  for (let i = levels.length; i < to; i++) {
+    const spec = levelWithIce(i);
+    let made: Generated | null = null;
+    for (let k = 0; k < 800 && !made; k++) {
+      const g = generate(spec, 300_000 + i * 1000 + k);
+      if (!g) continue;
+      const sig = puzzleSignature(g.puzzle);
+      if (seen.has(sig)) continue; // already exists (even rotated/mirrored)
+      seen.add(sig);
+      made = g;
+      console.log(
+        `${spec.id}: tier=${spec.difficulty} ice=${g.puzzle.iceCells?.length ?? 0} slides=${slidesIn(g.puzzle, g.witness)} budget=${g.puzzle.moveBudget} ref=${g.witnessRolls} ${sig} seed=${300_000 + i * 1000 + k}`
+      );
+    }
+    if (!made) throw new Error(`could not generate ${spec.id}`);
+    levels.push(made.puzzle);
+    wit[made.puzzle.id] = {
+      witness: made.witness,
+      witnessRolls: made.witnessRolls,
+      solverRolls: made.solverRolls,
+      optimal: made.optimal,
+    };
+    if (i % 10 === 9) save(); // progress survives an interrupted run
+  }
+  save();
+  process.exit(0);
+}
 
 if (process.env.GEN_LEVELS) {
   const pack = run(

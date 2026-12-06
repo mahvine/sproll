@@ -15,9 +15,9 @@ import {
   rotate,
 } from '../../shared/engine/orientation';
 import type { Direction } from '../../shared/engine/types';
-import { CellDecor, DiePips, FeatureCell, RockArt } from './art';
+import { CellDecor, DiePips, FeatureCell, IceTile, RockArt } from './art';
 import { featureSeed, seedOf } from './seed';
-import type { Game } from './useGame';
+import { rollDuration, type Game } from './useGame';
 
 const DIR_NAME: Record<Direction, string> = {
   N: 'north',
@@ -190,6 +190,17 @@ export const Board = ({
             </div>
           ))
         )}
+        {puzzle.iceCells?.map((c) => (
+          <div
+            key={`i${c.x},${c.y}`}
+            className="ice"
+            style={{ transform: `translate(${c.x * cell}px, ${c.y * cell}px)` }}
+            role="img"
+            aria-label={`Ice at column ${c.x + 1}, row ${c.y + 1}: dice slide across`}
+          >
+            <IceTile seed={seedOf(`ice:${c.x},${c.y}`)} />
+          </div>
+        ))}
         {puzzle.blockedCells.map((c) => (
           <div
             key={`b${c.x},${c.y}`}
@@ -285,6 +296,14 @@ export const Board = ({
               style={{
                 transform: `translate(${d.x * cell}px, ${d.y * cell}px)`,
                 zIndex: 20 + d.y,
+                // a slide on ice: a longer glide that eases out
+                ...(tumble && tumble.cells > 1
+                  ? {
+                      transitionDuration: `${rollDuration(tumble.cells)}ms`,
+                      transitionTimingFunction:
+                        'cubic-bezier(0.3, 0.55, 0.25, 1)',
+                    }
+                  : {}),
               }}
               onClick={() => game.tapDie(d.id)}
               aria-pressed={isSel}

@@ -30,7 +30,15 @@ export type LastRoll = {
   seq: number;
   /** Orientation before the roll, so the old face can tip over while the new one rolls up. */
   from: Orientation;
+  /** Cells travelled: 1 for a plain roll, more when it slid on ice. */
+  cells: number;
 } | null;
+
+/** Extra time per cell a die glides across ice after its tumble. */
+export const SLIDE_MS_PER_CELL = 110;
+/** How long a roll that travels `cells` cells takes to settle. */
+export const rollDuration = (cells: number) =>
+  ROLL_MS + Math.max(0, cells - 1) * SLIDE_MS_PER_CELL;
 
 /** One roll's animation length; taps on a die mid-roll are ignored. */
 export const ROLL_MS = 340;
@@ -154,11 +162,19 @@ export const useGame = (
         sfx('bump');
         return;
       }
-      rollingUntil.current = now + ROLL_MS * 0.85;
+      const next = r.value;
+      // ice: the die may glide several cells after its tumble
+      const toDie = current(next).dice.find((d) => d.id === dieId);
+      const cells =
+        fromDie && toDie
+          ? Math.abs(toDie.x - fromDie.x) + Math.abs(toDie.y - fromDie.y)
+          : 1;
+      const took = rollDuration(cells);
+      rollingUntil.current = now + took * 0.85;
       markMoving();
       sfx('roll'); // soft tumble now, wooden clack on landing
-      window.setTimeout(() => sfx('land'), ROLL_MS - 50);
-      const next = r.value;
+      if (cells > 1) window.setTimeout(() => sfx('slide'), ROLL_MS - 80);
+      window.setTimeout(() => sfx('land'), took - 50);
       setSession(next);
       setHint(null);
       if (fromDie)
@@ -167,6 +183,7 @@ export const useGame = (
           direction,
           seq: (p?.seq ?? 0) + 1,
           from: fromDie.orientation,
+          cells,
         }));
       // a cluster that just became exactly N dice showing N merges on its own
       const after = current(next);
@@ -229,15 +246,22 @@ export const useGame = (
       (d) => undone?.type === 'ROLL' && d.id === undone.dieId
     );
     if (undone?.type === 'ROLL' && rolled) {
-      rollingUntil.current = performance.now() + ROLL_MS * 0.85;
+      const home = current(back).dice.find((d) => d.id === undone.dieId);
+      const cells = home
+        ? Math.abs(home.x - rolled.x) + Math.abs(home.y - rolled.y)
+        : 1;
+      const took = rollDuration(cells);
+      rollingUntil.current = performance.now() + took * 0.85;
       markMoving();
       sfx('roll');
-      window.setTimeout(() => sfx('land'), ROLL_MS - 50);
+      if (cells > 1) window.setTimeout(() => sfx('slide'), ROLL_MS - 80);
+      window.setTimeout(() => sfx('land'), took - 50);
       setLastRoll((p) => ({
         dieId: undone.dieId,
         direction: OPPOSITE[undone.direction],
         seq: (p?.seq ?? 0) + 1,
         from: rolled.orientation,
+        cells,
       }));
     }
   }, [session, markMoving, hint, guide, puzzle, rules]);

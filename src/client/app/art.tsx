@@ -651,6 +651,26 @@ export const FeatureCell = ({
 
 /* ------------------------------------------------------- board scenery */
 
+/**
+ * Ice: a pale, glassy tile with frost streaks and a glint that catches the
+ * light now and then (each tile on its own timing). Dice slide across it.
+ */
+const IceTileSvg = ({ seed }: { seed: number }) => (
+  <svg viewBox="0 0 100 100" aria-hidden="true">
+    <rect x="4" y="4" width="92" height="92" rx="14" className="ice-body" />
+    <path d="M18 40 L40 18 M18 62 L62 18" className="ice-streak" />
+    <path d="M58 86 L86 58" className="ice-streak thin" />
+    <path
+      d="M72 26 l3 -9 l3 9 l9 3 l-9 3 l-3 9 l-3 -9 l-9 -3 z"
+      className="ice-glint"
+      style={{
+        animationDuration: `${5 + frac(seed * 7.7) * 4}s`,
+        animationDelay: `${-frac(seed * 3.1) * 9}s`,
+      }}
+    />
+  </svg>
+);
+
 /** Rock obstacle with a moss cap; two shapes. */
 const RockArtSvg = ({ seed }: { seed: number }) => (
   <svg viewBox="0 0 100 100" aria-hidden="true">
@@ -757,4 +777,5 @@ export const GardenIcon = ({
 
 // static scenery: redraw only if its seed changes, not on every roll
 export const RockArt = memo(RockArtSvg);
+export const IceTile = memo(IceTileSvg);
 export const CellDecor = memo(CellDecorSvg);

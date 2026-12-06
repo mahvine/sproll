@@ -438,3 +438,82 @@ describe('faceAngle (visible rotation of the top face)', () => {
             expect(previewTop(a, d)).toBe(previewTop(b, d));
   });
 });
+
+describe('ice', () => {
+  // a row of ice at y=0 from x=1..3 on a 6-wide board
+  const ice = [1, 2, 3].map((x) => ({ x, y: 0 }));
+  const roll = (
+    p: Puzzle,
+    s: GameState,
+    id: string,
+    d: 'N' | 'S' | 'E' | 'W'
+  ) => {
+    const r = applyAction(s, p, R, { type: 'ROLL', dieId: id, direction: d });
+    if (!r.ok) throw new Error(r.error.message);
+    return r.value;
+  };
+  it('a die that rolls onto ice slides on, tumbling only once', () => {
+    const p = puzzle({
+      width: 6,
+      height: 3,
+      iceCells: ice,
+      initialDice: [die('a', 0, 0, 2)],
+    });
+    const s = roll(p, createInitialState(p), 'a', 'E');
+    const a = s.dice[0]!;
+    // slid over the whole ice row and stopped on the ground just past it
+    expect([a.x, a.y]).toEqual([4, 0]);
+    expect(a.orientation).toEqual(rotate(withTop(2), 'E'));
+    expect(s.movesUsed).toBe(1);
+    // the ghost preview shows the same landing spot and face
+    const lr = legalRolls(createInitialState(p), p, 'a').find(
+      (l) => l.direction === 'E'
+    )!;
+    expect([lr.x, lr.y, lr.top]).toEqual([4, 0, rotate(withTop(2), 'E')[0]]);
+  });
+  it('stops in front of a rock, a die, a garden or the edge', () => {
+    const rock = puzzle({
+      width: 6,
+      height: 3,
+      iceCells: ice,
+      blockedCells: [{ x: 3, y: 0 }],
+      initialDice: [die('a', 0, 0, 2)],
+    });
+    expect(roll(rock, createInitialState(rock), 'a', 'E').dice[0]!.x).toBe(2);
+    const other = puzzle({
+      width: 6,
+      height: 3,
+      iceCells: ice,
+      initialDice: [die('a', 0, 0, 2), die('b', 3, 0, 5)],
+    });
+    expect(
+      roll(other, createInitialState(other), 'a', 'E').dice.find(
+        (d) => d.id === 'a'
+      )!.x
+    ).toBe(2);
+    const edge = puzzle({
+      width: 4,
+      height: 3,
+      iceCells: ice,
+      initialDice: [die('a', 0, 0, 2)],
+    });
+    expect(roll(edge, createInitialState(edge), 'a', 'E').dice[0]!.x).toBe(3);
+  });
+  it('rolling within ice slides too; rolling off ice onto ground does not', () => {
+    const p = puzzle({
+      width: 6,
+      height: 3,
+      iceCells: ice,
+      initialDice: [die('a', 2, 0, 2)],
+    });
+    // from the middle of the ice, west slides to the ground at x=0
+    expect(roll(p, createInitialState(p), 'a', 'W').dice[0]!.x).toBe(0);
+    // south off the ice is one step onto ground
+    const s = roll(p, createInitialState(p), 'a', 'S').dice[0]!;
+    expect([s.x, s.y]).toEqual([2, 1]);
+  });
+  it('a puzzle without ice behaves exactly as before', () => {
+    const p = puzzle({ width: 6, height: 3, initialDice: [die('a', 0, 0, 2)] });
+    expect(roll(p, createInitialState(p), 'a', 'E').dice[0]!.x).toBe(1);
+  });
+});

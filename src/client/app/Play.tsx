@@ -60,6 +60,15 @@ type Props = {
   onToggleMotion: () => void;
 };
 
+const ICE_SEEN_KEY = 'sproll:ice-seen';
+const iceSeen = (): boolean => {
+  try {
+    return localStorage.getItem(ICE_SEEN_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
+
 /** How long the 💡 takes to refill after each hint. */
 const HINT_COOLDOWN_MS = 7000;
 
@@ -89,9 +98,22 @@ export const Play = (props: Props) => {
 
   // First-run guide: a hand taps a good die (the ghosts then speak for themselves).
   // First visit: the how-to-play card opens by itself; the guide hand follows once it is closed.
+  // a garden with ice: the first time a player meets it, the how-to-play
+  // card (with an ice step) opens by itself
+  const hasIce = (puzzle.iceCells?.length ?? 0) > 0;
   const [showHelp, setShowHelp] = useState(
-    () => Boolean(props.firstRun) && props.initialActions === null
+    () =>
+      (Boolean(props.firstRun) && props.initialActions === null) ||
+      (hasIce && !iceSeen())
   );
+  const markIceSeen = useCallback(() => {
+    if (!hasIce) return;
+    try {
+      localStorage.setItem(ICE_SEEN_KEY, '1');
+    } catch {
+      /* storage may be unavailable */
+    }
+  }, [hasIce]);
   const guiding =
     !showHelp &&
     Boolean(props.firstRun) &&
@@ -398,7 +420,15 @@ export const Play = (props: Props) => {
 
       <FlyingChecks flights={flights} onLand={land} />
       {celebrating && <Celebration onDone={endCelebration} />}
-      {showHelp && <HowToPlay onClose={() => setShowHelp(false)} />}
+      {showHelp && (
+        <HowToPlay
+          onClose={() => {
+            setShowHelp(false);
+            markIceSeen();
+          }}
+          ice={hasIce}
+        />
+      )}
 
       {confirmRestart && (
         <div className="sheet small" role="alertdialog" aria-label="Restart?">

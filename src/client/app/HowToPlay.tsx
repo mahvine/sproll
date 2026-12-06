@@ -6,7 +6,7 @@ import {
   previewTop,
   rotate,
 } from '../../shared/engine/orientation';
-import { DiePips, GardenIcon } from './art';
+import { DiePips, GardenIcon, IceTile } from './art';
 import { Popup } from './Popup';
 
 const Die = ({ face, ghost = false }: { face: Face; ghost?: boolean }) => (
@@ -78,7 +78,30 @@ const MatchRow = ({
 );
 
 /** One-page "how to play": pictures first, one short line per idea. */
-export const HowToPlay = ({ onClose }: { onClose: () => void }) => (
+/** Step 3 picture: a die rolls onto two ice tiles and slides to the end. */
+const IceSlide = () => (
+  <span className="htp-ice" aria-hidden="true">
+    <Die face={4} />
+    <span className="htp-arrow">→</span>
+    <span className="htp-garden htp-ice-tile">
+      <IceTile seed={0.3} />
+    </span>
+    <span className="htp-garden htp-ice-tile">
+      <IceTile seed={0.7} />
+    </span>
+    <span className="htp-arrow">→</span>
+    <Die face={4} />
+  </span>
+);
+
+export const HowToPlay = ({
+  onClose,
+  ice = false,
+}: {
+  onClose: () => void;
+  /** This garden has ice: explain sliding as step 3. */
+  ice?: boolean;
+}) => (
   <Popup onClose={onClose} label="How to play" className="htp">
     <h2 className="htp-title">How to play</h2>
     <ol className="htp-steps">
@@ -109,6 +132,11 @@ export const HowToPlay = ({ onClose }: { onClose: () => void }) => (
           </div>
         </div>
       </li>
+      {ice && (
+        <Step n={3} pic={<IceSlide />}>
+          <b>Ice is slippery:</b> dice slide until something stops them
+        </Step>
+      )}
     </ol>
     <div className="htp-footer">
       <button className="btn primary wide" onClick={onClose}>

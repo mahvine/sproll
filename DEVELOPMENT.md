@@ -70,3 +70,11 @@ tools/scripts/       generate.ts, validate-catalog.ts; src/shared/puzzles/witnes
 ## Open items
 
 See [TRACKER.md](TRACKER.md) for what's left before submission and what still needs checking on Reddit.
+
+## Ice and the level pack (1–300)
+
+- **Ice** (`Puzzle.iceCells`, optional): a die that rolls onto ice keeps sliding the same way, on the same face, until the next cell is blocked, a die or a garden, or it reaches normal ground. Puzzles without ice play exactly as before; dailies and levels 1–30 have none.
+- **Levels 31–300** ramp from tier 1 to 4, from one short ice run to three longer ones; every level's verified solution slides at least once (twice from about level 140). Generate more with `GEN_LEVELS_TO=<n> npx tsx tools/scripts/generate.ts` (appends after the existing levels; `GEN_DRY=1` writes nothing).
+- **Generating with ice** scrambles backwards exactly: for each die and direction it lists every cell from which one forward roll (slide included) lands where the die is, each checked with the engine.
+- **Signatures** (`src/shared/puzzles/signature.ts`): `sp-` + 16 hex digits from the board size, rocks, ice, dice (position and turn) and goals, ignoring ids, titles and budget; the same for rotated or mirrored copies. The generator skips any candidate whose signature already exists, `npm run validate:catalog` prints each and fails on duplicates, and a test checks that no two published puzzles match.
+

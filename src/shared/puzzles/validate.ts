@@ -46,6 +46,20 @@ export const validatePuzzle = (raw: unknown): ValidationIssue[] => {
     if (occupied.has(k)) add(`blockedCells[${i}]`, 'Duplicate blocked cell.');
     occupied.add(k);
   });
+  if (p.iceCells !== undefined) {
+    if (!Array.isArray(p.iceCells)) add('iceCells', 'Must be an array.');
+    else {
+      const ice = new Set<string>();
+      p.iceCells.forEach((c, i) => {
+        if (!isInt(c.x) || !isInt(c.y) || !inBounds(p, c.x, c.y))
+          add(`iceCells[${i}]`, 'Out of bounds.');
+        const k = cellKey(c.x, c.y);
+        if (occupied.has(k)) add(`iceCells[${i}]`, 'Ice on a blocked cell.');
+        if (ice.has(k)) add(`iceCells[${i}]`, 'Duplicate ice cell.');
+        ice.add(k);
+      });
+    }
+  }
   const ids = new Set<string>();
   p.initialDice.forEach((d, i) => {
     if (typeof d.id !== 'string' || d.id.length === 0)

@@ -8,6 +8,9 @@ export const inBounds = (p: Puzzle, x: number, y: number): boolean =>
 export const isBlocked = (p: Puzzle, x: number, y: number): boolean =>
   p.blockedCells.some((c) => c.x === x && c.y === y);
 
+export const isIce = (p: Puzzle, x: number, y: number): boolean =>
+  p.iceCells?.some((c) => c.x === x && c.y === y) ?? false;
+
 export const areAdjacent = (a: Cell, b: Cell): boolean =>
   Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1;
 
