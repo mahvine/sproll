@@ -31,6 +31,7 @@ Every day, everyone on Reddit gets the same small garden plot scattered with dic
 Around the puzzle:
 
 - **A daily ritual:** a new garden posts itself every day, with a weekly difficulty curve from a gentle 🌱 Monday to a 🌸 Sunday cherry grove.
+- **Special ground keeps it fresh:** 🧊 ice is slippery (a die slides until something stops it), 🟤 mud is sticky (a die sinks in and stays) and 🟢 goo burns dice (with a little blast and a crater). They rotate through the week (ice early in the week, mud midweek, goo before the weekend, all three on Sunday), and a 300-level practice pack ramps through them.
 - **Plays right in the feed:** the game runs inline in the post, with no splash screen to tap through.
 - **Wordless onboarding:** a one-page picture guide ("Tap and roll the dice", "Merge by numbers to grow a 🌱") and a little 👆 hand for the first roll; a 💡 hint that always knows a way to finish; undo that tumbles the die back and takes back a whole turn.
 - **A finish worth looking at:** when you complete a garden, the live board zooms into a wooden frame under a "Garden complete" ribbon, still swaying and rippling, like a painting of your morning's work.

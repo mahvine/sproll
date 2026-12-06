@@ -534,6 +534,40 @@ const daily = (i: number): Spec => {
   };
 };
 
+/**
+ * Dailies from #9 (Dec 7) on get special ground by weekday:
+ * Mon/Tue ice · Wed mud · Thu mud + ice · Fri goo · Sat goo + ice · Sun all three.
+ * #1–#8 (already played) never change.
+ */
+const GROUND_FROM = 8;
+const dailyWithGround = (i: number): Spec => {
+  const base = daily(i);
+  if (i < GROUND_FROM) return base;
+  const dow = new Date(
+    Date.parse(`${LAUNCH_DATE}T00:00:00Z`) + i * DAY_MS
+  ).getUTCDay();
+  const ice = {
+    runs: dow === 0 ? 1 : 1 + (i % 2),
+    len: [2, 3] as [number, number],
+    minSlides: 1,
+  };
+  const mud = { under: 1, traps: 1 };
+  const goo = 1 + (i % 2);
+  const ground: Partial<Spec> =
+    dow === 1 || dow === 2
+      ? { ice }
+      : dow === 3
+        ? { mud }
+        : dow === 4
+          ? { mud, ice }
+          : dow === 5
+            ? { fire: goo }
+            : dow === 6
+              ? { fire: goo, ice }
+              : { ice, mud, fire: 1 };
+  return { ...base, ...ground };
+};
+
 const run = (specs: Spec[], baseSeed: number) =>
   specs.map((spec, i) => {
     for (let k = 0; k < 500; k++) {
@@ -704,6 +738,61 @@ if (process.env.GEN_LEVELS) {
     'src/shared/puzzles/witnesses.json',
     JSON.stringify(existing, null, 1) + '\n'
   );
+  process.exit(0);
+}
+
+if (process.env.GEN_DAILY_FROM) {
+  // regenerate dailies from this index on (earlier ones, already played, are kept)
+  const from = Number(process.env.GEN_DAILY_FROM);
+  const dry = Boolean(process.env.GEN_DRY);
+  const to = Number(process.env.GEN_DAILY_TO ?? 49);
+  const catalog = JSON.parse(
+    readFileSync('src/shared/puzzles/catalog.json', 'utf8')
+  ) as Puzzle[];
+  const levels = JSON.parse(
+    readFileSync('src/shared/puzzles/levels.json', 'utf8')
+  ) as Puzzle[];
+  const wit = JSON.parse(
+    readFileSync('src/shared/puzzles/witnesses.json', 'utf8')
+  ) as Record<string, unknown>;
+  const kept = catalog.slice(0, from);
+  const seen = new Set([...kept, ...levels].map(puzzleSignature));
+  const out: Puzzle[] = [...kept];
+  for (let i = from; i < to; i++) {
+    const spec = dailyWithGround(i);
+    let made: Generated | null = null;
+    for (let k = 0; k < 800 && !made; k++) {
+      const seed = 900_000 + i * 1000 + k;
+      const g = generate(spec, seed);
+      if (!g) continue;
+      const sig = puzzleSignature(g.puzzle);
+      if (seen.has(sig)) continue;
+      seen.add(sig);
+      made = g;
+      console.log(
+        `${spec.id}: tier=${spec.difficulty} ice=${g.puzzle.iceCells?.length ?? 0} mud=${g.puzzle.mudCells?.length ?? 0} goo=${g.puzzle.fireCells?.length ?? 0} slides=${slidesIn(g.puzzle, g.witness)} budget=${g.puzzle.moveBudget} ref=${g.witnessRolls} ${sig} seed=${seed}`
+      );
+    }
+    if (!made) throw new Error(`could not generate ${spec.id}`);
+    out.push(made.puzzle);
+    wit[made.puzzle.id] = {
+      witness: made.witness,
+      witnessRolls: made.witnessRolls,
+      solverRolls: made.solverRolls,
+      optimal: made.optimal,
+    };
+  }
+  if (!dry) {
+    for (const p of catalog.slice(to)) out.push(p);
+    writeFileSync(
+      'src/shared/puzzles/catalog.json',
+      JSON.stringify(out, null, 1) + '\n'
+    );
+    writeFileSync(
+      'src/shared/puzzles/witnesses.json',
+      JSON.stringify(wit, null, 1) + '\n'
+    );
+  }
   process.exit(0);
 }
 

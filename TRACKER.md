@@ -55,6 +55,7 @@ Written and tested in the browser, but not yet confirmed on Reddit itself.
 - [x] Wordless play: tap a die, tap a ghost; groups merge on their own; finish at goals; 💡 hint; undo (takes back a merge with its roll); restart
 - [x] Faces turn with the die, with a corner sprout, so dice that look the same roll the same (playtest feedback)
 - [x] 49 daily puzzles (no repeats until mid-January) on a weekly curve: 🌱 Mon–Tue · 🌿 Wed–Thu · 🌳 Fri–Sat · 🌸 Sun; tight budgets
+- [x] Special ground in dailies from #9 (Dec 7): Mon/Tue ice · Wed mud · Thu mud+ice · Fri goo · Sat goo+ice · Sun all three (#1–#8 unchanged); levels 31–300 ramp ice → mud → goo → all
 - [x] 💡 hint guaranteed to finish every board from the start (follows each puzzle's verified solution)
 - [x] 30-level practice pack; mod menu "SPROLL: post a level"
 
