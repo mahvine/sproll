@@ -78,6 +78,9 @@ const MatchRow = ({
 );
 
 /** One-page "how to play": pictures first, one short line per idea. */
+/** A lone ground tile, joined to nothing. */
+const ALONE = { n: false, s: false, e: false, w: false };
+
 export type Ground = { ice: boolean; mud: boolean; fire: boolean };
 
 /** One special-ground line: the tile, then a single short phrase. */
@@ -136,7 +139,7 @@ export const HowToPlay = ({
           <div className="htp-stack">
             {ground.ice && (
               <GroundRow
-                tile={<IceTile seed={0.3} />}
+                tile={<IceTile seed={0.3} sides={ALONE} />}
                 text={
                   <>
                     <b>Ice</b> is slippery
@@ -146,7 +149,7 @@ export const HowToPlay = ({
             )}
             {ground.mud && (
               <GroundRow
-                tile={<MudTile seed={0.5} />}
+                tile={<MudTile seed={0.5} sides={ALONE} />}
                 text={
                   <>
                     <b>Mud</b> is sticky
@@ -156,7 +159,7 @@ export const HowToPlay = ({
             )}
             {ground.fire && (
               <GroundRow
-                tile={<GooTile seed={0.2} />}
+                tile={<GooTile seed={0.2} sides={ALONE} />}
                 text={
                   <>
                     <b>Goo</b> burns dice

@@ -104,6 +104,19 @@ const useFrameFit = (
   return slot ? fit : null;
 };
 
+/** A lone ground tile, joined to nothing. */
+const ALONE = { n: false, s: false, e: false, w: false };
+
+/** Which neighbours of `c` are in `cells` (so the patch joins them). */
+const joined = (
+  cells: readonly { x: number; y: number }[] | undefined,
+  c: { x: number; y: number }
+) => {
+  const has = (dx: number, dy: number) =>
+    cells?.some((o) => o.x === c.x + dx && o.y === c.y + dy) ?? false;
+  return { n: has(0, -1), s: has(0, 1), e: has(1, 0), w: has(-1, 0) };
+};
+
 export const Board = ({
   game,
   guide = null,
@@ -150,6 +163,10 @@ export const Board = ({
         }
       : {}),
   } as CSSProperties;
+  // ground of one kind joins up across neighbouring cells (like the gardens)
+  const liveGoo = puzzle.fireCells?.filter(
+    (c) => !state.burned?.some((b) => b.x === c.x && b.y === c.y)
+  );
   const featureAt = new Map<string, string>();
   for (const f of state.features)
     for (const c of f.cells) featureAt.set(`${c.x},${c.y}`, f.id);
@@ -208,7 +225,10 @@ export const Board = ({
             role="img"
             aria-label={`Ice at column ${c.x + 1}, row ${c.y + 1}: dice slide across`}
           >
-            <IceTile seed={seedOf(`ice:${c.x},${c.y}`)} />
+            <IceTile
+              seed={seedOf(`ice:${c.x},${c.y}`)}
+              sides={joined(puzzle.iceCells, c)}
+            />
           </div>
         ))}
         {puzzle.mudCells?.map((c) => {
@@ -222,7 +242,10 @@ export const Board = ({
               role="img"
               aria-label={`Mud at column ${c.x + 1}, row ${c.y + 1}: sticky`}
             >
-              <MudTile seed={seedOf(`mud:${c.x},${c.y}`)} />
+              <MudTile
+                seed={seedOf(`mud:${c.x},${c.y}`)}
+                sides={joined(puzzle.mudCells, c)}
+              />
             </div>
           );
         })}
@@ -245,7 +268,10 @@ export const Board = ({
               {out ? (
                 <BlastMark />
               ) : (
-                <GooTile seed={seedOf(`goo:${c.x},${c.y}`)} />
+                <GooTile
+                  seed={seedOf(`goo:${c.x},${c.y}`)}
+                  sides={joined(liveGoo, c)}
+                />
               )}
             </div>
           );
@@ -266,6 +292,7 @@ export const Board = ({
                 seed={seedOf(
                   `goo:${lastRoll.burnedAt.x},${lastRoll.burnedAt.y}`
                 )}
+                sides={ALONE}
               />
             </span>
             <span className="blast-die">

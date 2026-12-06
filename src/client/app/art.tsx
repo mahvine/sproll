@@ -494,7 +494,7 @@ export const FeatureArt = ({
 
 /* ------------------------------------------------- joined ground patches */
 
-type Sides = { n: boolean; s: boolean; e: boolean; w: boolean };
+export type Sides = { n: boolean; s: boolean; e: boolean; w: boolean };
 
 /** Rounded rectangle that runs flush into same-feature neighbours (4-neighbour mask). */
 const patchPath = ({ n, s, e, w }: Sides, pad: number, r: number): string => {
@@ -651,41 +651,31 @@ export const FeatureCell = ({
 
 /* ------------------------------------------------------- board scenery */
 
-/** Rounded floor tile shared by ice, mud and goo (full cell, chunky outline). */
-const FLOOR = { x: 3, y: 3, w: 94, h: 94, rx: 16 };
-
-/** Pick one of several layouts for a tile, per cell (so neighbours differ). */
-const variant = (seed: number, n: number) => Math.floor(frac(seed * 9.137) * n);
-
 /**
- * Ice floor: pale blue with a web of cracks, snow piled in a corner or two,
- * and a glint that catches the light now and then.
+ * Special ground is drawn like the garden patches: a soft, flat shape with no
+ * outline that joins its neighbours of the same kind (a run of ice is one
+ * sheet), in colours from the garden's palette, with only a little detail.
  */
-const IceTileSvg = ({ seed }: { seed: number }) => {
-  const turn = variant(seed, 4) * 90;
-  const snow = variant(seed * 1.7, 3); // 0: top-left · 1: bottom-right · 2: both
+const FlatPatch = ({
+  sides,
+  className,
+}: {
+  sides: Sides;
+  className: string;
+}) => <path d={patchPath(sides, 7, 18)} className={className} />;
+
+/** Ice: a frosty sheet with a couple of faint cracks and an occasional glint. */
+const IceTileSvg = ({ seed, sides }: { seed: number; sides: Sides }) => {
+  const turn = Math.floor(frac(seed * 9.137) * 4) * 90;
   return (
     <svg viewBox="0 0 100 100" aria-hidden="true">
-      <rect {...FLOOR} width={FLOOR.w} height={FLOOR.h} className="ice-body" />
+      <FlatPatch sides={sides} className="ice-body" />
       <g transform={`rotate(${turn} 50 50)`} className="ice-crack">
-        <path d="M6 42 L30 32 L52 46 L76 26 L94 30" />
-        <path d="M30 32 L26 6 M52 46 L58 72 L88 82 M58 72 L34 90 M76 26 L82 6" />
-        <path d="M52 46 L20 64 L8 86" className="thin" />
+        <path d="M18 44 L36 36 L52 46 L70 32" />
+        <path d="M52 46 L56 66 L74 74" />
       </g>
-      {snow !== 1 && (
-        <path
-          d="M5 34 Q4 6 30 5 Q42 4 46 10 Q36 12 32 18 Q22 15 18 24 Q11 22 5 34 Z"
-          className="ice-snow"
-        />
-      )}
-      {snow !== 0 && (
-        <path
-          d="M95 66 Q96 94 70 95 Q58 96 54 90 Q64 88 68 82 Q78 85 82 76 Q89 78 95 66 Z"
-          className="ice-snow"
-        />
-      )}
       <path
-        d="M72 22 l3 -9 l3 9 l9 3 l-9 3 l-3 9 l-3 -9 l-9 -3 z"
+        d="M70 24 l2.5 -7 l2.5 7 l7 2.5 l-7 2.5 l-2.5 7 l-2.5 -7 l-7 -2.5 z"
         className="ice-glint"
         style={{
           animationDuration: `${5 + frac(seed * 7.7) * 4}s`,
@@ -696,90 +686,64 @@ const IceTileSvg = ({ seed }: { seed: number }) => {
   );
 };
 
-/** Mud floor: brown, with darker patches, a wet puddle, pebbles (and now and then a leaf). */
-const MudTileSvg = ({ seed }: { seed: number }) => {
-  const v = variant(seed, 3);
-  const flip = v === 1 ? 'scale(-1 1) translate(-100 0)' : undefined;
+/** Mud: wet dark soil with one glossy puddle and a pebble; a bubble now and then. */
+const MudTileSvg = ({ seed, sides }: { seed: number; sides: Sides }) => {
+  const flip =
+    frac(seed * 9.137) < 0.5 ? 'scale(-1 1) translate(-100 0)' : undefined;
   return (
     <svg viewBox="0 0 100 100" aria-hidden="true">
-      <rect {...FLOOR} width={FLOOR.w} height={FLOOR.h} className="mud-body" />
+      <FlatPatch sides={sides} className="mud-body" />
       <g transform={flip}>
         <path
-          d="M5 22 Q16 12 30 18 Q36 28 24 32 Q12 34 5 30 Z M70 6 Q86 8 95 18 L95 30 Q84 30 78 22 Q68 16 70 6 Z M60 95 Q62 82 76 80 Q90 80 95 86 L95 95 Z"
-          className="mud-dark"
-        />
-        <path
-          d="M30 56 Q30 40 46 42 Q56 44 60 52 Q72 50 74 60 Q76 72 62 72 Q54 80 44 74 Q30 72 30 56 Z"
+          d="M30 56 Q30 42 46 44 Q58 44 62 52 Q72 52 72 62 Q72 72 58 72 Q46 78 38 70 Q30 68 30 56 Z"
           className="mud-wet"
         />
-        <path d="M38 52 Q46 46 54 50" className="mud-shine" />
-        <ellipse cx="24" cy="70" rx="6" ry="4.5" className="mud-pebble" />
-        <ellipse cx="78" cy="40" rx="4.5" ry="3.5" className="mud-pebble" />
-        {v === 2 && (
-          <path
-            d="M70 76 Q80 64 90 70 Q82 82 70 76 Z M70 76 L84 70"
-            className="mud-leaf"
-          />
-        )}
+        <path d="M38 52 Q46 47 54 50" className="mud-shine" />
+        <ellipse cx="74" cy="34" rx="4" ry="3" className="mud-pebble" />
       </g>
-      {[
-        [44, 60, 0],
-        [62, 62, 0.5],
-      ].map(([x, y, lag]) => (
-        <circle
-          key={x}
-          cx={x}
-          cy={y}
-          r="3.4"
-          className="mud-bubble"
-          style={{
-            animationDuration: `${3.5 + frac(seed * 5.9) * 2.5}s`,
-            animationDelay: `${-(frac(seed * 2.3) + lag!) * 4}s`,
-          }}
-        />
-      ))}
+      <circle
+        cx="50"
+        cy="60"
+        r="3"
+        className="mud-bubble"
+        style={{
+          animationDuration: `${4 + frac(seed * 5.9) * 3}s`,
+          animationDelay: `${-frac(seed * 2.3) * 6}s`,
+        }}
+      />
     </svg>
   );
 };
 
 /**
- * Goo floor: bright chemical green with a lighter pool and bubbles that rise
- * and pop. A die that rolls in burns up. (Stored as `fireCells` in puzzle data.)
+ * Goo: soft chemical green with a lighter pool and gentle bubbles. A die that
+ * rolls in burns up. (Stored as `fireCells` in puzzle data.)
  */
-const GooTileSvg = ({ seed }: { seed: number }) => {
-  const v = variant(seed, 3);
-  const flip = v === 1 ? 'scale(-1 1) translate(-100 0)' : undefined;
+const GooTileSvg = ({ seed, sides }: { seed: number; sides: Sides }) => {
+  const flip =
+    frac(seed * 9.137) < 0.5 ? 'scale(-1 1) translate(-100 0)' : undefined;
   return (
     <svg viewBox="0 0 100 100" aria-hidden="true">
-      <rect {...FLOOR} width={FLOOR.w} height={FLOOR.h} className="goo-body" />
+      <FlatPatch sides={sides} className="goo-body" />
       <g transform={flip}>
         <path
-          d="M5 20 Q12 10 22 14 Q20 24 10 26 Q6 26 5 24 Z M95 78 Q88 92 74 95 L95 95 Z M30 95 Q32 88 40 88 Q46 92 44 95 Z"
-          className="goo-dark"
-        />
-        <path
-          d="M22 50 Q22 30 46 30 Q60 30 64 40 Q80 40 80 56 Q80 72 60 72 Q46 80 34 70 Q22 66 22 50 Z"
+          d="M26 52 Q26 36 44 36 Q58 36 62 44 Q74 46 74 58 Q74 70 58 70 Q46 76 36 68 Q26 64 26 52 Z"
           className="goo-pool"
         />
-        <path d="M32 44 Q42 36 56 38" className="goo-shine" />
-        {v === 2 && (
-          <ellipse cx="76" cy="80" rx="5" ry="4" className="mud-pebble" />
-        )}
+        <path d="M34 46 Q42 40 54 42" className="goo-shine" />
       </g>
       {[
-        [40, 56, 0],
-        [62, 50, 0.4],
-        [54, 66, 0.75],
-        [20, 80, 0.2],
+        [42, 56, 0],
+        [60, 52, 0.45],
       ].map(([x, y, lag]) => (
         <circle
           key={x}
           cx={x}
           cy={y}
-          r={x === 20 ? 3.5 : 5}
+          r="3.6"
           className="goo-bubble"
           style={{
-            animationDuration: `${2.6 + frac(seed * 4.9) * 1.8}s`,
+            animationDuration: `${2.8 + frac(seed * 4.9) * 1.8}s`,
             animationDelay: `${-(frac(seed * 2.9) + lag!) * 3}s`,
           }}
         />
@@ -951,8 +915,19 @@ export const GardenIcon = ({
 
 // static scenery: redraw only if its seed changes, not on every roll
 export const RockArt = memo(RockArtSvg);
-export const IceTile = memo(IceTileSvg);
-export const MudTile = memo(MudTileSvg);
-export const GooTile = memo(GooTileSvg);
+/** Redraw a ground tile only when its seed or joined sides change. */
+const sameTile = (
+  a: { seed: number; sides: Sides },
+  b: { seed: number; sides: Sides }
+) =>
+  a.seed === b.seed &&
+  a.sides.n === b.sides.n &&
+  a.sides.s === b.sides.s &&
+  a.sides.e === b.sides.e &&
+  a.sides.w === b.sides.w;
+export const IceTile = memo(IceTileSvg, sameTile);
+export const MudTile = memo(MudTileSvg, sameTile);
+export const GooTile = memo(GooTileSvg, sameTile);
+
 export const BlastMark = memo(BlastMarkSvg);
 export const CellDecor = memo(CellDecorSvg);

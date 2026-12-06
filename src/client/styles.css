@@ -2403,16 +2403,6 @@ textarea.words-input {
   display: block;
   overflow: visible;
 }
-.mud-bubble {
-  fill: #8a6238;
-  stroke: rgba(43, 33, 24, 0.6);
-  stroke-width: 1.5;
-  transform-box: fill-box;
-  transform-origin: center;
-  animation-name: mud-bubble;
-  animation-iteration-count: infinite;
-  animation-timing-function: ease-in;
-}
 @keyframes mud-bubble {
   0%,
   55% {
@@ -2456,16 +2446,6 @@ textarea.words-input {
 }
 
 /* ---------- goo (burns dice) ---------- */
-.goo-bubble {
-  fill: #a6ec6a;
-  stroke: rgba(30, 80, 20, 0.6);
-  stroke-width: 1.5;
-  transform-box: fill-box;
-  transform-origin: center;
-  animation-name: goo-bubble;
-  animation-iteration-count: infinite;
-  animation-timing-function: ease-in;
-}
 @keyframes goo-bubble {
   0%,
   45% {
@@ -2504,7 +2484,7 @@ textarea.words-input {
   pointer-events: none;
 }
 .mud-coat-body {
-  fill: #6e4b2a;
+  fill: #7d5f45;
 }
 .mud-coat-shine {
   fill: none;
@@ -2669,77 +2649,6 @@ textarea.words-input {
   }
 }
 
-/* ---------- floor tiles (ice · mud · goo), after the reference art ---------- */
-.ice-body {
-  fill: #bfe1f5;
-  stroke: #5f9cc4;
-  stroke-width: 4.5;
-}
-.ice-crack path {
-  fill: none;
-  stroke: rgba(255, 255, 255, 0.85);
-  stroke-width: 2.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.ice-crack path.thin {
-  stroke-width: 1.6;
-}
-.ice-snow {
-  fill: #fbfdff;
-  stroke: #9cc8e4;
-  stroke-width: 2.5;
-  stroke-linejoin: round;
-}
-.mud-body {
-  fill: #8b5a33;
-  stroke: #4a2d18;
-  stroke-width: 4.5;
-}
-.mud-dark {
-  fill: #6c4325;
-}
-.mud-wet {
-  fill: #a5744a;
-  stroke: #6c4325;
-  stroke-width: 2;
-}
-.mud-shine {
-  fill: none;
-  stroke: rgba(255, 236, 200, 0.55);
-  stroke-width: 3.5;
-  stroke-linecap: round;
-}
-.mud-pebble {
-  fill: #8f8a84;
-  stroke: #4a3f36;
-  stroke-width: 2;
-}
-.mud-leaf {
-  fill: #7cb342;
-  stroke: #3e6b1f;
-  stroke-width: 2;
-  stroke-linejoin: round;
-}
-.goo-body {
-  fill: #78cf37;
-  stroke: #3a7a18;
-  stroke-width: 4.5;
-}
-.goo-dark {
-  fill: #5bb026;
-}
-.goo-pool {
-  fill: #b2ee66;
-  stroke: #6cc232;
-  stroke-width: 2;
-}
-.goo-shine {
-  fill: none;
-  stroke: rgba(250, 255, 220, 0.9);
-  stroke-width: 4;
-  stroke-linecap: round;
-}
 /* a stuck die: sunk and tilted, mud piled in lumps in front */
 .die.stuck .die-inner {
   transform: translateY(12%) rotate(-6deg);
@@ -2748,21 +2657,12 @@ textarea.words-input {
   transform: translateY(12%) rotate(-6deg);
 }
 .mud-lip {
-  fill: #7a4e2c;
-  stroke: var(--ink);
-  stroke-width: 3.5;
+  fill: #7d5f45;
+  stroke: rgba(43, 33, 24, 0.45);
+  stroke-width: 2.5;
   stroke-linejoin: round;
 }
 /* crater left by the goo blast */
-.blast-rim {
-  fill: #5a3420;
-  stroke: #c46a28;
-  stroke-width: 3;
-  stroke-linejoin: round;
-}
-.blast-hole {
-  fill: #1f1713;
-}
 /* ice: speed lines and sparkles behind a sliding die */
 .slide-trail {
   position: absolute;
@@ -2904,4 +2804,71 @@ textarea.words-input {
 [data-motion='reduced'] .slide-trail,
 [data-motion='reduced'] .mud-splash-fx {
   display: none;
+}
+
+/* ---------- special ground: soft flat patches in the garden's palette ---------- */
+.ice-body {
+  fill: #c9e2e6;
+}
+.ice-crack path {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.7);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mud-body {
+  fill: #7d5f45;
+}
+.mud-wet {
+  fill: #6a4f39;
+}
+.mud-shine {
+  fill: none;
+  stroke: rgba(255, 240, 215, 0.35);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.mud-pebble {
+  fill: #9c958c;
+}
+.mud-bubble {
+  fill: #8a6c51;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation-name: mud-bubble;
+  animation-iteration-count: infinite;
+  animation-timing-function: ease-in;
+}
+.goo-body {
+  fill: #a7cf5e;
+}
+.goo-pool {
+  fill: #bfe07a;
+}
+.goo-shine {
+  fill: none;
+  stroke: rgba(250, 255, 225, 0.75);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.goo-bubble {
+  fill: #cfe98f;
+  stroke: rgba(90, 130, 40, 0.45);
+  stroke-width: 1.2;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation-name: goo-bubble;
+  animation-iteration-count: infinite;
+  animation-timing-function: ease-in;
+}
+/* crater left by the goo blast: earthy, soft */
+.blast-rim {
+  fill: #6f5a46;
+}
+.blast-hole {
+  fill: #3b2f27;
+}
+.blast-streak {
+  stroke: rgba(60, 48, 38, 0.3);
 }
