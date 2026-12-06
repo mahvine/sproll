@@ -63,6 +63,10 @@ type Spec = {
   difficulty: Difficulty;
   /** Ice runs to lay (straight lines of `len` cells); the solution must slide `minSlides` times. */
   ice?: { runs: number; len: [number, number]; minSlides: number };
+  /** Mud: `under` garden dice that must be parked in mud last, plus `traps` loose patches. */
+  mud?: { under: number; traps: number };
+  /** Fire cells to avoid. */
+  fire?: number;
 };
 
 type Generated = {
@@ -103,8 +107,9 @@ const predecessors = (
       direction: dir,
     });
     if (!r.ok) continue;
-    const landed = r.value.dice.find((d) => d.id === die.id)!;
+    const landed = r.value.dice.find((d) => d.id === die.id);
     if (
+      landed && // burned up on the way: not a predecessor
       landed.x === die.x &&
       landed.y === die.y &&
       landed.orientation.join() === die.orientation.join()
@@ -124,7 +129,11 @@ const slidesIn = (p: Puzzle, path: readonly Action[]): number => {
     if (!r.ok) break;
     st = r.value;
     const after = st.dice.find((d) => before && d.id === before.id);
-    if (before && after && Math.abs(after.x - before.x) + Math.abs(after.y - before.y) > 1)
+    if (
+      before &&
+      after &&
+      Math.abs(after.x - before.x) + Math.abs(after.y - before.y) > 1
+    )
       n++;
   }
   return n;
@@ -237,6 +246,31 @@ const generate = (spec: Spec, seed: number): Generated | null => {
     }
     if (!placed) return null;
   }
+  // mud under some garden dice (they arrive there last), then loose traps and fires
+  const mud: Cell[] = [];
+  const fire: Cell[] = [];
+  const groupDice = dice.filter((d) =>
+    groups.some((g) => g.ids.includes(d.id))
+  );
+  for (let k = 0; k < (spec.mud?.under ?? 0) && groupDice.length; k++) {
+    const d = groupDice.splice(Math.floor(rnd() * groupDice.length), 1)[0]!;
+    if (!iceSet.has(cellKey(d.x, d.y))) mud.push({ x: d.x, y: d.y });
+  }
+  const loose = (n: number, into: Cell[]) => {
+    for (let k = 0; k < n; k++)
+      for (let a = 0; a < 40; a++) {
+        const x = Math.floor(rnd() * W);
+        const y = Math.floor(rnd() * H);
+        if (!free(x, y) || iceSet.has(cellKey(x, y))) continue;
+        used.add(cellKey(x, y));
+        into.push({ x, y });
+        break;
+      }
+  };
+  loose(spec.mud?.traps ?? 0, mud);
+  loose(spec.fire ?? 0, fire);
+  if ((spec.mud && mud.length === 0) || (spec.fire && fire.length === 0))
+    return null;
   // Ids are re-labelled after scrambling so they don't leak the solution grouping.
   const target: Puzzle = {
     id: spec.id,
@@ -247,6 +281,8 @@ const generate = (spec: Spec, seed: number): Generated | null => {
     initialDice: dice,
     blockedCells: blocked,
     ...(ice.length > 0 ? { iceCells: ice } : {}),
+    ...(mud.length > 0 ? { mudCells: mud } : {}),
+    ...(fire.length > 0 ? { fireCells: fire } : {}),
     moveBudget: 999,
     objectives: spec.objectives,
     wildcardEnabled: spec.wildcardEnabled,
@@ -257,7 +293,7 @@ const generate = (spec: Spec, seed: number): Generated | null => {
   const moved = new Map<string, number>();
   // With ice, scramble backwards exactly: each step moves a die to a cell
   // from which one forward roll (slide included) lands where it is now.
-  const iceScramble = ice.length > 0;
+  const iceScramble = ice.length + mud.length + fire.length > 0;
   const from = new Map<string, Die>();
   for (let i = 0; i < spec.scramble; i++) {
     const options: { id: string; dir: Direction }[] = [];
@@ -265,9 +301,11 @@ const generate = (spec: Spec, seed: number): Generated | null => {
     for (const d of s.dice) {
       if (!iceScramble) {
         for (const lr of legalRolls(s, target, d.id))
-          if (
-            !(last && last.id === d.id && last.dir === OPPOSITE[lr.direction])
-          )
+          if (!(
+            last &&
+            last.id === d.id &&
+            last.dir === OPPOSITE[lr.direction]
+          ))
             options.push({ id: d.id, dir: lr.direction });
         continue;
       }
@@ -306,6 +344,9 @@ const generate = (spec: Spec, seed: number): Generated | null => {
     moved.set(m.id, (moved.get(m.id) ?? 0) + 1);
     last = m;
   }
+  // nothing may start in mud or on fire
+  const hazard = new Set([...mud, ...fire].map((c) => cellKey(c.x, c.y)));
+  if (s.dice.some((d) => hazard.has(cellKey(d.x, d.y)))) return null;
   // relabel ids in reading order
   const order = [...s.dice].sort((a, b) => a.y - b.y || a.x - b.x);
   const rename = new Map(
@@ -350,6 +391,7 @@ const generate = (spec: Spec, seed: number): Generated | null => {
   if (!best) return null;
   const ref = best.filter((a) => a.type === 'ROLL').length;
   if (ref < spec.minRolls) return null; // too easy for this tier
+  if (ref > MAX_ROLLS) return null; // too long to be fun
   if (spec.ice && slidesIn(draft, best) < spec.ice.minSlides) return null; // ice must matter
   const puzzle: Puzzle = {
     ...draft,
@@ -402,6 +444,8 @@ const debugWitness = (p: Puzzle, w: readonly Action[]) => {
       .join(' ')
   );
 };
+/** Longest reference solution worth shipping. */
+const MAX_ROLLS = 24;
 /** Offline reference search strength (the in-game hint uses less). */
 const HINT_NODES = Number(process.env.HINT_NODES ?? 6000);
 /** Dry run: GEN_ONLY=13,14 generates just those indices and writes nothing. */
@@ -541,9 +585,13 @@ const levelWithIce = (i: number): Spec => {
   const difficulty = (1 + Math.min(3, Math.floor(t * 4))) as Difficulty;
   const tier = TIERS[difficulty];
   const sh = tier.shapes[i % tier.shapes.length]!;
+  const n = i + 1; // level number
+  // 31–90 ice · 91–150 mud (+ some ice) · 151–210 fire (+ some ice) · 211–300 all
+  const phase = n <= 90 ? 'ice' : n <= 150 ? 'mud' : n <= 210 ? 'fire' : 'all';
+  const someIce = phase === 'ice' || phase === 'all' || i % 2 === 0;
   return {
-    id: `level-${String(i + 1).padStart(3, '0')}`,
-    title: `Level ${i + 1}`,
+    id: `level-${String(n).padStart(3, '0')}`,
+    title: `Level ${n}`,
     width: 5,
     height: 6,
     objectives: sh.objectives,
@@ -555,26 +603,40 @@ const levelWithIce = (i: number): Spec => {
     wildcardEnabled: false,
     minRolls: tier.minRolls,
     difficulty,
-    ice: {
-      runs: 1 + Math.min(2, Math.floor(t * 3)),
-      len: [2, 3 + Math.floor(t * 2)],
-      minSlides: t < 0.4 ? 1 : 2,
-    },
+    ...(someIce
+      ? {
+          ice: {
+            runs: phase === 'ice' ? 1 + Math.min(2, Math.floor(t * 3)) : 1,
+            len: [2, 3 + Math.floor(t * 2)] as [number, number],
+            minSlides: phase === 'ice' && t >= 0.4 ? 2 : 1,
+          },
+        }
+      : {}),
+    ...(phase === 'mud' || phase === 'all'
+      ? { mud: { under: 1, traps: phase === 'all' ? 1 : 1 + (i % 2) } }
+      : {}),
+    ...(phase === 'fire' || phase === 'all'
+      ? { fire: phase === 'all' ? 1 + (i % 2) : 1 + (i % 3) }
+      : {}),
   };
 };
 
 if (process.env.GEN_LEVELS_TO) {
   const to = Number(process.env.GEN_LEVELS_TO);
   const dry = Boolean(process.env.GEN_DRY);
-  const levels = JSON.parse(
+  const all = JSON.parse(
     readFileSync('src/shared/puzzles/levels.json', 'utf8')
   ) as Puzzle[];
+  // GEN_LEVELS_FROM=30 regenerates from level 31 on (earlier ones kept)
+  const keep = Number(process.env.GEN_LEVELS_FROM ?? all.length);
+  const levels = all.slice(0, keep);
   const catalog = JSON.parse(
     readFileSync('src/shared/puzzles/catalog.json', 'utf8')
   ) as Puzzle[];
   const wit = JSON.parse(
     readFileSync('src/shared/puzzles/witnesses.json', 'utf8')
   ) as Record<string, unknown>;
+  for (const p of all.slice(keep)) delete wit[p.id];
   const seen = new Set([...catalog, ...levels].map(puzzleSignature));
   const save = () => {
     if (dry) return;
@@ -598,7 +660,7 @@ if (process.env.GEN_LEVELS_TO) {
       seen.add(sig);
       made = g;
       console.log(
-        `${spec.id}: tier=${spec.difficulty} ice=${g.puzzle.iceCells?.length ?? 0} slides=${slidesIn(g.puzzle, g.witness)} budget=${g.puzzle.moveBudget} ref=${g.witnessRolls} ${sig} seed=${300_000 + i * 1000 + k}`
+        `${spec.id}: tier=${spec.difficulty} ice=${g.puzzle.iceCells?.length ?? 0} mud=${g.puzzle.mudCells?.length ?? 0} fire=${g.puzzle.fireCells?.length ?? 0} slides=${slidesIn(g.puzzle, g.witness)} budget=${g.puzzle.moveBudget} ref=${g.witnessRolls} ${sig} seed=${300_000 + i * 1000 + k}`
       );
     }
     if (!made) throw new Error(`could not generate ${spec.id}`);

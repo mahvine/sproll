@@ -2,7 +2,7 @@ import type { Cell, Orientation, Puzzle } from '../engine/types';
 
 /**
  * A puzzle's fingerprint: what makes two puzzles "the same puzzle". It covers
- * the board size, rocks, ice, every die (position and how it is turned) and
+ * the board size, rocks, ice, mud, fire, every die (position and how it is turned) and
  * the goals. It ignores ids, titles, dates and the roll budget, and it is the
  * same for rotated or mirrored copies of a board, so a flipped duplicate is
  * caught too.
@@ -13,6 +13,8 @@ type Layout = {
   h: number;
   blocked: Cell[];
   ice: Cell[];
+  mud: Cell[];
+  fire: Cell[];
   dice: { x: number; y: number; o: Orientation }[];
 };
 
@@ -35,6 +37,8 @@ const turn = (l: Layout): Layout => {
     h: l.w,
     blocked: l.blocked.map(cell),
     ice: l.ice.map(cell),
+    mud: l.mud.map(cell),
+    fire: l.fire.map(cell),
     dice: l.dice.map((d) => ({ ...cell(d), o: o(d.o) })),
   };
 };
@@ -54,6 +58,8 @@ const mirror = (l: Layout): Layout => {
     ...l,
     blocked: l.blocked.map(cell),
     ice: l.ice.map(cell),
+    mud: l.mud.map(cell),
+    fire: l.fire.map(cell),
     dice: l.dice.map((d) => ({ ...cell(d), o: o(d.o) })),
   };
 };
@@ -75,6 +81,10 @@ const text = (l: Layout, goals: string, wild: boolean): string =>
       .join(';')}`,
     `g:${goals}`,
     wild ? 'w' : '',
+    // mud and fire are added only when present, so puzzles without them
+    // keep the signatures they always had
+    ...(l.mud.length ? [`m:${cells(l.mud)}`] : []),
+    ...(l.fire.length ? [`f:${cells(l.fire)}`] : []),
   ].join('|');
 
 /** FNV-1a, 32-bit, with a seed. */
@@ -96,6 +106,8 @@ export const canonicalLayout = (p: Puzzle): string => {
     h: p.height,
     blocked: [...p.blockedCells],
     ice: [...(p.iceCells ?? [])],
+    mud: [...(p.mudCells ?? [])],
+    fire: [...(p.fireCells ?? [])],
     dice: p.initialDice.map((d) => ({ x: d.x, y: d.y, o: d.orientation })),
   };
   let best: string | null = null;

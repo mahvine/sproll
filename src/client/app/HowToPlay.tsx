@@ -6,7 +6,7 @@ import {
   previewTop,
   rotate,
 } from '../../shared/engine/orientation';
-import { DiePips, GardenIcon, IceTile } from './art';
+import { DiePips, FireTile, GardenIcon, IceTile, MudTile } from './art';
 import { Popup } from './Popup';
 
 const Die = ({ face, ghost = false }: { face: Face; ghost?: boolean }) => (
@@ -78,29 +78,25 @@ const MatchRow = ({
 );
 
 /** One-page "how to play": pictures first, one short line per idea. */
-/** Step 3 picture: a die rolls onto two ice tiles and slides to the end. */
-const IceSlide = () => (
-  <span className="htp-ice" aria-hidden="true">
-    <Die face={4} />
-    <span className="htp-arrow">→</span>
-    <span className="htp-garden htp-ice-tile">
-      <IceTile seed={0.3} />
+export type Ground = { ice: boolean; mud: boolean; fire: boolean };
+
+/** One special-ground line: the tile, then a single short phrase. */
+const GroundRow = ({ tile, text }: { tile: ReactNode; text: ReactNode }) => (
+  <div className="htp-ground">
+    <span className="htp-garden htp-ground-tile" aria-hidden="true">
+      {tile}
     </span>
-    <span className="htp-garden htp-ice-tile">
-      <IceTile seed={0.7} />
-    </span>
-    <span className="htp-arrow">→</span>
-    <Die face={4} />
-  </span>
+    <span>{text}</span>
+  </div>
 );
 
 export const HowToPlay = ({
   onClose,
-  ice = false,
+  ground = { ice: false, mud: false, fire: false },
 }: {
   onClose: () => void;
-  /** This garden has ice: explain sliding as step 3. */
-  ice?: boolean;
+  /** Special ground in this garden: a line each as step 3 (the rest is for players to discover). */
+  ground?: Ground;
 }) => (
   <Popup onClose={onClose} label="How to play" className="htp">
     <h2 className="htp-title">How to play</h2>
@@ -132,10 +128,44 @@ export const HowToPlay = ({
           </div>
         </div>
       </li>
-      {ice && (
-        <Step n={3} pic={<IceSlide />}>
-          <b>Ice is slippery:</b> dice slide until something stops them
-        </Step>
+      {(ground.ice || ground.mud || ground.fire) && (
+        <li className="htp-step">
+          <span className="htp-num" aria-hidden="true">
+            3
+          </span>
+          <div className="htp-stack">
+            {ground.ice && (
+              <GroundRow
+                tile={<IceTile seed={0.3} />}
+                text={
+                  <>
+                    <b>Ice</b> is slippery
+                  </>
+                }
+              />
+            )}
+            {ground.mud && (
+              <GroundRow
+                tile={<MudTile seed={0.5} />}
+                text={
+                  <>
+                    <b>Mud</b> is sticky
+                  </>
+                }
+              />
+            )}
+            {ground.fire && (
+              <GroundRow
+                tile={<FireTile seed={0.2} />}
+                text={
+                  <>
+                    <b>Fire</b> burns
+                  </>
+                }
+              />
+            )}
+          </div>
+        </li>
       )}
     </ol>
     <div className="htp-footer">

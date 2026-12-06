@@ -71,10 +71,14 @@ tools/scripts/       generate.ts, validate-catalog.ts; src/shared/puzzles/witnes
 
 See [TRACKER.md](TRACKER.md) for what's left before submission and what still needs checking on Reddit.
 
-## Ice and the level pack (1–300)
+## Special ground and the level pack (1–300)
 
-- **Ice** (`Puzzle.iceCells`, optional): a die that rolls onto ice keeps sliding the same way, on the same face, until the next cell is blocked, a die or a garden, or it reaches normal ground. Puzzles without ice play exactly as before; dailies and levels 1–30 have none.
-- **Levels 31–300** ramp from tier 1 to 4, from one short ice run to three longer ones; every level's verified solution slides at least once (twice from about level 140). Generate more with `GEN_LEVELS_TO=<n> npx tsx tools/scripts/generate.ts` (appends after the existing levels; `GEN_DRY=1` writes nothing).
-- **Generating with ice** scrambles backwards exactly: for each die and direction it lists every cell from which one forward roll (slide included) lands where the die is, each checked with the engine.
-- **Signatures** (`src/shared/puzzles/signature.ts`): `sp-` + 16 hex digits from the board size, rocks, ice, dice (position and turn) and goals, ignoring ids, titles and budget; the same for rotated or mirrored copies. The generator skips any candidate whose signature already exists, `npm run validate:catalog` prints each and fails on duplicates, and a test checks that no two published puzzles match.
+All optional on `Puzzle`; puzzles without them play exactly as before (dailies and levels 1–30 have none).
 
+- **Ice** (`iceCells`): a die that rolls onto ice keeps sliding the same way, on the same face, until the next cell is blocked, a die or a garden, or it reaches normal ground.
+- **Mud** (`mudCells`): a die that lands in mud (or slides into it) is stuck for good: it can't roll, but it can still be planted. No die starts in mud.
+- **Fire** (`fireCells`): a die that lands on fire (or slides into it) burns up and the fire goes out, leaving ash (`GameState.burned`), which is ordinary ground. No die starts on fire.
+- Ghost previews carry `burns` / `sticks` from `legalRolls`, so the board warns before a move.
+- **Levels:** 31–90 ice · 91–150 mud (+ some ice) · 151–210 fire (+ some ice) · 211–300 all three, tiers 1→4. Where there's ice, the verified solution slides; 19 fire levels' solutions burn a spare die on purpose. Regenerate with `GEN_LEVELS_FROM=30 GEN_LEVELS_TO=300 npx tsx tools/scripts/generate.ts` (deterministic: 31–90 came out identical when mud and fire were added); add more with a higher `GEN_LEVELS_TO`.
+- **Generating** with special ground scrambles backwards exactly: for each die and direction it lists every cell from which one forward roll (slides, mud, fire included) lands where the die is, each checked with the engine; dice can't start in mud or on fire; solutions are capped at 24 rolls.
+- **Signatures** (`src/shared/puzzles/signature.ts`): `sp-` + 16 hex digits from the board size, rocks, ice, mud, fire, dice (position and turn) and goals, ignoring ids, titles and budget; the same for rotated or mirrored copies. The generator skips any candidate whose signature already exists, `npm run validate:catalog` prints each and fails on duplicates, and a test checks no two published puzzles match.

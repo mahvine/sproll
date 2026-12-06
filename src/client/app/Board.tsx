@@ -15,7 +15,16 @@ import {
   rotate,
 } from '../../shared/engine/orientation';
 import type { Direction } from '../../shared/engine/types';
-import { CellDecor, DiePips, FeatureCell, IceTile, RockArt } from './art';
+import {
+  AshMark,
+  CellDecor,
+  DiePips,
+  FeatureCell,
+  FireTile,
+  IceTile,
+  MudTile,
+  RockArt,
+} from './art';
 import { featureSeed, seedOf } from './seed';
 import { rollDuration, type Game } from './useGame';
 
@@ -201,6 +210,62 @@ export const Board = ({
             <IceTile seed={seedOf(`ice:${c.x},${c.y}`)} />
           </div>
         ))}
+        {puzzle.mudCells?.map((c) => (
+          <div
+            key={`m${c.x},${c.y}`}
+            className="ground"
+            style={{ transform: `translate(${c.x * cell}px, ${c.y * cell}px)` }}
+            role="img"
+            aria-label={`Mud at column ${c.x + 1}, row ${c.y + 1}: sticky`}
+          >
+            <MudTile seed={seedOf(`mud:${c.x},${c.y}`)} />
+          </div>
+        ))}
+        {puzzle.fireCells?.map((c) => {
+          const out = state.burned?.some((b) => b.x === c.x && b.y === c.y);
+          return (
+            <div
+              key={`f${c.x},${c.y}`}
+              className={`ground ${out ? 'ash' : 'fire'}`}
+              style={{
+                transform: `translate(${c.x * cell}px, ${c.y * cell}px)`,
+              }}
+              role="img"
+              aria-label={
+                out
+                  ? `Ash at column ${c.x + 1}, row ${c.y + 1}`
+                  : `Fire at column ${c.x + 1}, row ${c.y + 1}: burns`
+              }
+            >
+              {out ? (
+                <AshMark />
+              ) : (
+                <FireTile seed={seedOf(`fire:${c.x},${c.y}`)} />
+              )}
+            </div>
+          );
+        })}
+        {lastRoll?.burnedAt && (
+          // the die meets the fire: it chars, flares and goes up in smoke
+          <div
+            key={`burn${lastRoll.seq}`}
+            className="burn-fx"
+            style={{
+              transform: `translate(${lastRoll.burnedAt.x * cell}px, ${lastRoll.burnedAt.y * cell}px)`,
+            }}
+            aria-hidden="true"
+          >
+            <span className="burn-die">
+              <DiePips
+                face={rotate(lastRoll.from, lastRoll.direction)[0]}
+                angle={faceAngle(rotate(lastRoll.from, lastRoll.direction))}
+                shadow
+              />
+            </span>
+            <span className="burn-flare">🔥</span>
+            <span className="burn-smoke" />
+          </div>
+        )}
         {puzzle.blockedCells.map((c) => (
           <div
             key={`b${c.x},${c.y}`}
@@ -247,13 +312,13 @@ export const Board = ({
         {previews.map((p) => (
           <button
             key={`g${p.direction}-${lastRoll?.dieId === selected ? lastRoll?.seq : 0}`}
-            className={`ghost ${hintDir === p.direction ? 'hinted' : ''} ${lastRoll?.dieId === selected ? 'after-roll' : ''}`}
+            className={`ghost ${hintDir === p.direction ? 'hinted' : ''} ${lastRoll?.dieId === selected ? 'after-roll' : ''} ${p.burns ? 'burns' : ''} ${p.sticks ? 'sticks' : ''}`}
             style={{ transform: `translate(${p.x * cell}px, ${p.y * cell}px)` }}
             onClick={() => selected && game.roll(selected, p.direction)}
-            aria-label={`Roll ${DIR_NAME[p.direction]}; top face becomes ${p.top}`}
+            aria-label={`Roll ${DIR_NAME[p.direction]}; ${p.burns ? 'the die burns up' : `top face becomes ${p.top}${p.sticks ? ', stuck in mud' : ''}`}`}
           >
             <DiePips face={p.top} ghost angle={ghostAngle(p.direction)} />
-            <span className="ghost-num">{p.top}</span>
+            <span className="ghost-num">{p.burns ? '🔥' : p.top}</span>
           </button>
         ))}
         {guide && (
@@ -292,7 +357,7 @@ export const Board = ({
           return (
             <button
               key={d.id}
-              className={`die ${isSel ? 'selected' : ''} ${isMerging ? `merging t${t}` : ''}`}
+              className={`die ${isSel ? 'selected' : ''} ${isMerging ? `merging t${t}` : ''} ${puzzle.mudCells?.some((c) => c.x === d.x && c.y === d.y) ? 'stuck' : ''}`}
               style={{
                 transform: `translate(${d.x * cell}px, ${d.y * cell}px)`,
                 zIndex: 20 + d.y,

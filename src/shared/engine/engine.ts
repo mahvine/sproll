@@ -2,7 +2,9 @@ import {
   areAdjacent,
   inBounds,
   isBlocked,
+  isFire,
   isIce,
+  isMud,
   isConnected,
   occupantAt,
 } from './board';
@@ -12,6 +14,7 @@ import {
   fail,
   ok,
   type Action,
+  type Cell,
   type Die,
   type Direction,
   type Face,
@@ -40,19 +43,27 @@ export type LegalRoll = {
   x: number;
   y: number;
   top: Face;
+  /** The die would land on fire and burn up. */
+  burns?: boolean;
+  /** The die would end in mud, stuck for good. */
+  sticks?: boolean;
 };
+
+/** Where a roll ends: the die (turned once) or, on fire, the cell it burned on. */
+type Travel = { die: Die; burnedAt: Cell | null; stuck: boolean };
 
 const checkRoll = (
   s: GameState,
   p: Puzzle,
   dieId: string,
   dir: Direction
-): Result<Die> => {
+): Result<Travel> => {
   if (s.status !== 'ACTIVE')
     return fail('RUN_FINISHED', 'The run is finished.');
   if (remainingMoves(s, p) <= 0) return fail('NO_MOVES', 'No rolls remaining.');
   const die = s.dice.find((d) => d.id === dieId);
   if (!die) return fail('UNKNOWN_DIE', `No die ${dieId}.`);
+  if (isMud(p, die.x, die.y)) return fail('STUCK', 'This die is stuck in mud.');
   const { dx, dy } = DELTA[dir];
   const x = die.x + dx;
   const y = die.y + dy;
@@ -61,10 +72,24 @@ const checkRoll = (
   if (isBlocked(p, x, y)) return fail('BLOCKED', 'Destination is blocked.');
   if (occupantAt(p, s, x, y).kind !== 'empty')
     return fail('OCCUPIED', 'Destination is occupied.');
-  // ice: keep sliding (no more tumbling) while on ice and the way is clear
+  const orientation = rotate(die.orientation, dir);
+  // walk the die cell by cell: fire burns it, mud holds it, ice slides it on
   let fx = x;
   let fy = y;
-  while (isIce(p, fx, fy)) {
+  for (;;) {
+    if (isFire(p, s, fx, fy))
+      return ok({
+        die: { ...die, x: fx, y: fy, orientation },
+        burnedAt: { x: fx, y: fy },
+        stuck: false,
+      });
+    if (isMud(p, fx, fy))
+      return ok({
+        die: { ...die, x: fx, y: fy, orientation },
+        burnedAt: null,
+        stuck: true,
+      });
+    if (!isIce(p, fx, fy)) break;
     const nx = fx + dx;
     const ny = fy + dy;
     if (!inBounds(p, nx, ny) || occupantAt(p, s, nx, ny).kind !== 'empty')
@@ -73,10 +98,9 @@ const checkRoll = (
     fy = ny;
   }
   return ok({
-    ...die,
-    x: fx,
-    y: fy,
-    orientation: rotate(die.orientation, dir),
+    die: { ...die, x: fx, y: fy, orientation },
+    burnedAt: null,
+    stuck: false,
   });
 };
 
@@ -92,9 +116,11 @@ export const legalRolls = (
     if (r.ok)
       out.push({
         direction: d,
-        x: r.value.x,
-        y: r.value.y,
-        top: r.value.orientation[0],
+        x: r.value.die.x,
+        y: r.value.die.y,
+        top: r.value.die.orientation[0],
+        ...(r.value.burnedAt ? { burns: true } : {}),
+        ...(r.value.stuck ? { sticks: true } : {}),
       });
   }
   return out;
@@ -199,7 +225,15 @@ export const applyAction = (
         return fail('BAD_ACTION', 'Invalid direction.');
       const r = checkRoll(s, p, a.dieId, a.direction);
       if (!r.ok) return r;
-      const moved = r.value;
+      const { die: moved, burnedAt } = r.value;
+      if (burnedAt)
+        // the die burns up and the fire goes out
+        return ok({
+          ...s,
+          dice: s.dice.filter((d) => d.id !== moved.id),
+          burned: [...(s.burned ?? []), burnedAt],
+          movesUsed: s.movesUsed + 1,
+        });
       return ok({
         ...s,
         dice: s.dice.map((d) => (d.id === moved.id ? moved : d)),

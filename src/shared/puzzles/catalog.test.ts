@@ -47,12 +47,27 @@ describe('published puzzles', () => {
     expect(parseLevelId(levelId(300))).toBe(300);
     expect(parseLevelId('daily-2026-11-29')).toBeNull();
   });
-  it('ice: none in dailies or levels 1–30; every level from 31 has ice its solution slides on', () => {
+  it('special ground: none before level 31; ice 31–90, mud 91–150, fire 151–210, all three 211–300', () => {
+    const has = (p: (typeof LEVELS)[number]) => ({
+      ice: (p.iceCells?.length ?? 0) > 0,
+      mud: (p.mudCells?.length ?? 0) > 0,
+      fire: (p.fireCells?.length ?? 0) > 0,
+    });
     for (const p of [...CATALOG, ...LEVELS.slice(0, 30)])
-      expect(p.iceCells ?? []).toEqual([]);
+      expect(has(p)).toEqual({ ice: false, mud: false, fire: false });
+    LEVELS.slice(30).forEach((p, k) => {
+      const n = k + 31;
+      const g = has(p);
+      if (n <= 90)
+        expect(g, p.id).toEqual({ ice: true, mud: false, fire: false });
+      else if (n <= 150) expect([g.mud, g.fire], p.id).toEqual([true, false]);
+      else if (n <= 210) expect([g.mud, g.fire], p.id).toEqual([false, true]);
+      else expect(g, p.id).toEqual({ ice: true, mud: true, fire: true });
+    });
+  });
+  it('wherever there is ice, the verified solution slides on it; some use fire to clear a die', () => {
+    let burners = 0;
     for (const p of LEVELS.slice(30)) {
-      expect(p.iceCells?.length ?? 0).toBeGreaterThan(0);
-      // replay the verified solution: at least one roll travels more than one cell
       let s = createInitialState({ ...p, moveBudget: 999 });
       let slides = 0;
       for (const a of witnessOf(p.id)) {
@@ -71,8 +86,18 @@ describe('published puzzles', () => {
         )
           slides++;
       }
-      expect(slides, p.id).toBeGreaterThan(0);
+      if (p.iceCells?.length) expect(slides, p.id).toBeGreaterThan(0);
+      // burning is only ever on a fire cell, and the garden still finishes
+      for (const b of s.burned ?? [])
+        expect(
+          p.fireCells?.some((c) => c.x === b.x && c.y === b.y),
+          p.id
+        ).toBe(true);
+      expect(s.status, p.id).toBe('FINISHED');
+      if (s.burned?.length) burners++;
     }
+    // fire is sometimes a tool (roll a spare die in to clear the way), not only a hazard
+    expect(burners).toBeGreaterThan(0);
   });
   it('daily pick is deterministic, cycles, and flags repeats', () => {
     const a = pickDaily(CATALOG, '2026-11-29');

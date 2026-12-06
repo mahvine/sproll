@@ -21,7 +21,9 @@ export type Sfx =
   | 'finish'
   | 'bump'
   | 'hint'
-  | 'slide';
+  | 'slide'
+  | 'burn'
+  | 'stick';
 
 const KEY = 'sproll:sound';
 const MUSIC_LEVEL = 0.16;
@@ -318,6 +320,17 @@ export const sfx = (name: Sfx) => {
       [1567.98, 2093.0].forEach((f, i) =>
         pluck(e, e.sfx, f, t + i * 0.06, 0.12, 0.5)
       );
+      break;
+    case 'burn':
+      // a crackling whoosh, then a low thump
+      noise(e, t, 1800, 0.45, 0.5);
+      noise(e, t + 0.05, 600, 0.3, 0.6);
+      noise(e, t + 0.12, 140, 0.25, 1.4);
+      break;
+    case 'stick':
+      // a wet squelch
+      noise(e, t, 260, 0.18, 1.2);
+      noise(e, t + 0.06, 520, 0.1, 0.5);
       break;
     case 'slide':
       // a soft icy "shhh" and a glassy ping

@@ -517,3 +517,78 @@ describe('ice', () => {
     expect(roll(p, createInitialState(p), 'a', 'E').dice[0]!.x).toBe(1);
   });
 });
+
+describe('mud and fire', () => {
+  const roll = (
+    p: Puzzle,
+    s: GameState,
+    id: string,
+    d: 'N' | 'S' | 'E' | 'W'
+  ) => applyAction(s, p, R, { type: 'ROLL', dieId: id, direction: d });
+  it('mud: a die that lands in it is stuck for good, but can still be planted', () => {
+    const p = puzzle({
+      width: 5,
+      height: 3,
+      mudCells: [{ x: 1, y: 0 }],
+      initialDice: [die('a', 0, 0, 2), die('b', 1, 1, 6)],
+    });
+    const s = must(roll(p, createInitialState(p), 'a', 'E'));
+    const a = s.dice.find((d) => d.id === 'a')!;
+    expect([a.x, a.y]).toEqual([1, 0]);
+    for (const d of ['N', 'S', 'E', 'W'] as const) {
+      const r = roll(p, s, 'a', d);
+      expect(r.ok).toBe(false);
+    }
+    expect(legalRolls(s, p, 'a')).toEqual([]);
+    // the ghost said so beforehand
+    expect(
+      legalRolls(createInitialState(p), p, 'a').find((l) => l.direction === 'E')
+        ?.sticks
+    ).toBe(true);
+  });
+  it('fire: the die burns up, the fire goes out and leaves ash (safe ground)', () => {
+    const p = puzzle({
+      width: 5,
+      height: 3,
+      fireCells: [{ x: 1, y: 0 }],
+      initialDice: [die('a', 0, 0, 2), die('b', 0, 1, 3)],
+    });
+    expect(
+      legalRolls(createInitialState(p), p, 'a').find((l) => l.direction === 'E')
+        ?.burns
+    ).toBe(true);
+    const s = must(roll(p, createInitialState(p), 'a', 'E'));
+    expect(s.dice.map((d) => d.id)).toEqual(['b']);
+    expect(s.burned).toEqual([{ x: 1, y: 0 }]);
+    expect(s.movesUsed).toBe(1);
+    // the ash is ordinary ground now: b can roll onto it and survive
+    const s2 = must(roll(p, must(roll(p, s, 'b', 'N')), 'b', 'E'));
+    expect(s2.dice.find((d) => d.id === 'b')).toMatchObject({ x: 1, y: 0 });
+  });
+  it('sliding on ice into mud stops there; into fire burns', () => {
+    const ice = [
+      { x: 1, y: 0 },
+      { x: 2, y: 0 },
+    ];
+    const mud = puzzle({
+      width: 5,
+      height: 2,
+      iceCells: ice,
+      mudCells: [{ x: 3, y: 0 }],
+      initialDice: [die('a', 0, 0, 2)],
+    });
+    expect(
+      must(roll(mud, createInitialState(mud), 'a', 'E')).dice[0]
+    ).toMatchObject({ x: 3, y: 0 });
+    const fire = puzzle({
+      width: 5,
+      height: 2,
+      iceCells: ice,
+      fireCells: [{ x: 3, y: 0 }],
+      initialDice: [die('a', 0, 0, 2)],
+    });
+    expect(must(roll(fire, createInitialState(fire), 'a', 'E')).dice).toEqual(
+      []
+    );
+  });
+});

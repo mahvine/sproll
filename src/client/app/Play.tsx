@@ -9,7 +9,7 @@ import type {
   Puzzle,
 } from '../../shared/engine/types';
 import { Board, type Slot } from './Board';
-import { HowToPlay } from './HowToPlay';
+import { HowToPlay, type Ground } from './HowToPlay';
 import { Celebration, FlyingChecks } from './Effects';
 import { measureFlight, usePops, type Flight } from './effectsUtil';
 import { DiePips, GardenIcon } from './art';
@@ -60,10 +60,10 @@ type Props = {
   onToggleMotion: () => void;
 };
 
-const ICE_SEEN_KEY = 'sproll:ice-seen';
-const iceSeen = (): boolean => {
+const GROUND_KINDS = ['ice', 'mud', 'fire'] as const;
+const groundSeen = (kind: (typeof GROUND_KINDS)[number]): boolean => {
   try {
-    return localStorage.getItem(ICE_SEEN_KEY) === '1';
+    return localStorage.getItem(`sproll:seen-${kind}`) === '1';
   } catch {
     return false;
   }
@@ -98,22 +98,27 @@ export const Play = (props: Props) => {
 
   // First-run guide: a hand taps a good die (the ghosts then speak for themselves).
   // First visit: the how-to-play card opens by itself; the guide hand follows once it is closed.
-  // a garden with ice: the first time a player meets it, the how-to-play
-  // card (with an ice step) opens by itself
-  const hasIce = (puzzle.iceCells?.length ?? 0) > 0;
+  // special ground (ice, mud, fire): the first time a player meets a kind,
+  // the how-to-play card (with a line for it) opens by itself
+  const ground: Ground = {
+    ice: (puzzle.iceCells?.length ?? 0) > 0,
+    mud: (puzzle.mudCells?.length ?? 0) > 0,
+    fire: (puzzle.fireCells?.length ?? 0) > 0,
+  };
+  const newGround = GROUND_KINDS.filter((k) => ground[k] && !groundSeen(k));
   const [showHelp, setShowHelp] = useState(
     () =>
       (Boolean(props.firstRun) && props.initialActions === null) ||
-      (hasIce && !iceSeen())
+      newGround.length > 0
   );
-  const markIceSeen = useCallback(() => {
-    if (!hasIce) return;
+  const markGroundSeen = () => {
     try {
-      localStorage.setItem(ICE_SEEN_KEY, '1');
+      for (const k of GROUND_KINDS)
+        if (ground[k]) localStorage.setItem(`sproll:seen-${k}`, '1');
     } catch {
       /* storage may be unavailable */
     }
-  }, [hasIce]);
+  };
   const guiding =
     !showHelp &&
     Boolean(props.firstRun) &&
@@ -424,9 +429,9 @@ export const Play = (props: Props) => {
         <HowToPlay
           onClose={() => {
             setShowHelp(false);
-            markIceSeen();
+            markGroundSeen();
           }}
-          ice={hasIce}
+          ground={ground}
         />
       )}
 

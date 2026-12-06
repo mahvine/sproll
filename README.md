@@ -17,7 +17,7 @@ A cozy daily dice-garden puzzle. Everyone gets the same garden each day.
 
 3. **Grow every goal** shown at the top before your 🎲 rolls run out. The garden is complete the moment all goals are met.
 
-4. **🧊 Ice is slippery** (levels 31 and up): a die that rolls onto ice slides on, on the same face, until something stops it.
+4. **Special ground** (levels 31 and up): 🧊 ice is slippery · 🟤 mud is sticky · 🔥 fire burns.
 
 Stuck? 💡 shows a good next move (or glows ↶ if you've wandered off a winning path), ↶ undoes, ⟲ starts over.
 

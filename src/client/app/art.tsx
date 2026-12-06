@@ -671,6 +671,68 @@ const IceTileSvg = ({ seed }: { seed: number }) => (
   </svg>
 );
 
+/** Mud: a dark, wet puddle; bubbles rise and pop now and then (per-tile timing). */
+const MudTileSvg = ({ seed }: { seed: number }) => (
+  <svg viewBox="0 0 100 100" aria-hidden="true">
+    <path
+      d="M12 52 Q10 24 36 18 Q58 10 78 22 Q94 34 90 58 Q90 84 62 88 Q34 94 18 78 Q10 68 12 52 Z"
+      className="mud-body"
+    />
+    <path d="M26 40 Q40 30 58 34" className="mud-shine" />
+    {[
+      [38, 62, 0],
+      [62, 52, 0.45],
+      [52, 74, 0.8],
+    ].map(([x, y, lag]) => (
+      <circle
+        key={x}
+        cx={x}
+        cy={y}
+        r="4"
+        className="mud-bubble"
+        style={{
+          animationDuration: `${3.5 + frac(seed * 5.9) * 2.5}s`,
+          animationDelay: `${-(frac(seed * 2.3) + lag!) * 4}s`,
+        }}
+      />
+    ))}
+  </svg>
+);
+
+/** Fire: a little campfire whose flames flicker (per-tile timing). */
+const FireTileSvg = ({ seed }: { seed: number }) => (
+  <svg viewBox="0 0 100 100" aria-hidden="true">
+    <ellipse cx="50" cy="84" rx="30" ry="7" className="shadow" />
+    <path d="M26 82 L74 72 M28 72 L72 84" className="fire-log" />
+    <g
+      className="flame"
+      style={{ animationDelay: `${-frac(seed * 4.1) * 1.2}s` }}
+    >
+      <path
+        d="M50 18 Q66 40 66 56 Q66 76 50 78 Q34 76 34 58 Q34 46 44 36 Q44 48 50 50 Q54 36 50 18 Z"
+        className="flame-outer"
+      />
+      <path
+        d="M50 44 Q60 56 58 66 Q56 74 50 74 Q43 74 42 66 Q42 58 50 44 Z"
+        className="flame-inner"
+      />
+    </g>
+  </svg>
+);
+
+/** Ash: where a fire burned a die and went out. Safe ground now. */
+const AshMarkSvg = () => (
+  <svg viewBox="0 0 100 100" aria-hidden="true">
+    <path
+      d="M18 56 Q22 30 46 28 Q72 24 82 46 Q88 70 64 78 Q38 86 24 74 Q16 66 18 56 Z"
+      className="ash-scorch"
+    />
+    <path d="M30 70 L70 60 M34 60 L66 72" className="ash-log" />
+    <circle cx="44" cy="52" r="3" className="ash-ember" />
+    <circle cx="60" cy="48" r="2.4" className="ash-grey" />
+  </svg>
+);
+
 /** Rock obstacle with a moss cap; two shapes. */
 const RockArtSvg = ({ seed }: { seed: number }) => (
   <svg viewBox="0 0 100 100" aria-hidden="true">
@@ -778,4 +840,7 @@ export const GardenIcon = ({
 // static scenery: redraw only if its seed changes, not on every roll
 export const RockArt = memo(RockArtSvg);
 export const IceTile = memo(IceTileSvg);
+export const MudTile = memo(MudTileSvg);
+export const FireTile = memo(FireTileSvg);
+export const AshMark = memo(AshMarkSvg);
 export const CellDecor = memo(CellDecorSvg);

@@ -11,6 +11,19 @@ export const isBlocked = (p: Puzzle, x: number, y: number): boolean =>
 export const isIce = (p: Puzzle, x: number, y: number): boolean =>
   p.iceCells?.some((c) => c.x === x && c.y === y) ?? false;
 
+export const isMud = (p: Puzzle, x: number, y: number): boolean =>
+  p.mudCells?.some((c) => c.x === x && c.y === y) ?? false;
+
+/** A fire that is still burning (not yet put out by a die). */
+export const isFire = (
+  p: Puzzle,
+  s: { burned?: readonly Cell[] },
+  x: number,
+  y: number
+): boolean =>
+  (p.fireCells?.some((c) => c.x === x && c.y === y) ?? false) &&
+  !(s.burned?.some((c) => c.x === x && c.y === y) ?? false);
+
 export const areAdjacent = (a: Cell, b: Cell): boolean =>
   Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1;
 

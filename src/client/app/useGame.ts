@@ -32,6 +32,8 @@ export type LastRoll = {
   from: Orientation;
   /** Cells travelled: 1 for a plain roll, more when it slid on ice. */
   cells: number;
+  /** The die rolled onto fire and burned up here (it is gone from the board). */
+  burnedAt?: { x: number; y: number };
 } | null;
 
 /** Extra time per cell a die glides across ice after its tumble. */
@@ -163,18 +165,27 @@ export const useGame = (
         return;
       }
       const next = r.value;
-      // ice: the die may glide several cells after its tumble
+      // ice: the die may glide several cells after its tumble; fire: it's gone
       const toDie = current(next).dice.find((d) => d.id === dieId);
+      const burnedAt = toDie ? undefined : current(next).burned?.at(-1);
+      const end = toDie ?? burnedAt;
       const cells =
-        fromDie && toDie
-          ? Math.abs(toDie.x - fromDie.x) + Math.abs(toDie.y - fromDie.y)
+        fromDie && end
+          ? Math.abs(end.x - fromDie.x) + Math.abs(end.y - fromDie.y)
           : 1;
       const took = rollDuration(cells);
       rollingUntil.current = now + took * 0.85;
       markMoving();
       sfx('roll'); // soft tumble now, wooden clack on landing
       if (cells > 1) window.setTimeout(() => sfx('slide'), ROLL_MS - 80);
-      window.setTimeout(() => sfx('land'), took - 50);
+      const stuck =
+        toDie !== undefined &&
+        (puzzle.mudCells?.some((c) => c.x === toDie.x && c.y === toDie.y) ??
+          false);
+      window.setTimeout(
+        () => sfx(burnedAt ? 'burn' : stuck ? 'stick' : 'land'),
+        took - 50
+      );
       setSession(next);
       setHint(null);
       if (fromDie)
@@ -184,6 +195,7 @@ export const useGame = (
           seq: (p?.seq ?? 0) + 1,
           from: fromDie.orientation,
           cells,
+          ...(burnedAt ? { burnedAt } : {}),
         }));
       // a cluster that just became exactly N dice showing N merges on its own
       const after = current(next);

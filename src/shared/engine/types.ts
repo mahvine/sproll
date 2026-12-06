@@ -33,6 +33,10 @@ export type Puzzle = {
    * Optional; puzzles without it play exactly as before.
    */
   readonly iceCells?: readonly Cell[];
+  /** Mud: a die that lands here is stuck for good (it can still be planted). */
+  readonly mudCells?: readonly Cell[];
+  /** Fire: a die that lands here burns up; the fire goes out, leaving ash. */
+  readonly fireCells?: readonly Cell[];
   readonly moveBudget: number;
   readonly objectives: readonly Objective[];
   readonly wildcardEnabled: boolean;
@@ -66,6 +70,8 @@ export type GameState = {
   readonly status: RunStatus;
   /** Rolls used when every objective first became satisfied on this action path. */
   readonly firstCompletionMoves: number | null;
+  /** Fires that have burned a die and gone out (ash). Absent until one does. */
+  readonly burned?: readonly Cell[];
 };
 
 export type ErrorCode =
@@ -75,6 +81,7 @@ export type ErrorCode =
   | 'OUT_OF_BOUNDS'
   | 'BLOCKED'
   | 'OCCUPIED'
+  | 'STUCK'
   | 'BAD_GROUP_SIZE'
   | 'DUPLICATE_DIE'
   | 'NOT_CONNECTED'

@@ -46,19 +46,26 @@ export const validatePuzzle = (raw: unknown): ValidationIssue[] => {
     if (occupied.has(k)) add(`blockedCells[${i}]`, 'Duplicate blocked cell.');
     occupied.add(k);
   });
-  if (p.iceCells !== undefined) {
-    if (!Array.isArray(p.iceCells)) add('iceCells', 'Must be an array.');
-    else {
-      const ice = new Set<string>();
-      p.iceCells.forEach((c, i) => {
-        if (!isInt(c.x) || !isInt(c.y) || !inBounds(p, c.x, c.y))
-          add(`iceCells[${i}]`, 'Out of bounds.');
-        const k = cellKey(c.x, c.y);
-        if (occupied.has(k)) add(`iceCells[${i}]`, 'Ice on a blocked cell.');
-        if (ice.has(k)) add(`iceCells[${i}]`, 'Duplicate ice cell.');
-        ice.add(k);
-      });
+  // special ground: ice, mud, fire (each optional; one kind per cell, never on a rock)
+  const ground = new Set<string>();
+  const hazard = new Set<string>(); // mud and fire: no die may start there
+  for (const kind of ['iceCells', 'mudCells', 'fireCells'] as const) {
+    const cells = p[kind];
+    if (cells === undefined) continue;
+    if (!Array.isArray(cells)) {
+      add(kind, 'Must be an array.');
+      continue;
     }
+    cells.forEach((c, i) => {
+      if (!isInt(c.x) || !isInt(c.y) || !inBounds(p, c.x, c.y))
+        add(`${kind}[${i}]`, 'Out of bounds.');
+      const k = cellKey(c.x, c.y);
+      if (occupied.has(k)) add(`${kind}[${i}]`, 'On a blocked cell.');
+      if (ground.has(k))
+        add(`${kind}[${i}]`, 'Cell already has special ground.');
+      ground.add(k);
+      if (kind !== 'iceCells') hazard.add(k);
+    });
   }
   const ids = new Set<string>();
   p.initialDice.forEach((d, i) => {
@@ -70,6 +77,8 @@ export const validatePuzzle = (raw: unknown): ValidationIssue[] => {
       add(`initialDice[${i}]`, 'Out of bounds.');
     else if (isBlocked(p, d.x, d.y))
       add(`initialDice[${i}]`, 'Die on a blocked cell.');
+    if (hazard.has(cellKey(d.x, d.y)))
+      add(`initialDice[${i}]`, 'Die starts in mud or on fire.');
     const k = cellKey(d.x, d.y);
     if (occupied.has(k) && !isBlocked(p, d.x, d.y))
       add(`initialDice[${i}]`, 'Two dice share a cell.');
