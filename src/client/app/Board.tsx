@@ -211,17 +211,23 @@ export const Board = ({
             <IceTile seed={seedOf(`ice:${c.x},${c.y}`)} />
           </div>
         ))}
-        {puzzle.mudCells?.map((c) => (
-          <div
-            key={`m${c.x},${c.y}`}
-            className="ground"
-            style={{ transform: `translate(${c.x * cell}px, ${c.y * cell}px)` }}
-            role="img"
-            aria-label={`Mud at column ${c.x + 1}, row ${c.y + 1}: sticky`}
-          >
-            <MudTile seed={seedOf(`mud:${c.x},${c.y}`)} />
-          </div>
-        ))}
+        {puzzle.mudCells?.map((c) => {
+          // a die stuck here: the puddle spreads wider so mud shows all round it
+          const held = state.dice.some((d) => d.x === c.x && d.y === c.y);
+          return (
+            <div
+              key={`m${c.x},${c.y}`}
+              className={`ground mud ${held ? 'held' : ''}`}
+              style={{
+                transform: `translate(${c.x * cell}px, ${c.y * cell}px)`,
+              }}
+              role="img"
+              aria-label={`Mud at column ${c.x + 1}, row ${c.y + 1}: sticky`}
+            >
+              <MudTile seed={seedOf(`mud:${c.x},${c.y}`)} />
+            </div>
+          );
+        })}
         {puzzle.fireCells?.map((c) => {
           const out = state.burned?.some((b) => b.x === c.x && b.y === c.y);
           return (

@@ -2721,3 +2721,16 @@ textarea.words-input {
     transform: translate(var(--dx), var(--dy)) rotate(200deg);
   }
 }
+
+/* mud under a stuck die spreads past the die so the puddle still shows */
+.ground.mud svg {
+  transition: transform 300ms ease-out;
+}
+.ground.mud.held svg {
+  transform: scale(1.32, 1.12) translateY(9%);
+}
+.mud-lip {
+  fill: #6e4b2a;
+  stroke: var(--ink);
+  stroke-width: 3.5;
+}

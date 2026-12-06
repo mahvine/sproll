@@ -776,6 +776,12 @@ export const MudCoat = ({ clipId }: { clipId: string }) => (
       <circle cx="58" cy="76" r="3" className="mud-coat-shine-dot" />
     </g>
     <path d={DIE_BODY} className="mud-coat-rim" />
+    {/* the puddle's near edge, in front of the die's foot: it stands in the mud */}
+    <path
+      d="M-12 92 Q-8 85 8 88 Q30 94 50 92 Q72 94 92 88 Q108 85 112 92 Q108 101 88 102 Q50 106 12 102 Q-8 101 -12 92 Z"
+      className="mud-lip"
+    />
+    <path d="M12 95 Q30 99 50 98" className="mud-coat-shine" />
   </svg>
 );
 
