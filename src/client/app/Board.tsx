@@ -354,7 +354,10 @@ export const Board = ({
           <button
             key={`g${p.direction}-${lastRoll?.dieId === selected ? lastRoll?.seq : 0}`}
             className={`ghost ${hintDir === p.direction ? 'hinted' : ''} ${lastRoll?.dieId === selected ? 'after-roll' : ''} ${p.burns ? 'burns' : ''} ${p.sticks ? 'sticks' : ''}`}
-            style={{ transform: `translate(${p.x * cell}px, ${p.y * cell}px)` }}
+            // the ghost sits next to the die even on ice; the roll shows the slide
+            style={{
+              transform: `translate(${p.step.x * cell}px, ${p.step.y * cell}px)`,
+            }}
             onClick={() => selected && game.roll(selected, p.direction)}
             aria-label={`Roll ${DIR_NAME[p.direction]}; ${p.burns ? 'the die burns up in the goo' : `top face becomes ${p.top}${p.sticks ? ', stuck in mud' : ''}`}`}
           >

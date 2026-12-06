@@ -470,6 +470,8 @@ describe('ice', () => {
       (l) => l.direction === 'E'
     )!;
     expect([lr.x, lr.y, lr.top]).toEqual([4, 0, rotate(withTop(2), 'E')[0]]);
+    // …while the ghost itself sits on the cell right next to the die
+    expect(lr.step).toEqual({ x: 1, y: 0 });
   });
   it('stops in front of a rock, a die, a garden or the edge', () => {
     const rock = puzzle({

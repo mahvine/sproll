@@ -43,6 +43,8 @@ export type LegalRoll = {
   x: number;
   y: number;
   top: Face;
+  /** The cell right next to the die it rolls onto first (where the ghost is drawn). */
+  step: Cell;
   /** The die would land on fire and burn up. */
   burns?: boolean;
   /** The die would end in mud, stuck for good. */
@@ -111,6 +113,8 @@ export const legalRolls = (
   dieId: string
 ): LegalRoll[] => {
   const out: LegalRoll[] = [];
+  const from = s.dice.find((d) => d.id === dieId);
+  if (!from) return out;
   for (const d of DIRECTIONS) {
     const r = checkRoll(s, p, dieId, d);
     if (r.ok)
@@ -118,6 +122,7 @@ export const legalRolls = (
         direction: d,
         x: r.value.die.x,
         y: r.value.die.y,
+        step: { x: from.x + DELTA[d].dx, y: from.y + DELTA[d].dy },
         top: r.value.die.orientation[0],
         ...(r.value.burnedAt ? { burns: true } : {}),
         ...(r.value.stuck ? { sticks: true } : {}),
