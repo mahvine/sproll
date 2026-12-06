@@ -542,7 +542,7 @@ const daily = (i: number): Spec => {
  */
 const GROUND_FROM = 8;
 type GroundPick =
-  'plain' | 'ice' | 'mud' | 'mud+ice' | 'goo' | 'goo+ice' | 'all';
+  'plain' | 'ice' | 'mud' | 'mud+ice' | 'goo' | 'goo+ice' | 'goo+mud';
 const groundForDaily = (i: number): GroundPick => {
   if (i < GROUND_FROM) return 'plain';
   if (i === 8) return 'ice';
@@ -558,7 +558,7 @@ const groundForDaily = (i: number): GroundPick => {
     ...(tier >= 3
       ? ([
           ['goo+ice', 6],
-          ['all', 4],
+          ['goo+mud', 4], // never all three kinds at once
         ] as [GroundPick, number][])
       : []),
   ];
@@ -592,8 +592,8 @@ const dailyWithGround = (i: number): Spec => {
       return { ...base, fire: goo };
     case 'goo+ice':
       return { ...base, fire: goo, ice };
-    case 'all':
-      return { ...base, ice, mud, fire: 1 };
+    case 'goo+mud':
+      return { ...base, mud, fire: 1 };
   }
 };
 
@@ -649,9 +649,12 @@ const levelWithIce = (i: number): Spec => {
   const tier = TIERS[difficulty];
   const sh = tier.shapes[i % tier.shapes.length]!;
   const n = i + 1; // level number
-  // 31–90 ice · 91–150 mud (+ some ice) · 151–210 fire (+ some ice) · 211–300 all
-  const phase = n <= 90 ? 'ice' : n <= 150 ? 'mud' : n <= 210 ? 'fire' : 'all';
-  const someIce = phase === 'ice' || phase === 'all' || i % 2 === 0;
+  // 31–90 ice · 91–150 mud (+ some ice) · 151–210 goo (+ some ice) ·
+  // 211–300 two kinds, rotating ice+mud / ice+goo / mud+goo (never all three)
+  const phase = n <= 90 ? 'ice' : n <= 150 ? 'mud' : n <= 210 ? 'fire' : 'pair';
+  const pair = (['ice+mud', 'ice+goo', 'mud+goo'] as const)[n % 3]!;
+  const someIce =
+    phase === 'ice' || (phase === 'pair' ? pair !== 'mud+goo' : i % 2 === 0);
   return {
     id: `level-${String(n).padStart(3, '0')}`,
     title: `Level ${n}`,
@@ -675,11 +678,11 @@ const levelWithIce = (i: number): Spec => {
           },
         }
       : {}),
-    ...(phase === 'mud' || phase === 'all'
-      ? { mud: { under: 1, traps: phase === 'all' ? 1 : 1 + (i % 2) } }
+    ...(phase === 'mud' || (phase === 'pair' && pair !== 'ice+goo')
+      ? { mud: { under: 1, traps: phase === 'pair' ? 1 : 1 + (i % 2) } }
       : {}),
-    ...(phase === 'fire' || phase === 'all'
-      ? { fire: phase === 'all' ? 1 + (i % 2) : 1 + (i % 3) }
+    ...(phase === 'fire' || (phase === 'pair' && pair !== 'ice+mud')
+      ? { fire: phase === 'pair' ? 1 + (i % 2) : 1 + (i % 3) }
       : {}),
   };
 };

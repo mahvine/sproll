@@ -47,7 +47,7 @@ describe('published puzzles', () => {
     expect(parseLevelId(levelId(300))).toBe(300);
     expect(parseLevelId('daily-2026-11-29')).toBeNull();
   });
-  it('special ground: none in dailies #1–8 or levels 1–30; dailies random from #9; levels ice 31–90, mud 91–150, goo 151–210, all 211–300', () => {
+  it('special ground: none in dailies #1–8 or levels 1–30; dailies random from #9; levels ice 31–90, mud 91–150, goo 151–210, two kinds 211–300; never three', () => {
     const has = (p: (typeof LEVELS)[number]) => ({
       ice: (p.iceCells?.length ?? 0) > 0,
       mud: (p.mudCells?.length ?? 0) > 0,
@@ -78,8 +78,13 @@ describe('published puzzles', () => {
         expect(g, p.id).toEqual({ ice: true, mud: false, fire: false });
       else if (n <= 150) expect([g.mud, g.fire], p.id).toEqual([true, false]);
       else if (n <= 210) expect([g.mud, g.fire], p.id).toEqual([false, true]);
-      else expect(g, p.id).toEqual({ ice: true, mud: true, fire: true });
+      else expect(Object.values(g).filter(Boolean), p.id).toHaveLength(2);
     });
+    // never all three kinds in one puzzle (dailies or levels)
+    for (const p of [...CATALOG, ...LEVELS])
+      expect(Object.values(has(p)).filter(Boolean).length, p.id).toBeLessThan(
+        3
+      );
   });
   it('wherever there is ice, the verified solution slides on it; some use fire to clear a die', () => {
     let burners = 0;
