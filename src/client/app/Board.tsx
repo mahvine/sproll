@@ -19,7 +19,8 @@ import {
   CellDecor,
   DiePips,
   FeatureCell,
-  GooStain,
+  BlastMark,
+  MudCoat,
   GooTile,
   IceTile,
   MudTile,
@@ -226,19 +227,19 @@ export const Board = ({
           return (
             <div
               key={`f${c.x},${c.y}`}
-              className={`ground ${out ? 'stain' : 'goo'}`}
+              className={`ground ${out ? 'blast' : 'goo'}`}
               style={{
                 transform: `translate(${c.x * cell}px, ${c.y * cell}px)`,
               }}
               role="img"
               aria-label={
                 out
-                  ? `Dried goo at column ${c.x + 1}, row ${c.y + 1}`
-                  : `Goo at column ${c.x + 1}, row ${c.y + 1}: melts dice`
+                  ? `Blast mark at column ${c.x + 1}, row ${c.y + 1}`
+                  : `Goo at column ${c.x + 1}, row ${c.y + 1}: burns dice`
               }
             >
               {out ? (
-                <GooStain />
+                <BlastMark />
               ) : (
                 <GooTile seed={seedOf(`goo:${c.x},${c.y}`)} />
               )}
@@ -246,34 +247,33 @@ export const Board = ({
           );
         })}
         {lastRoll?.burnedAt && (
-          // the die sinks into the goo and dissolves: it greens, shrinks,
-          // a splash ring spreads and a few bubbles pop
+          // the goo burns the die: it fizzes and chars, shudders, then pops
+          // in a flash with debris; the blast mark is left behind
           <div
-            key={`melt${lastRoll.seq}`}
-            className="melt-fx"
+            key={`blast${lastRoll.seq}`}
+            className="blast-fx"
             style={{
               transform: `translate(${lastRoll.burnedAt.x * cell}px, ${lastRoll.burnedAt.y * cell}px)`,
             }}
             aria-hidden="true"
           >
-            {/* the pool stays while the die sinks, then dries to the stain */}
-            <span className="melt-pool">
+            <span className="blast-pool">
               <GooTile
                 seed={seedOf(
                   `goo:${lastRoll.burnedAt.x},${lastRoll.burnedAt.y}`
                 )}
               />
             </span>
-            <span className="melt-ring" />
-            <span className="melt-die">
+            <span className="blast-die">
               <DiePips
                 face={rotate(lastRoll.from, lastRoll.direction)[0]}
                 angle={faceAngle(rotate(lastRoll.from, lastRoll.direction))}
               />
             </span>
-            <span className="melt-pop p1" />
-            <span className="melt-pop p2" />
-            <span className="melt-pop p3" />
+            <span className="blast-flash" />
+            {[0, 1, 2, 3, 4, 5].map((k) => (
+              <span key={k} className={`blast-bit-fx b${k}`} />
+            ))}
           </div>
         )}
         {puzzle.blockedCells.map((c) => (
@@ -325,7 +325,7 @@ export const Board = ({
             className={`ghost ${hintDir === p.direction ? 'hinted' : ''} ${lastRoll?.dieId === selected ? 'after-roll' : ''} ${p.burns ? 'burns' : ''} ${p.sticks ? 'sticks' : ''}`}
             style={{ transform: `translate(${p.x * cell}px, ${p.y * cell}px)` }}
             onClick={() => selected && game.roll(selected, p.direction)}
-            aria-label={`Roll ${DIR_NAME[p.direction]}; ${p.burns ? 'the die melts in the goo' : `top face becomes ${p.top}${p.sticks ? ', stuck in mud' : ''}`}`}
+            aria-label={`Roll ${DIR_NAME[p.direction]}; ${p.burns ? 'the die burns up in the goo' : `top face becomes ${p.top}${p.sticks ? ', stuck in mud' : ''}`}`}
           >
             <DiePips face={p.top} ghost angle={ghostAngle(p.direction)} />
             <span className="ghost-num">{p.burns ? '☠' : p.top}</span>
@@ -364,10 +364,13 @@ export const Board = ({
           const isSel = selected === d.id;
           const isMerging = merging.has(d.id);
           const tumble = lastRoll && lastRoll.dieId === d.id ? lastRoll : null;
+          // stuck in mud: drawn dipped in it
+          const stuck =
+            puzzle.mudCells?.some((c) => c.x === d.x && c.y === d.y) ?? false;
           return (
             <button
               key={d.id}
-              className={`die ${isSel ? 'selected' : ''} ${isMerging ? `merging t${t}` : ''} ${puzzle.mudCells?.some((c) => c.x === d.x && c.y === d.y) ? 'stuck' : ''}`}
+              className={`die ${isSel ? 'selected' : ''} ${isMerging ? `merging t${t}` : ''} ${stuck ? 'stuck' : ''}`}
               style={{
                 transform: `translate(${d.x * cell}px, ${d.y * cell}px)`,
                 zIndex: 20 + d.y,
@@ -425,6 +428,7 @@ export const Board = ({
                   <DiePips face={t} angle={faceAngle(d.orientation)} shadow />
                 </span>
               )}
+              {stuck && <MudCoat clipId={`mudcoat-${d.id}`} />}
             </button>
           );
         })}

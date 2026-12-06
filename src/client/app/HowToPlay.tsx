@@ -159,7 +159,7 @@ export const HowToPlay = ({
                 tile={<GooTile seed={0.2} />}
                 text={
                   <>
-                    <b>Goo</b> melts dice
+                    <b>Goo</b> burns dice
                   </>
                 }
               />

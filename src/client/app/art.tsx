@@ -731,15 +731,51 @@ const GooTileSvg = ({ seed }: { seed: number }) => (
   </svg>
 );
 
-/** Where goo dissolved a die and was used up: a faint dried stain. Safe ground. */
-const GooStainSvg = () => (
+/**
+ * Where goo burned a die and was used up: a scorched blast mark, soot with
+ * streaks flung outwards and a few charred bits. Safe ground now.
+ */
+const BlastMarkSvg = () => (
   <svg viewBox="0 0 100 100" aria-hidden="true">
     <path
-      d="M18 56 Q20 32 44 28 Q70 24 80 44 Q88 68 64 78 Q38 86 24 74 Q16 66 18 56 Z"
-      className="goo-stain"
+      d="M50 14 L57 34 L78 20 L68 42 L90 46 L70 56 L84 76 L62 66 L56 88 L48 68 L32 86 L34 64 L12 70 L28 54 L10 40 L32 40 L24 18 L42 32 Z"
+      className="blast-soot"
     />
-    <circle cx="40" cy="50" r="4" className="goo-stain-dot" />
-    <circle cx="62" cy="62" r="3" className="goo-stain-dot" />
+    <circle cx="50" cy="50" r="15" className="blast-core" />
+    <path
+      d="M50 50 L50 6 M50 50 L88 24 M50 50 L94 62 M50 50 L66 94 M50 50 L22 92 M50 50 L6 58 M50 50 L14 16"
+      className="blast-streak"
+    />
+    <circle cx="30" cy="30" r="2.5" className="blast-bit" />
+    <circle cx="74" cy="34" r="2" className="blast-bit" />
+    <circle cx="70" cy="74" r="2.6" className="blast-bit" />
+    <circle cx="26" cy="68" r="2" className="blast-bit" />
+    <circle cx="46" cy="46" r="3" className="blast-glow" />
+  </svg>
+);
+
+/**
+ * Mud coating a stuck die, as if it was dipped: a glossy brown layer over its
+ * lower part with a wavy edge and drips, clipped to the die's own outline.
+ */
+export const MudCoat = ({ clipId }: { clipId: string }) => (
+  <svg viewBox="0 0 100 100" className="mud-coat" aria-hidden="true">
+    <defs>
+      <clipPath id={clipId}>
+        <path d={DIE_BODY} />
+      </clipPath>
+    </defs>
+    <g clipPath={`url(#${clipId})`}>
+      <path
+        d="M0 60 Q12 52 22 58 Q30 64 38 56 Q48 46 58 56 Q66 64 76 54 Q88 46 100 56 L100 100 L0 100 Z"
+        className="mud-coat-body"
+      />
+      <path d="M24 60 Q26 72 22 78 Q19 72 24 60 Z" className="mud-coat-body" />
+      <path d="M70 58 Q73 74 68 82 Q64 72 70 58 Z" className="mud-coat-body" />
+      <path d="M14 70 Q30 64 44 68" className="mud-coat-shine" />
+      <circle cx="58" cy="76" r="3" className="mud-coat-shine-dot" />
+    </g>
+    <path d={DIE_BODY} className="mud-coat-rim" />
   </svg>
 );
 
@@ -852,5 +888,5 @@ export const RockArt = memo(RockArtSvg);
 export const IceTile = memo(IceTileSvg);
 export const MudTile = memo(MudTileSvg);
 export const GooTile = memo(GooTileSvg);
-export const GooStain = memo(GooStainSvg);
+export const BlastMark = memo(BlastMarkSvg);
 export const CellDecor = memo(CellDecorSvg);
