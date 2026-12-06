@@ -20,7 +20,6 @@ import {
   DiePips,
   FeatureCell,
   BlastMark,
-  MudCoat,
   GooTile,
   IceTile,
   MudTile,
@@ -396,7 +395,7 @@ export const Board = ({
           const isSel = selected === d.id;
           const isMerging = merging.has(d.id);
           const tumble = lastRoll && lastRoll.dieId === d.id ? lastRoll : null;
-          // stuck in mud: drawn dipped in it
+          // stuck in mud: it sinks a little (drawn smaller), see .die.stuck
           const stuck =
             puzzle.mudCells?.some((c) => c.x === d.x && c.y === d.y) ?? false;
           return (
@@ -419,47 +418,54 @@ export const Board = ({
               aria-pressed={isSel}
               aria-label={`Die showing ${t} at column ${d.x + 1}, row ${d.y + 1}${isSel ? ', selected' : ''}${isMerging ? ', merging; tap to keep rolling' : ''}. Rolls up: ${DIRECTIONS.map((dir) => `${DIR_NAME[dir]} ${previewTop(d.orientation, dir)}`).join(', ')}`}
             >
-              {dieEmoji ? (
-                // sprouts: a seedling pops up, then the chosen emoji (one die after another)
-                <span
-                  key={`grow-${dieEmoji}`}
-                  className="die-inner die-emoji"
-                  style={{ '--i': i } as CSSProperties}
-                  aria-hidden="true"
-                >
-                  <span className="sprout-seed">🌱</span>
-                  <span className="sprout-bloom">{dieEmoji}</span>
-                </span>
-              ) : tumble ? (
-                // cube roll: the old top face tips over the leading edge while the new one rolls up
-                <span
-                  key={`roll${tumble.seq}`}
-                  className={`die-inner tumble tumble-${tumble.direction}`}
-                >
-                  {/* once the tumble ends the old face is removed, not just
-                      faded: phones could still draw it as a flap (worst on
-                      upward rolls, when the merge glow animates the die) */}
-                  {settledRoll !== tumble.seq && (
-                    <span className="face face-old">
+              {/* stays mounted across rolls, so sinking into mud animates */}
+              <span className="die-sink">
+                {dieEmoji ? (
+                  // sprouts: a seedling pops up, then the chosen emoji (one die after another)
+                  <span
+                    key={`grow-${dieEmoji}`}
+                    className="die-inner die-emoji"
+                    style={{ '--i': i } as CSSProperties}
+                    aria-hidden="true"
+                  >
+                    <span className="sprout-seed">🌱</span>
+                    <span className="sprout-bloom">{dieEmoji}</span>
+                  </span>
+                ) : tumble ? (
+                  // cube roll: the old top face tips over the leading edge while the new one rolls up
+                  <span
+                    key={`roll${tumble.seq}`}
+                    className={`die-inner tumble tumble-${tumble.direction}`}
+                  >
+                    {/* once the tumble ends the old face is removed, not just
+                        faded: phones could still draw it as a flap (worst on
+                        upward rolls, when the merge glow animates the die) */}
+                    {settledRoll !== tumble.seq && (
+                      <span className="face face-old">
+                        <DiePips
+                          face={tumble.from[0]}
+                          angle={faceAngle(tumble.from)}
+                          shadow
+                        />
+                      </span>
+                    )}
+                    <span
+                      className="face face-new"
+                      onAnimationEnd={() => setSettledRoll(tumble.seq)}
+                    >
                       <DiePips
-                        face={tumble.from[0]}
-                        angle={faceAngle(tumble.from)}
+                        face={t}
+                        angle={faceAngle(d.orientation)}
                         shadow
                       />
                     </span>
-                  )}
-                  <span
-                    className="face face-new"
-                    onAnimationEnd={() => setSettledRoll(tumble.seq)}
-                  >
+                  </span>
+                ) : (
+                  <span className="die-inner">
                     <DiePips face={t} angle={faceAngle(d.orientation)} shadow />
                   </span>
-                </span>
-              ) : (
-                <span className="die-inner">
-                  <DiePips face={t} angle={faceAngle(d.orientation)} shadow />
-                </span>
-              )}
+                )}
+              </span>
               {tumble && tumble.cells > 1 && (
                 // ice: speed lines and sparkles trail behind the sliding die
                 <span
@@ -471,7 +477,6 @@ export const Board = ({
                   aria-hidden="true"
                 />
               )}
-              {stuck && <MudCoat clipId={`mudcoat-${d.id}`} />}
               {stuck && tumble && (
                 // it just landed in the mud: a splash of droplets
                 <span

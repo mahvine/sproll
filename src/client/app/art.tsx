@@ -777,38 +777,6 @@ const BlastMarkSvg = () => (
   </svg>
 );
 
-/**
- * Mud coating a stuck die, as if it was dipped: a glossy brown layer over its
- * lower part with a wavy edge and drips, clipped to the die's own outline.
- */
-export const MudCoat = ({ clipId }: { clipId: string }) => (
-  <svg viewBox="0 0 100 100" className="mud-coat" aria-hidden="true">
-    <defs>
-      <clipPath id={clipId}>
-        <path d={DIE_BODY} />
-      </clipPath>
-    </defs>
-    <g clipPath={`url(#${clipId})`}>
-      <path
-        d="M0 60 Q12 52 22 58 Q30 64 38 56 Q48 46 58 56 Q66 64 76 54 Q88 46 100 56 L100 100 L0 100 Z"
-        className="mud-coat-body"
-      />
-      <path d="M24 60 Q26 72 22 78 Q19 72 24 60 Z" className="mud-coat-body" />
-      <path d="M70 58 Q73 74 68 82 Q64 72 70 58 Z" className="mud-coat-body" />
-      <path d="M14 70 Q30 64 44 68" className="mud-coat-shine" />
-      <circle cx="58" cy="76" r="3" className="mud-coat-shine-dot" />
-    </g>
-    <path d={DIE_BODY} className="mud-coat-rim" />
-    {/* mud piled up in front of the sunken die, in lumps */}
-    <path
-      d="M-10 96 Q-12 82 2 80 Q8 70 20 76 Q28 66 40 74 Q50 66 60 74 Q72 66 80 76 Q92 70 98 80 Q112 82 110 96 Q100 106 50 106 Q0 106 -10 96 Z"
-      className="mud-lip"
-    />
-    <path d="M6 88 Q18 82 30 86" className="mud-coat-shine" />
-    <ellipse cx="72" cy="92" rx="5" ry="3.5" className="mud-pebble" />
-  </svg>
-);
-
 /** Rock obstacle with a moss cap; two shapes. */
 const RockArtSvg = ({ seed }: { seed: number }) => (
   <svg viewBox="0 0 100 100" aria-hidden="true">
