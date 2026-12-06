@@ -16,11 +16,11 @@ import {
 } from '../../shared/engine/orientation';
 import type { Direction } from '../../shared/engine/types';
 import {
-  AshMark,
   CellDecor,
   DiePips,
   FeatureCell,
-  FireTile,
+  GooStain,
+  GooTile,
   IceTile,
   MudTile,
   RockArt,
@@ -226,44 +226,54 @@ export const Board = ({
           return (
             <div
               key={`f${c.x},${c.y}`}
-              className={`ground ${out ? 'ash' : 'fire'}`}
+              className={`ground ${out ? 'stain' : 'goo'}`}
               style={{
                 transform: `translate(${c.x * cell}px, ${c.y * cell}px)`,
               }}
               role="img"
               aria-label={
                 out
-                  ? `Ash at column ${c.x + 1}, row ${c.y + 1}`
-                  : `Fire at column ${c.x + 1}, row ${c.y + 1}: burns`
+                  ? `Dried goo at column ${c.x + 1}, row ${c.y + 1}`
+                  : `Goo at column ${c.x + 1}, row ${c.y + 1}: melts dice`
               }
             >
               {out ? (
-                <AshMark />
+                <GooStain />
               ) : (
-                <FireTile seed={seedOf(`fire:${c.x},${c.y}`)} />
+                <GooTile seed={seedOf(`goo:${c.x},${c.y}`)} />
               )}
             </div>
           );
         })}
         {lastRoll?.burnedAt && (
-          // the die meets the fire: it chars, flares and goes up in smoke
+          // the die sinks into the goo and dissolves: it greens, shrinks,
+          // a splash ring spreads and a few bubbles pop
           <div
-            key={`burn${lastRoll.seq}`}
-            className="burn-fx"
+            key={`melt${lastRoll.seq}`}
+            className="melt-fx"
             style={{
               transform: `translate(${lastRoll.burnedAt.x * cell}px, ${lastRoll.burnedAt.y * cell}px)`,
             }}
             aria-hidden="true"
           >
-            <span className="burn-die">
+            {/* the pool stays while the die sinks, then dries to the stain */}
+            <span className="melt-pool">
+              <GooTile
+                seed={seedOf(
+                  `goo:${lastRoll.burnedAt.x},${lastRoll.burnedAt.y}`
+                )}
+              />
+            </span>
+            <span className="melt-ring" />
+            <span className="melt-die">
               <DiePips
                 face={rotate(lastRoll.from, lastRoll.direction)[0]}
                 angle={faceAngle(rotate(lastRoll.from, lastRoll.direction))}
-                shadow
               />
             </span>
-            <span className="burn-flare">🔥</span>
-            <span className="burn-smoke" />
+            <span className="melt-pop p1" />
+            <span className="melt-pop p2" />
+            <span className="melt-pop p3" />
           </div>
         )}
         {puzzle.blockedCells.map((c) => (
@@ -315,10 +325,10 @@ export const Board = ({
             className={`ghost ${hintDir === p.direction ? 'hinted' : ''} ${lastRoll?.dieId === selected ? 'after-roll' : ''} ${p.burns ? 'burns' : ''} ${p.sticks ? 'sticks' : ''}`}
             style={{ transform: `translate(${p.x * cell}px, ${p.y * cell}px)` }}
             onClick={() => selected && game.roll(selected, p.direction)}
-            aria-label={`Roll ${DIR_NAME[p.direction]}; ${p.burns ? 'the die burns up' : `top face becomes ${p.top}${p.sticks ? ', stuck in mud' : ''}`}`}
+            aria-label={`Roll ${DIR_NAME[p.direction]}; ${p.burns ? 'the die melts in the goo' : `top face becomes ${p.top}${p.sticks ? ', stuck in mud' : ''}`}`}
           >
             <DiePips face={p.top} ghost angle={ghostAngle(p.direction)} />
-            <span className="ghost-num">{p.burns ? '🔥' : p.top}</span>
+            <span className="ghost-num">{p.burns ? '☠' : p.top}</span>
           </button>
         ))}
         {guide && (

@@ -2458,53 +2458,6 @@ textarea.words-input {
     opacity: 0;
   }
 }
-.fire-log {
-  stroke: #6b3f1f;
-  stroke-width: 9;
-  stroke-linecap: round;
-}
-.flame {
-  transform-box: view-box;
-  transform-origin: 50px 80px;
-  animation: flicker 1.2s ease-in-out infinite alternate;
-}
-.flame-outer {
-  fill: #f2733a;
-  stroke: var(--ink);
-  stroke-width: 3.5;
-  stroke-linejoin: round;
-}
-.flame-inner {
-  fill: #ffd25a;
-}
-@keyframes flicker {
-  0% {
-    transform: scale(1, 1) skewX(0deg);
-  }
-  30% {
-    transform: scale(0.95, 1.08) skewX(-4deg);
-  }
-  60% {
-    transform: scale(1.04, 0.94) skewX(3deg);
-  }
-  100% {
-    transform: scale(0.97, 1.05) skewX(-2deg);
-  }
-}
-.ash-scorch {
-  fill: rgba(40, 32, 26, 0.55);
-}
-.ash-log {
-  stroke: #3b3029;
-  stroke-width: 8;
-  stroke-linecap: round;
-}
-.ash-ember {
-  fill: #e2672f;
-}
-.ash-grey {
-  fill: #9a948d;
-}
 /* a die stuck in mud: sunk a little, with mud splashed round its foot */
 .die.stuck .die-inner {
   transform: translateY(7%);
@@ -2523,15 +2476,108 @@ textarea.words-input {
   pointer-events: none;
 }
 /* ghosts warn: fire burns the die, mud keeps it */
-.ghost.burns {
-  filter: sepia(1) saturate(4) hue-rotate(-30deg);
-}
 .ghost.sticks .ghost-num {
   background: #6e4b2a;
   color: #fff7e6;
 }
-/* the burn: the die chars and shrinks, a flare, a puff of smoke */
-.burn-fx {
+.board.moving .mud-bubble,
+.board.moving .goo-bubble {
+  animation-play-state: paused;
+}
+[data-perf='lite'] .mud-bubble,
+[data-motion='reduced'] .mud-bubble {
+  animation: none;
+  opacity: 0;
+}
+[data-perf='lite'] .goo-bubble,
+[data-motion='reduced'] .goo-bubble {
+  animation: none;
+  opacity: 0;
+}
+[data-motion='reduced'] .melt-fx {
+  display: none;
+}
+
+/* ---------- goo (melts dice) ---------- */
+.goo-body {
+  fill: #6ed13f;
+  stroke: var(--ink);
+  stroke-width: 4;
+}
+.goo-shine {
+  fill: none;
+  stroke: rgba(240, 255, 200, 0.8);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.goo-drip {
+  fill: none;
+  stroke: #6ed13f;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.goo-bubble {
+  fill: #a6ec6a;
+  stroke: rgba(30, 80, 20, 0.6);
+  stroke-width: 1.5;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation-name: goo-bubble;
+  animation-iteration-count: infinite;
+  animation-timing-function: ease-in;
+}
+@keyframes goo-bubble {
+  0%,
+  45% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  55% {
+    opacity: 1;
+  }
+  88% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+  95%,
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+.goo-stain {
+  fill: rgba(110, 170, 70, 0.28);
+}
+.goo-stain-dot {
+  fill: rgba(80, 130, 50, 0.35);
+}
+/* ghosts over goo: a green warning tint, ☠ in the badge */
+.ghost.burns .die-body.ghost {
+  fill: rgba(110, 209, 63, 0.45);
+}
+.ghost.burns .ghost-num {
+  background: #6ed13f;
+  color: var(--ink);
+}
+/* a die melts into goo: it greens and sinks, a ring spreads, bubbles pop */
+.melt-pool {
+  position: absolute;
+  inset: 0;
+  animation: melt-pool 0.6s 1s ease-in forwards;
+}
+.melt-pool svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+@keyframes melt-pool {
+  to {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+.melt-fx {
   position: absolute;
   left: 0;
   top: 0;
@@ -2540,83 +2586,94 @@ textarea.words-input {
   z-index: 40;
   pointer-events: none;
 }
-.burn-die {
+.melt-die {
   position: absolute;
   inset: 3px;
-  animation: burn-die 0.9s ease-in forwards;
+  transform-origin: 50% 85%;
+  animation: melt-die 1s ease-in forwards;
 }
-.burn-die svg {
+.melt-die svg {
   width: 100%;
   height: 100%;
 }
-@keyframes burn-die {
+@keyframes melt-die {
   0% {
-    filter: brightness(1);
-    transform: scale(1);
+    transform: translateY(0) scale(1);
     opacity: 1;
   }
-  40% {
-    filter: brightness(0.6) sepia(1) saturate(3);
+  35% {
+    transform: translateY(6%) scale(1, 0.95);
   }
   100% {
-    filter: brightness(0.1);
-    transform: scale(0.4) translateY(20%);
+    transform: translateY(28%) scale(0.55, 0.3);
     opacity: 0;
   }
 }
-.burn-flare {
-  position: absolute;
-  left: 50%;
-  top: 40%;
-  font-size: calc(var(--cell) * 0.7);
-  line-height: 1;
-  transform: translate(-50%, -50%) scale(0);
-  animation: burn-flare 0.8s ease-out forwards;
+.melt-die .die-body {
+  animation: melt-green 1s ease-in forwards;
 }
-@keyframes burn-flare {
-  30% {
-    transform: translate(-50%, -60%) scale(1.25);
-    opacity: 1;
-  }
-  100% {
-    transform: translate(-50%, -90%) scale(0.6);
-    opacity: 0;
+@keyframes melt-green {
+  to {
+    fill: #6ed13f;
   }
 }
-.burn-smoke {
+.melt-ring {
   position: absolute;
-  left: 30%;
-  top: 20%;
-  width: 40%;
-  height: 40%;
+  left: 15%;
+  top: 55%;
+  width: 70%;
+  height: 26%;
   border-radius: 50%;
-  background: rgba(110, 104, 98, 0.55);
+  border: 3px solid #6ed13f;
   opacity: 0;
-  animation: burn-smoke 1.3s 0.35s ease-out forwards;
+  animation: melt-ring 0.9s 0.25s ease-out forwards;
 }
-@keyframes burn-smoke {
+@keyframes melt-ring {
   0% {
-    opacity: 0.8;
-    transform: scale(0.6) translateY(0);
+    opacity: 0.9;
+    transform: scale(0.5);
   }
   100% {
     opacity: 0;
-    transform: scale(2.2) translateY(-60%);
+    transform: scale(1.5);
   }
 }
-.board.moving .mud-bubble,
-.board.moving .flame {
-  animation-play-state: paused;
-}
-[data-perf='lite'] .mud-bubble,
-[data-motion='reduced'] .mud-bubble {
-  animation: none;
+.melt-pop {
+  position: absolute;
+  width: 16%;
+  height: 16%;
+  border-radius: 50%;
+  background: #a6ec6a;
+  border: 1.5px solid rgba(30, 80, 20, 0.6);
   opacity: 0;
+  animation: melt-pop 0.7s ease-out forwards;
 }
-[data-perf='lite'] .flame,
-[data-motion='reduced'] .flame {
-  animation: none;
+.melt-pop.p1 {
+  left: 24%;
+  top: 46%;
+  animation-delay: 0.35s;
 }
-[data-motion='reduced'] .burn-fx {
-  display: none;
+.melt-pop.p2 {
+  left: 56%;
+  top: 40%;
+  animation-delay: 0.55s;
+}
+.melt-pop.p3 {
+  left: 42%;
+  top: 58%;
+  animation-delay: 0.75s;
+}
+@keyframes melt-pop {
+  0% {
+    opacity: 1;
+    transform: scale(0.3) translateY(0);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.1) translateY(-40%);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.5) translateY(-60%);
+  }
 }

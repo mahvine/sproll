@@ -25,7 +25,7 @@
       },
       {
         "label": "SPROLL: post a level",
-        "description": "Post one of the 300 practice levels (1–30 classic; 31+ add ice, mud and fire; easy to hard)",
+        "description": "Post one of the 300 practice levels (1–30 classic; 31+ add ice, mud and goo; easy to hard)",
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/post-level"

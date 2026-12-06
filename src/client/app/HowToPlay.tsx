@@ -6,7 +6,7 @@ import {
   previewTop,
   rotate,
 } from '../../shared/engine/orientation';
-import { DiePips, FireTile, GardenIcon, IceTile, MudTile } from './art';
+import { DiePips, GardenIcon, GooTile, IceTile, MudTile } from './art';
 import { Popup } from './Popup';
 
 const Die = ({ face, ghost = false }: { face: Face; ghost?: boolean }) => (
@@ -156,10 +156,10 @@ export const HowToPlay = ({
             )}
             {ground.fire && (
               <GroundRow
-                tile={<FireTile seed={0.2} />}
+                tile={<GooTile seed={0.2} />}
                 text={
                   <>
-                    <b>Fire</b> burns
+                    <b>Goo</b> melts dice
                   </>
                 }
               />

@@ -699,37 +699,47 @@ const MudTileSvg = ({ seed }: { seed: number }) => (
   </svg>
 );
 
-/** Fire: a little campfire whose flames flicker (per-tile timing). */
-const FireTileSvg = ({ seed }: { seed: number }) => (
+/**
+ * Goo: a pool of green chemical goo that bubbles (per-tile timing). A die
+ * that rolls in dissolves. (Stored as `fireCells` in puzzle data.)
+ */
+const GooTileSvg = ({ seed }: { seed: number }) => (
   <svg viewBox="0 0 100 100" aria-hidden="true">
-    <ellipse cx="50" cy="84" rx="30" ry="7" className="shadow" />
-    <path d="M26 82 L74 72 M28 72 L72 84" className="fire-log" />
-    <g
-      className="flame"
-      style={{ animationDelay: `${-frac(seed * 4.1) * 1.2}s` }}
-    >
-      <path
-        d="M50 18 Q66 40 66 56 Q66 76 50 78 Q34 76 34 58 Q34 46 44 36 Q44 48 50 50 Q54 36 50 18 Z"
-        className="flame-outer"
+    <path
+      d="M14 56 Q12 30 36 22 Q56 14 76 24 Q92 34 90 56 Q90 82 64 86 Q36 92 20 78 Q12 70 14 56 Z"
+      className="goo-body"
+    />
+    <path d="M28 40 Q42 30 62 34" className="goo-shine" />
+    <path d="M36 82 Q38 92 34 96" className="goo-drip" />
+    {[
+      [40, 58, 0],
+      [62, 50, 0.4],
+      [54, 72, 0.75],
+    ].map(([x, y, lag]) => (
+      <circle
+        key={x}
+        cx={x}
+        cy={y}
+        r="5"
+        className="goo-bubble"
+        style={{
+          animationDuration: `${2.6 + frac(seed * 4.9) * 1.8}s`,
+          animationDelay: `${-(frac(seed * 2.9) + lag!) * 3}s`,
+        }}
       />
-      <path
-        d="M50 44 Q60 56 58 66 Q56 74 50 74 Q43 74 42 66 Q42 58 50 44 Z"
-        className="flame-inner"
-      />
-    </g>
+    ))}
   </svg>
 );
 
-/** Ash: where a fire burned a die and went out. Safe ground now. */
-const AshMarkSvg = () => (
+/** Where goo dissolved a die and was used up: a faint dried stain. Safe ground. */
+const GooStainSvg = () => (
   <svg viewBox="0 0 100 100" aria-hidden="true">
     <path
-      d="M18 56 Q22 30 46 28 Q72 24 82 46 Q88 70 64 78 Q38 86 24 74 Q16 66 18 56 Z"
-      className="ash-scorch"
+      d="M18 56 Q20 32 44 28 Q70 24 80 44 Q88 68 64 78 Q38 86 24 74 Q16 66 18 56 Z"
+      className="goo-stain"
     />
-    <path d="M30 70 L70 60 M34 60 L66 72" className="ash-log" />
-    <circle cx="44" cy="52" r="3" className="ash-ember" />
-    <circle cx="60" cy="48" r="2.4" className="ash-grey" />
+    <circle cx="40" cy="50" r="4" className="goo-stain-dot" />
+    <circle cx="62" cy="62" r="3" className="goo-stain-dot" />
   </svg>
 );
 
@@ -841,6 +851,6 @@ export const GardenIcon = ({
 export const RockArt = memo(RockArtSvg);
 export const IceTile = memo(IceTileSvg);
 export const MudTile = memo(MudTileSvg);
-export const FireTile = memo(FireTileSvg);
-export const AshMark = memo(AshMarkSvg);
+export const GooTile = memo(GooTileSvg);
+export const GooStain = memo(GooStainSvg);
 export const CellDecor = memo(CellDecorSvg);

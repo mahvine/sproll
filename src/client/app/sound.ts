@@ -322,10 +322,10 @@ export const sfx = (name: Sfx) => {
       );
       break;
     case 'burn':
-      // a crackling whoosh, then a low thump
-      noise(e, t, 1800, 0.45, 0.5);
-      noise(e, t + 0.05, 600, 0.3, 0.6);
-      noise(e, t + 0.12, 140, 0.25, 1.4);
+      // goo: a bubbly bloop and a fizz
+      pluck(e, e.sfx, 330, t, 0.22, 0.7);
+      pluck(e, e.sfx, 247, t + 0.09, 0.18, 0.6);
+      noise(e, t + 0.05, 2800, 0.4, 0.22);
       break;
     case 'stick':
       // a wet squelch
