@@ -651,4 +651,36 @@ describe('merging around mud and goo', () => {
     expect(s.dice.map((d) => d.id)).toEqual(['b']);
     expect(findPlantCandidates(s, p, R)).toEqual([]);
   });
+  it('the used-up goo (crater) is ordinary ground: a garden can grow on it', () => {
+    const two = withTop(2);
+    const p = puzzle({
+      width: 5,
+      height: 3,
+      fireCells: [{ x: 1, y: 0 }],
+      initialDice: [
+        { id: 'a', x: 0, y: 0, orientation: two }, // the die that gets burned
+        { id: 'b', x: 1, y: 1, orientation: rotate(two, 'S') }, // rolls N onto the crater showing 2
+        { id: 'c', x: 2, y: 0, orientation: two },
+      ],
+    });
+    let s = must(
+      applyAction(createInitialState(p), p, R, {
+        type: 'ROLL',
+        dieId: 'a',
+        direction: 'E',
+      })
+    );
+    expect(s.burned).toEqual([{ x: 1, y: 0 }]);
+    s = must(
+      applyAction(s, p, R, { type: 'ROLL', dieId: 'b', direction: 'N' })
+    );
+    expect(s.dice.find((d) => d.id === 'b')).toMatchObject({ x: 1, y: 0 });
+    const plant = findPlantCandidates(s, p, R).find((c) =>
+      c.dieIds.includes('b')
+    );
+    s = must(
+      applyAction(s, p, R, { type: 'PLANT', dieIds: plant!.dieIds, target: 2 })
+    );
+    expect(s.features[0]!.cells).toContainEqual({ x: 1, y: 0 });
+  });
 });
