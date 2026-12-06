@@ -594,3 +594,61 @@ describe('mud and fire', () => {
     );
   });
 });
+
+describe('merging around mud and goo', () => {
+  it('a die stuck in mud still merges when a matching die joins it', () => {
+    const two = withTop(2);
+    const p = puzzle({
+      width: 5,
+      height: 3,
+      mudCells: [{ x: 1, y: 0 }],
+      initialDice: [
+        { id: 'a', x: 0, y: 0, orientation: rotate(two, 'W') }, // rolls E onto mud showing 2
+        { id: 'b', x: 2, y: 1, orientation: two },
+      ],
+    });
+    let s = must(
+      applyAction(createInitialState(p), p, R, {
+        type: 'ROLL',
+        dieId: 'a',
+        direction: 'E',
+      })
+    );
+    expect(s.dice.find((d) => d.id === 'a')).toMatchObject({ x: 1, y: 0 });
+    expect(s.dice.find((d) => d.id === 'a')!.orientation[0]).toBe(2);
+    // a matching die arrives beside it
+    s = {
+      ...s,
+      dice: s.dice.map((d) => (d.id === 'b' ? { ...d, x: 2, y: 0 } : d)),
+    };
+    const plant = findPlantCandidates(s, p, R).find((c) =>
+      c.dieIds.includes('a')
+    );
+    expect(plant?.target).toBe(2);
+    s = must(
+      applyAction(s, p, R, { type: 'PLANT', dieIds: plant!.dieIds, target: 2 })
+    );
+    expect(s.features).toHaveLength(1);
+    expect(s.dice).toEqual([]);
+  });
+  it('a die that rolls into goo is gone, so it can never merge', () => {
+    const p = puzzle({
+      width: 5,
+      height: 3,
+      fireCells: [{ x: 1, y: 0 }],
+      initialDice: [
+        { id: 'a', x: 0, y: 0, orientation: rotate(withTop(2), 'W') },
+        { id: 'b', x: 2, y: 0, orientation: withTop(2) },
+      ],
+    });
+    const s = must(
+      applyAction(createInitialState(p), p, R, {
+        type: 'ROLL',
+        dieId: 'a',
+        direction: 'E',
+      })
+    );
+    expect(s.dice.map((d) => d.id)).toEqual(['b']);
+    expect(findPlantCandidates(s, p, R)).toEqual([]);
+  });
+});
