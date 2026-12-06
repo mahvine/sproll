@@ -535,37 +535,66 @@ const daily = (i: number): Spec => {
 };
 
 /**
- * Dailies from #9 (Dec 7) on get special ground by weekday:
- * Mon/Tue ice · Wed mud · Thu mud + ice · Fri goo · Sat goo + ice · Sun all three.
- * #1–#8 (already played) never change.
+ * Dailies from #9 (Dec 7) on: special ground picked at random per day (seeded,
+ * so it's reproducible). About a third of days are plain (rocks only); goo
+ * only on medium-or-harder days. #9 (Dec 7) is always ice and #11 (Dec 9)
+ * always mud, so they show up early. #1–#8 (already played) never change.
  */
 const GROUND_FROM = 8;
+type GroundPick =
+  'plain' | 'ice' | 'mud' | 'mud+ice' | 'goo' | 'goo+ice' | 'all';
+const groundForDaily = (i: number): GroundPick => {
+  if (i < GROUND_FROM) return 'plain';
+  if (i === 8) return 'ice';
+  if (i === 10) return 'mud';
+  const tier = tierFor(i);
+  const roll = mulberry32(31_337 + i * 7919)();
+  const table: [GroundPick, number][] = [
+    ['plain', 34],
+    ['ice', 22],
+    ['mud', 16],
+    ['mud+ice', 10],
+    ...(tier >= 2 ? ([['goo', 10]] as [GroundPick, number][]) : []),
+    ...(tier >= 3
+      ? ([
+          ['goo+ice', 6],
+          ['all', 4],
+        ] as [GroundPick, number][])
+      : []),
+  ];
+  const total = table.reduce((a, [, w]) => a + w, 0);
+  let x = roll * total;
+  for (const [pick, w] of table) {
+    if (x < w) return pick;
+    x -= w;
+  }
+  return 'plain';
+};
 const dailyWithGround = (i: number): Spec => {
   const base = daily(i);
-  if (i < GROUND_FROM) return base;
-  const dow = new Date(
-    Date.parse(`${LAUNCH_DATE}T00:00:00Z`) + i * DAY_MS
-  ).getUTCDay();
   const ice = {
-    runs: dow === 0 ? 1 : 1 + (i % 2),
+    runs: 1 + (i % 2),
     len: [2, 3] as [number, number],
     minSlides: 1,
   };
   const mud = { under: 1, traps: 1 };
   const goo = 1 + (i % 2);
-  const ground: Partial<Spec> =
-    dow === 1 || dow === 2
-      ? { ice }
-      : dow === 3
-        ? { mud }
-        : dow === 4
-          ? { mud, ice }
-          : dow === 5
-            ? { fire: goo }
-            : dow === 6
-              ? { fire: goo, ice }
-              : { ice, mud, fire: 1 };
-  return { ...base, ...ground };
+  switch (groundForDaily(i)) {
+    case 'plain':
+      return base;
+    case 'ice':
+      return { ...base, ice };
+    case 'mud':
+      return { ...base, mud };
+    case 'mud+ice':
+      return { ...base, mud, ice };
+    case 'goo':
+      return { ...base, fire: goo };
+    case 'goo+ice':
+      return { ...base, fire: goo, ice };
+    case 'all':
+      return { ...base, ice, mud, fire: 1 };
+  }
 };
 
 const run = (specs: Spec[], baseSeed: number) =>
@@ -738,6 +767,17 @@ if (process.env.GEN_LEVELS) {
     'src/shared/puzzles/witnesses.json',
     JSON.stringify(existing, null, 1) + '\n'
   );
+  process.exit(0);
+}
+
+if (process.env.GEN_PLAN) {
+  // print which ground each daily gets (writes nothing)
+  for (let i = 0; i < 49; i++) {
+    const d = new Date(Date.parse(`${LAUNCH_DATE}T00:00:00Z`) + i * DAY_MS);
+    console.log(
+      `#${i + 1} ${d.toISOString().slice(0, 10)} ${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()]} tier ${tierFor(i)}: ${groundForDaily(i)}`
+    );
+  }
   process.exit(0);
 }
 

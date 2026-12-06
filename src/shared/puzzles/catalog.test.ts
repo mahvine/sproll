@@ -47,7 +47,7 @@ describe('published puzzles', () => {
     expect(parseLevelId(levelId(300))).toBe(300);
     expect(parseLevelId('daily-2026-11-29')).toBeNull();
   });
-  it('special ground: none in dailies #1–8 or levels 1–30; dailies by weekday from #9; levels ice 31–90, mud 91–150, goo 151–210, all 211–300', () => {
+  it('special ground: none in dailies #1–8 or levels 1–30; dailies random from #9; levels ice 31–90, mud 91–150, goo 151–210, all 211–300', () => {
     const has = (p: (typeof LEVELS)[number]) => ({
       ice: (p.iceCells?.length ?? 0) > 0,
       mud: (p.mudCells?.length ?? 0) > 0,
@@ -55,20 +55,22 @@ describe('published puzzles', () => {
     });
     for (const p of [...CATALOG.slice(0, 8), ...LEVELS.slice(0, 30)])
       expect(has(p)).toEqual({ ice: false, mud: false, fire: false });
-    // dailies from #9 (Mon Dec 7): Mon/Tue ice · Wed mud · Thu mud+ice ·
-    // Fri goo · Sat goo+ice · Sun all three (#1 was a Sunday)
-    const WEEK = [
-      { ice: true, mud: true, fire: true },
-      { ice: true, mud: false, fire: false },
-      { ice: true, mud: false, fire: false },
-      { ice: false, mud: true, fire: false },
-      { ice: true, mud: true, fire: false },
-      { ice: false, mud: false, fire: true },
-      { ice: true, mud: false, fire: true },
-    ];
-    CATALOG.slice(8).forEach((p, k) => {
-      expect(has(p), p.id).toEqual(WEEK[(k + 8) % 7]);
-    });
+    // dailies from #9 (Dec 7): ground picked at random per day; #9 is ice
+    // and #11 is mud (so judges meet both early); goo only on medium+ days
+    const later = CATALOG.slice(8);
+    expect(has(later[0]!)).toEqual({ ice: true, mud: false, fire: false });
+    expect(has(later[2]!)).toEqual({ ice: false, mud: true, fire: false });
+    for (const p of later)
+      if (has(p).fire)
+        expect(p.difficulty ?? 0, p.id).toBeGreaterThanOrEqual(2);
+    const plain = later.filter((p) => !Object.values(has(p)).some(Boolean));
+    expect(plain.length).toBeGreaterThanOrEqual(8); // plenty of plain days
+    expect(plain.length).toBeLessThan(later.length / 2);
+    for (const kind of ['ice', 'mud', 'fire'] as const)
+      expect(
+        later.some((p) => has(p)[kind]),
+        kind
+      ).toBe(true);
     LEVELS.slice(30).forEach((p, k) => {
       const n = k + 31;
       const g = has(p);
