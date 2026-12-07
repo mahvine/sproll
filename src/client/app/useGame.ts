@@ -103,6 +103,38 @@ export const useGame = (
   );
   const [selected, setSelected] = useState<string | null>(null);
   const [lastRoll, setLastRoll] = useState<LastRoll>(null);
+  // 💡 hints used this run (−10 points each). Undo doesn't give them back;
+  // the count survives a reload of a run in progress, and resets on restart.
+  const hintKey = `sproll:hints:${puzzle.id}`;
+  const [hintsUsed, setHintsUsed] = useState(() => {
+    if (!initialActions?.length) return 0;
+    try {
+      return Number(localStorage.getItem(hintKey) ?? 0) || 0;
+    } catch {
+      return 0;
+    }
+  });
+  // a run that starts fresh starts with no hints (clear any stale count)
+  const freshRun = !initialActions?.length;
+  useEffect(() => {
+    if (!freshRun) return;
+    try {
+      localStorage.setItem(hintKey, '0');
+    } catch {
+      /* storage may be unavailable */
+    }
+  }, [freshRun, hintKey]);
+  const saveHints = useCallback(
+    (n: number) => {
+      setHintsUsed(n);
+      try {
+        localStorage.setItem(hintKey, String(n));
+      } catch {
+        /* storage may be unavailable */
+      }
+    },
+    [hintKey]
+  );
   const rollingUntil = useRef(0);
   /** Groups waiting to merge; empty when none or when the player held them. */
   const [pending, setPending] = useState<MergeGroup[]>([]);
@@ -282,7 +314,8 @@ export const useGame = (
   const doRestart = useCallback(() => {
     setSession((s) => restart(s));
     reset();
-  }, []);
+    saveHints(0); // a fresh run starts clean
+  }, [saveHints]);
 
   const askHint = useCallback(() => {
     if (state.status !== 'ACTIVE') return;
@@ -310,6 +343,8 @@ export const useGame = (
       )
         ? { kind: 'undo' }
         : found;
+      // a hint that gives away a move counts (pointing back at ↶ doesn't)
+      if (h.kind === 'roll' || h.kind === 'plant') saveHints(hintsUsed + 1);
       if (h.kind === 'plant') {
         // the best move is a group already on the board: merge it
         const c = findPlantCandidates(st, puzzle, rules).find(
@@ -331,7 +366,16 @@ export const useGame = (
       if (h.kind === 'roll') setSelected(h.dieId);
       else if (h.kind === 'none') setBump((b) => b + 1);
     });
-  }, [state.status, session, pending, puzzle, rules, guide]);
+  }, [
+    state.status,
+    session,
+    pending,
+    puzzle,
+    rules,
+    guide,
+    hintsUsed,
+    saveHints,
+  ]);
 
   return {
     puzzle,
@@ -356,6 +400,8 @@ export const useGame = (
     roll,
     undo: doUndo,
     restart: doRestart,
+    /** 💡 hints that gave away a move this run (−10 points each). */
+    hintsUsed,
     askHint,
   };
 };

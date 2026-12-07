@@ -55,3 +55,45 @@ describe('verifySubmission', () => {
     ).toBe(true);
   });
 });
+
+describe('💡 hint penalty', () => {
+  const p = daily.puzzle;
+  const log = witness;
+  const base = (() => {
+    const v = verifySubmission(
+      p,
+      { dailyId: daily.dailyId, rulesetVersion: '1', actions: log },
+      { requireFinished: true }
+    );
+    if (!v.ok) throw new Error(v.error.message);
+    return v.value.score;
+  })();
+  it('takes 10 points per hint and records how many', () => {
+    const v = verifySubmission(
+      p,
+      { dailyId: daily.dailyId, rulesetVersion: '1', actions: log, hints: 3 },
+      { requireFinished: true }
+    );
+    expect(v.ok && v.value.score).toBe(base - 30);
+    expect(v.ok && v.value.hints).toBe(3);
+  });
+  it('no hints, or a bad value, costs nothing', () => {
+    for (const hints of [undefined, 0, -2, 1.5, 'x', 5000]) {
+      const v = verifySubmission(
+        p,
+        { dailyId: daily.dailyId, rulesetVersion: '1', actions: log, hints },
+        { requireFinished: true }
+      );
+      expect(v.ok && v.value.score).toBe(base);
+      expect(v.ok && v.value.hints).toBe(0);
+    }
+  });
+  it('never goes below zero', () => {
+    const v = verifySubmission(
+      p,
+      { dailyId: daily.dailyId, rulesetVersion: '1', actions: log, hints: 999 },
+      { requireFinished: true }
+    );
+    expect(v.ok && v.value.score).toBe(0);
+  });
+});

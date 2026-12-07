@@ -22,6 +22,7 @@ import {
   shareText as buildShareText,
   sproutCell,
 } from '../../shared/engine/share';
+import { HINT_PENALTY, withHints } from '../../shared/engine/score';
 import {
   cleanEmoji,
   cleanWords,
@@ -102,7 +103,10 @@ export const Results = ({
   sproutN,
   onFrame,
 }: Props) => {
-  const { score, state, puzzle, session } = game;
+  const { score: rawScore, state, puzzle, session, hintsUsed } = game;
+  // 💡 hints cost points: a reopened result uses what the server recorded
+  const hints = prior ? (prior.best.hints ?? 0) : hintsUsed;
+  const score = { ...rawScore, total: withHints(rawScore.total, hints) };
   const [submit, setSubmit] = useState<{
     status: 'idle' | 'sending' | 'done' | 'error';
     res?: SubmitResponse;
@@ -137,10 +141,20 @@ export const Results = ({
   const actions = session.actions;
   const rulesetVersion = puzzle.rulesetVersion;
 
+  // read when submitting (the count can't change once the garden is finished)
+  const hintsRef = useRef(hintsUsed);
+  useEffect(() => {
+    hintsRef.current = hintsUsed;
+  }, [hintsUsed]);
   const send = useCallback(() => {
     if (!dailyId) return;
     api
-      .submit({ dailyId, rulesetVersion, actions: [...actions] })
+      .submit({
+        dailyId,
+        rulesetVersion,
+        actions: [...actions],
+        hints: hintsRef.current,
+      })
       .then(async (res) => {
         setSubmit({ status: 'done', res });
         setBoard(await api.leaderboard(dailyId));
@@ -151,7 +165,7 @@ export const Results = ({
           error: e instanceof Error ? e.message : 'Submission failed.',
         })
       );
-  }, [dailyId, rulesetVersion, actions]);
+  }, [dailyId, rulesetVersion, actions, setSubmit]);
 
   // submit once per finished run; a garden shown again only needs the leaderboard
   useEffect(() => {
@@ -450,6 +464,14 @@ export const Results = ({
               {score.efficiency}
             </span>
             <HarmonyButton score={score} rules={game.rules} />
+            {hints > 0 && (
+              <span
+                className="hint-cost"
+                aria-label={`Hints minus ${hints * HINT_PENALTY}`}
+              >
+                <span aria-hidden="true">💡</span>−{hints * HINT_PENALTY}
+              </span>
+            )}
           </span>
           {standing}
         </div>

@@ -28,3 +28,4 @@ Stuck? 💡 shows a good next move (or glows ↶ if you've wandered off a winnin
 | 🌿 **Gardens** | Flowers 20 · Trees 45 · Pond 80 · Mushrooms 125 · Cherry blossoms 180 |
 | ✨ **Synergy** | Gardens that touch: flowers + pond 15 · trees + pond 20 · mushrooms + trees 25 · cherry blossoms + pond 30. Three different kinds of garden: +20 |
 | 🎲 **Unused rolls** | 5 points each |
+| 💡 **Hints** | −10 points each (pointing back at ↶ is free) |

@@ -7,6 +7,8 @@ export type BestResult = {
   harmony: number;
   biodiversity: number;
   efficiency: number;
+  /** 💡 hints used (−10 each); absent on results from before the penalty. */
+  hints?: number;
   rollsUsed: number;
   firstCompletionMoves: number;
   features: number;
@@ -54,6 +56,8 @@ export type SubmitRequest = {
   dailyId: string;
   rulesetVersion: string;
   actions: Action[];
+  /** 💡 hints used in this run (−10 points each). */
+  hints?: number;
 };
 export type SubmitResponse = {
   type: 'submit';

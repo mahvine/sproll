@@ -21,6 +21,13 @@ export type ScoreBreakdown = {
   final: boolean;
 };
 
+/** Points taken off for each 💡 hint used in a run. */
+export const HINT_PENALTY = 10;
+
+/** A run's score after hints: never below zero. */
+export const withHints = (total: number, hints: number): number =>
+  Math.max(0, total - HINT_PENALTY * Math.max(0, Math.floor(hints)));
+
 export const featuresAdjacent = (f: Feature, g: Feature): boolean =>
   f.cells.some((c) => g.cells.some((d) => areAdjacent(c, d)));
 

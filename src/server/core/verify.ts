@@ -1,6 +1,7 @@
 import {
   calculateScore,
   getRuleset,
+  withHints,
   isActionShape,
   replay,
   type Action,
@@ -14,6 +15,8 @@ export type Verified = {
   harmony: number;
   biodiversity: number;
   efficiency: number;
+  /** 💡 hints used (each costs HINT_PENALTY points). */
+  hints: number;
   rollsUsed: number;
   firstCompletionMoves: number;
   features: number;
@@ -71,11 +74,20 @@ export const verifySubmission = (
       error: { code: 'NOT_FINISHED', message: 'Run is not finished.' },
     };
   const sc = calculateScore(s, puzzle, rules);
+  // hints are reported by the client (the move log can't show them); bad values count as 0
+  const hints =
+    typeof b.hints === 'number' &&
+    Number.isInteger(b.hints) &&
+    b.hints >= 0 &&
+    b.hints <= 999
+      ? b.hints
+      : 0;
   return {
     ok: true,
     value: {
       actions,
-      score: sc.total,
+      score: withHints(sc.total, hints),
+      hints,
       base: sc.base,
       harmony: sc.harmony,
       biodiversity: sc.biodiversity,
