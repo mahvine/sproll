@@ -23,6 +23,7 @@ import { mergesAfterRoll, undoTurn, type MergeGroup } from './autoMerge';
 import { guidePlantsHere, shouldUndoToPath, type Hint } from './hint';
 import { requestHint } from './hintClient';
 import { sfx } from './sound';
+import { showToast } from '@devvit/web/client';
 
 export type LastRoll = {
   dieId: string;
@@ -319,6 +320,14 @@ export const useGame = (
       }
       setHint(h);
       if (h.kind === 'roll' || h.kind === 'undo') sfx('hint');
+      // say why the bulb points at ↶ (it isn't lost, it's leading back)
+      if (h.kind === 'undo') {
+        try {
+          showToast('💡 Off track: undo back to a winning path');
+        } catch {
+          /* outside Reddit (local dev) there's no toast */
+        }
+      }
       if (h.kind === 'roll') setSelected(h.dieId);
       else if (h.kind === 'none') setBump((b) => b + 1);
     });
