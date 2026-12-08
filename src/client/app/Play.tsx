@@ -43,6 +43,10 @@ type Props = {
   prev?: { label: string; url: string } | null;
   /** Emoji already growing on this player's leftover dice. */
   leftoverEmoji?: string | null;
+  /** Special ground this player has already been shown how-to-play for. */
+  seenGround?: readonly string[];
+  /** Remember that how-to-play was shown for these kinds (server + app state). */
+  onSeenGround?: (kinds: string[]) => void;
   /** Cell number for the sprout when no dice are left over (day of month / level). */
   sproutN?: number;
   username?: string | null;
@@ -105,19 +109,24 @@ export const Play = (props: Props) => {
     mud: (puzzle.mudCells?.length ?? 0) > 0,
     fire: (puzzle.fireCells?.length ?? 0) > 0,
   };
-  const newGround = GROUND_KINDS.filter((k) => ground[k] && !groundSeen(k));
+  // seen = remembered on the server for this player (or, logged out, this browser)
+  const alreadyShown = (k: (typeof GROUND_KINDS)[number]) =>
+    (props.seenGround?.includes(k) ?? false) || groundSeen(k);
+  const newGround = GROUND_KINDS.filter((k) => ground[k] && !alreadyShown(k));
   const [showHelp, setShowHelp] = useState(
     () =>
       (Boolean(props.firstRun) && props.initialActions === null) ||
       newGround.length > 0
   );
   const markGroundSeen = () => {
+    const kinds = GROUND_KINDS.filter((k) => ground[k]);
+    if (kinds.length === 0) return;
     try {
-      for (const k of GROUND_KINDS)
-        if (ground[k]) localStorage.setItem(`sproll:seen-${k}`, '1');
+      for (const k of kinds) localStorage.setItem(`sproll:seen-${k}`, '1');
     } catch {
       /* storage may be unavailable */
     }
+    props.onSeenGround?.(kinds);
   };
   const guiding =
     !showHelp &&

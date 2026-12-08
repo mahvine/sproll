@@ -26,6 +26,7 @@ const k = {
   bestLog: (dailyId: string, userId: string) => `bestlog:${dailyId}:${userId}`,
   shared: (dailyId: string, userId: string) => `shared:${dailyId}:${userId}`,
   onboarded: (userId: string) => `onboarded:${userId}`,
+  seenGround: (userId: string) => `seenground:${userId}`,
   leftover: (dailyId: string, userId: string) =>
     `leftover:${dailyId}:${userId}`,
   streak: (userId: string) => `streak:${userId}`,
@@ -161,6 +162,28 @@ export const isOnboarded = async (userId: string): Promise<boolean> =>
   Boolean(await redis.get(k.onboarded(userId)));
 export const markOnboarded = (userId: string) =>
   redis.set(k.onboarded(userId), '1');
+
+/** Special ground this player has been shown how-to-play for (ice, mud, fire). */
+export const GROUND_KINDS = ['ice', 'mud', 'fire'] as const;
+export type GroundKind = (typeof GROUND_KINDS)[number];
+const isGroundKind = (x: unknown): x is GroundKind =>
+  typeof x === 'string' && (GROUND_KINDS as readonly string[]).includes(x);
+export const loadSeenGround = async (userId: string): Promise<GroundKind[]> => {
+  const raw = await redis.get(k.seenGround(userId));
+  if (!raw) return [];
+  try {
+    const v: unknown = JSON.parse(raw);
+    return Array.isArray(v) ? v.filter(isGroundKind) : [];
+  } catch {
+    return [];
+  }
+};
+export const markSeenGround = async (userId: string, kinds: unknown) => {
+  const add = Array.isArray(kinds) ? kinds.filter(isGroundKind) : [];
+  if (add.length === 0) return;
+  const seen = new Set([...(await loadSeenGround(userId)), ...add]);
+  await redis.set(k.seenGround(userId), JSON.stringify([...seen]));
+};
 
 /** Score last shared as a comment today, to avoid duplicate share comments. */
 export const lastShared = async (

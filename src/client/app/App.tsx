@@ -103,6 +103,21 @@ export const App = () => {
         .catch((e: unknown) => console.warn('onboarded failed', e));
   }, [init]);
 
+  // special ground already introduced: from the server, plus anything shown
+  // this session (so playing again doesn't reopen how-to-play)
+  const [seenNow, setSeenNow] = useState<string[]>([]);
+  const seenGround = [...(init?.seenGround ?? []), ...seenNow];
+  const markSeenGround = useCallback(
+    (kinds: string[]) => {
+      setSeenNow((s) => [...new Set([...s, ...kinds])]);
+      if (init?.canRank)
+        api
+          .seenGround(kinds)
+          .catch((e: unknown) => console.warn('seen-ground failed', e));
+    },
+    [init]
+  );
+
   const common = {
     reducedMotion: settings.reducedMotion,
     onToggleMotion: toggleMotion,
@@ -146,6 +161,8 @@ export const App = () => {
         prev={init.prev}
         leftoverEmoji={init.leftoverEmoji}
         sproutN={sproutNumber(init.kind, init.date, init.dailyNumber)}
+        seenGround={seenGround}
+        onSeenGround={markSeenGround}
         username={init.username}
         subscribed={init.subscribed}
         challenge={challenge}
