@@ -95,7 +95,7 @@
         "y": 3
       }
     ],
-    "moveBudget": 18,
+    "moveBudget": 24,
     "objectives": [
       {
         "type": 6,
@@ -195,7 +195,7 @@
         "y": 1
       }
     ],
-    "moveBudget": 14,
+    "moveBudget": 17,
     "objectives": [
       {
         "type": 2,
@@ -299,7 +299,7 @@
         "y": 2
       }
     ],
-    "moveBudget": 15,
+    "moveBudget": 18,
     "objectives": [
       {
         "type": 2,
@@ -415,7 +415,7 @@
         "y": 3
       }
     ],
-    "moveBudget": 13,
+    "moveBudget": 16,
     "objectives": [
       {
         "type": 2,
@@ -531,7 +531,7 @@
         "y": 2
       }
     ],
-    "moveBudget": 18,
+    "moveBudget": 21,
     "objectives": [
       {
         "type": 2,
@@ -645,7 +645,7 @@
         "y": 2
       }
     ],
-    "moveBudget": 16,
+    "moveBudget": 22,
     "objectives": [
       {
         "type": 2,
@@ -759,7 +759,7 @@
         "y": 1
       }
     ],
-    "moveBudget": 19,
+    "moveBudget": 25,
     "objectives": [
       {
         "type": 2,
@@ -873,7 +873,7 @@
         "y": 2
       }
     ],
-    "moveBudget": 13,
+    "moveBudget": 19,
     "objectives": [
       {
         "type": 6,
@@ -979,7 +979,7 @@
         "y": 2
       }
     ],
-    "moveBudget": 12,
+    "moveBudget": 15,
     "objectives": [
       {
         "type": 2,
@@ -1099,7 +1099,7 @@
         "y": 1
       }
     ],
-    "moveBudget": 15,
+    "moveBudget": 18,
     "objectives": [
       {
         "type": 2,
@@ -1215,7 +1215,7 @@
         "y": 0
       }
     ],
-    "moveBudget": 13,
+    "moveBudget": 16,
     "objectives": [
       {
         "type": 3,
@@ -1339,7 +1339,7 @@
         "y": 5
       }
     ],
-    "moveBudget": 17,
+    "moveBudget": 20,
     "objectives": [
       {
         "type": 3,
@@ -1455,7 +1455,7 @@
         "y": 1
       }
     ],
-    "moveBudget": 19,
+    "moveBudget": 25,
     "objectives": [
       {
         "type": 3,
@@ -1607,7 +1607,7 @@
         "y": 1
       }
     ],
-    "moveBudget": 18,
+    "moveBudget": 24,
     "objectives": [
       {
         "type": 3,
@@ -1727,7 +1727,7 @@
         "y": 2
       }
     ],
-    "moveBudget": 19,
+    "moveBudget": 25,
     "objectives": [
       {
         "type": 6,
@@ -1819,7 +1819,7 @@
         "y": 4
       }
     ],
-    "moveBudget": 15,
+    "moveBudget": 18,
     "objectives": [
       {
         "type": 3,
@@ -1907,7 +1907,7 @@
         "y": 4
       }
     ],
-    "moveBudget": 16,
+    "moveBudget": 19,
     "objectives": [
       {
         "type": 3,
@@ -2051,7 +2051,7 @@
         "y": 4
       }
     ],
-    "moveBudget": 18,
+    "moveBudget": 21,
     "objectives": [
       {
         "type": 2,
@@ -2187,7 +2187,7 @@
         "y": 4
       }
     ],
-    "moveBudget": 18,
+    "moveBudget": 21,
     "objectives": [
       {
         "type": 2,
@@ -2307,7 +2307,7 @@
         "y": 3
       }
     ],
-    "moveBudget": 16,
+    "moveBudget": 22,
     "objectives": [
       {
         "type": 2,
@@ -2443,7 +2443,7 @@
         "y": 0
       }
     ],
-    "moveBudget": 17,
+    "moveBudget": 23,
     "objectives": [
       {
         "type": 2,
@@ -2567,7 +2567,7 @@
         "y": 2
       }
     ],
-    "moveBudget": 19,
+    "moveBudget": 25,
     "objectives": [
       {
         "type": 6,
@@ -2667,7 +2667,7 @@
         "y": 4
       }
     ],
-    "moveBudget": 14,
+    "moveBudget": 17,
     "objectives": [
       {
         "type": 2,
@@ -2771,7 +2771,7 @@
         "y": 3
       }
     ],
-    "moveBudget": 10,
+    "moveBudget": 13,
     "objectives": [
       {
         "type": 2,
@@ -2887,7 +2887,7 @@
         "y": 3
       }
     ],
-    "moveBudget": 12,
+    "moveBudget": 15,
     "objectives": [
       {
         "type": 2,
@@ -3003,7 +3003,7 @@
         "y": 2
       }
     ],
-    "moveBudget": 15,
+    "moveBudget": 18,
     "objectives": [
       {
         "type": 2,
@@ -3117,7 +3117,7 @@
         "y": 3
       }
     ],
-    "moveBudget": 19,
+    "moveBudget": 25,
     "objectives": [
       {
         "type": 2,
@@ -3267,7 +3267,7 @@
         "y": 0
       }
     ],
-    "moveBudget": 11,
+    "moveBudget": 17,
     "objectives": [
       {
         "type": 2,
@@ -3391,7 +3391,7 @@
         "y": 3
       }
     ],
-    "moveBudget": 13,
+    "moveBudget": 19,
     "objectives": [
       {
         "type": 6,
@@ -3501,7 +3501,7 @@
         "y": 1
       }
     ],
-    "moveBudget": 13,
+    "moveBudget": 16,
     "objectives": [
       {
         "type": 2,
@@ -3613,7 +3613,7 @@
         "y": 2
       }
     ],
-    "moveBudget": 10,
+    "moveBudget": 13,
     "objectives": [
       {
         "type": 2,
@@ -3719,7 +3719,7 @@
         "y": 4
       }
     ],
-    "moveBudget": 18,
+    "moveBudget": 21,
     "objectives": [
       {
         "type": 3,
@@ -3835,7 +3835,7 @@
         "y": 3
       }
     ],
-    "moveBudget": 17,
+    "moveBudget": 20,
     "objectives": [
       {
         "type": 3,
@@ -3969,7 +3969,7 @@
         "y": 1
       }
     ],
-    "moveBudget": 15,
+    "moveBudget": 21,
     "objectives": [
       {
         "type": 3,
@@ -4099,7 +4099,7 @@
         "y": 4
       }
     ],
-    "moveBudget": 19,
+    "moveBudget": 25,
     "objectives": [
       {
         "type": 3,
@@ -4241,7 +4241,7 @@
         "y": 3
       }
     ],
-    "moveBudget": 21,
+    "moveBudget": 27,
     "objectives": [
       {
         "type": 6,
@@ -4347,7 +4347,7 @@
         "y": 2
       }
     ],
-    "moveBudget": 16,
+    "moveBudget": 19,
     "objectives": [
       {
         "type": 3,
@@ -4435,7 +4435,7 @@
         "y": 4
       }
     ],
-    "moveBudget": 16,
+    "moveBudget": 19,
     "objectives": [
       {
         "type": 3,
@@ -4557,7 +4557,7 @@
         "y": 1
       }
     ],
-    "moveBudget": 13,
+    "moveBudget": 16,
     "objectives": [
       {
         "type": 2,
@@ -4691,7 +4691,7 @@
         "y": 5
       }
     ],
-    "moveBudget": 18,
+    "moveBudget": 21,
     "objectives": [
       {
         "type": 2,
@@ -4811,7 +4811,7 @@
         "y": 3
       }
     ],
-    "moveBudget": 19,
+    "moveBudget": 25,
     "objectives": [
       {
         "type": 2,
@@ -4931,7 +4931,7 @@
         "y": 2
       }
     ],
-    "moveBudget": 19,
+    "moveBudget": 25,
     "objectives": [
       {
         "type": 2,
@@ -5055,7 +5055,7 @@
         "y": 0
       }
     ],
-    "moveBudget": 17,
+    "moveBudget": 23,
     "objectives": [
       {
         "type": 6,
@@ -5177,7 +5177,7 @@
         "y": 4
       }
     ],
-    "moveBudget": 14,
+    "moveBudget": 17,
     "objectives": [
       {
         "type": 2,
@@ -5305,7 +5305,7 @@
         "y": 4
       }
     ],
-    "moveBudget": 12,
+    "moveBudget": 15,
     "objectives": [
       {
         "type": 2,
@@ -5421,7 +5421,7 @@
         "y": 4
       }
     ],
-    "moveBudget": 11,
+    "moveBudget": 14,
     "objectives": [
       {
         "type": 2,
@@ -5547,7 +5547,7 @@
         "y": 4
       }
     ],
-    "moveBudget": 14,
+    "moveBudget": 17,
     "objectives": [
       {
         "type": 2,
@@ -5671,7 +5671,7 @@
         "y": 0
       }
     ],
-    "moveBudget": 14,
+    "moveBudget": 20,
     "objectives": [
       {
         "type": 2,
@@ -5795,7 +5795,7 @@
         "y": 5
       }
     ],
-    "moveBudget": 14,
+    "moveBudget": 20,
     "objectives": [
       {
         "type": 2,

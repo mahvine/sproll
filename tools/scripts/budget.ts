@@ -12,12 +12,16 @@ import {
 import { mergesAfterRoll } from '../../src/client/app/autoMerge';
 import { findHint, guidePlantsHere } from '../../src/client/app/hint';
 
-/** Spare rolls over the hint playthrough, by difficulty tier (tight on purpose). */
+/**
+ * Spare rolls over the reference playthrough, by difficulty tier. Roomy enough
+ * that more than one route works (was 3/2/1/1; raised by 3 on easy/medium
+ * days and 6 on hard/hardest days, where players got stuck most).
+ */
 export const SLACK: Readonly<Record<Difficulty, number>> = {
-  1: 3,
-  2: 2,
-  3: 1,
-  4: 1,
+  1: 6,
+  2: 5,
+  3: 7,
+  4: 7,
 };
 
 export const budgetFor = (
