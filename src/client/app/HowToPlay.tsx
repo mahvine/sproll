@@ -6,7 +6,7 @@ import {
   previewTop,
   rotate,
 } from '../../shared/engine/orientation';
-import { DiePips, GardenIcon, GooTile, IceTile, MudTile } from './art';
+import { DiePips, GardenIcon } from './art';
 import { Popup } from './Popup';
 
 const Die = ({ face, ghost = false }: { face: Face; ghost?: boolean }) => (
@@ -78,29 +78,7 @@ const MatchRow = ({
 );
 
 /** One-page "how to play": pictures first, one short line per idea. */
-/** A lone ground tile, joined to nothing. */
-const ALONE = { n: false, s: false, e: false, w: false };
-
-export type Ground = { ice: boolean; mud: boolean; fire: boolean };
-
-/** One special-ground line: the tile, then a single short phrase. */
-const GroundRow = ({ tile, text }: { tile: ReactNode; text: ReactNode }) => (
-  <div className="htp-ground">
-    <span className="htp-garden htp-ground-tile" aria-hidden="true">
-      {tile}
-    </span>
-    <span>{text}</span>
-  </div>
-);
-
-export const HowToPlay = ({
-  onClose,
-  ground = { ice: false, mud: false, fire: false },
-}: {
-  onClose: () => void;
-  /** Special ground in this garden: a line each as step 3 (the rest is for players to discover). */
-  ground?: Ground;
-}) => (
+export const HowToPlay = ({ onClose }: { onClose: () => void }) => (
   <Popup onClose={onClose} label="How to play" className="htp">
     <h2 className="htp-title">How to play</h2>
     <ol className="htp-steps">
@@ -131,45 +109,6 @@ export const HowToPlay = ({
           </div>
         </div>
       </li>
-      {(ground.ice || ground.mud || ground.fire) && (
-        <li className="htp-step">
-          <span className="htp-num" aria-hidden="true">
-            3
-          </span>
-          <div className="htp-stack">
-            {ground.ice && (
-              <GroundRow
-                tile={<IceTile seed={0.3} sides={ALONE} grass="a" />}
-                text={
-                  <>
-                    <b>Ice</b> is slippery
-                  </>
-                }
-              />
-            )}
-            {ground.mud && (
-              <GroundRow
-                tile={<MudTile seed={0.5} sides={ALONE} grass="a" />}
-                text={
-                  <>
-                    <b>Mud</b> is sticky
-                  </>
-                }
-              />
-            )}
-            {ground.fire && (
-              <GroundRow
-                tile={<GooTile seed={0.2} sides={ALONE} grass="a" />}
-                text={
-                  <>
-                    <b>Goo</b> burns dice
-                  </>
-                }
-              />
-            )}
-          </div>
-        </li>
-      )}
     </ol>
     <div className="htp-footer">
       <button className="btn primary wide" onClick={onClose}>

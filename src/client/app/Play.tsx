@@ -9,7 +9,7 @@ import type {
   Puzzle,
 } from '../../shared/engine/types';
 import { Board, type Slot } from './Board';
-import { HowToPlay, type Ground } from './HowToPlay';
+import { HowToPlay } from './HowToPlay';
 import { Celebration, FlyingChecks } from './Effects';
 import { measureFlight, usePops, type Flight } from './effectsUtil';
 import { DiePips, GardenIcon } from './art';
@@ -43,10 +43,6 @@ type Props = {
   prev?: { label: string; url: string } | null;
   /** Emoji already growing on this player's leftover dice. */
   leftoverEmoji?: string | null;
-  /** Special ground this player has already been shown how-to-play for. */
-  seenGround?: readonly string[];
-  /** Remember that how-to-play was shown for these kinds (server + app state). */
-  onSeenGround?: (kinds: string[]) => void;
   /** Cell number for the sprout when no dice are left over (day of month / level). */
   sproutN?: number;
   username?: string | null;
@@ -62,15 +58,6 @@ type Props = {
   onFirstMove?: () => void;
   reducedMotion: boolean;
   onToggleMotion: () => void;
-};
-
-const GROUND_KINDS = ['ice', 'mud', 'fire'] as const;
-const groundSeen = (kind: (typeof GROUND_KINDS)[number]): boolean => {
-  try {
-    return localStorage.getItem(`sproll:seen-${kind}`) === '1';
-  } catch {
-    return false;
-  }
 };
 
 /** How long the 💡 takes to refill after each hint. */
@@ -102,32 +89,9 @@ export const Play = (props: Props) => {
 
   // First-run guide: a hand taps a good die (the ghosts then speak for themselves).
   // First visit: the how-to-play card opens by itself; the guide hand follows once it is closed.
-  // special ground (ice, mud, fire): the first time a player meets a kind,
-  // the how-to-play card (with a line for it) opens by itself
-  const ground: Ground = {
-    ice: (puzzle.iceCells?.length ?? 0) > 0,
-    mud: (puzzle.mudCells?.length ?? 0) > 0,
-    fire: (puzzle.fireCells?.length ?? 0) > 0,
-  };
-  // seen = remembered on the server for this player (or, logged out, this browser)
-  const alreadyShown = (k: (typeof GROUND_KINDS)[number]) =>
-    (props.seenGround?.includes(k) ?? false) || groundSeen(k);
-  const newGround = GROUND_KINDS.filter((k) => ground[k] && !alreadyShown(k));
   const [showHelp, setShowHelp] = useState(
-    () =>
-      (Boolean(props.firstRun) && props.initialActions === null) ||
-      newGround.length > 0
+    () => Boolean(props.firstRun) && props.initialActions === null
   );
-  const markGroundSeen = () => {
-    const kinds = GROUND_KINDS.filter((k) => ground[k]);
-    if (kinds.length === 0) return;
-    try {
-      for (const k of kinds) localStorage.setItem(`sproll:seen-${k}`, '1');
-    } catch {
-      /* storage may be unavailable */
-    }
-    props.onSeenGround?.(kinds);
-  };
   const guiding =
     !showHelp &&
     Boolean(props.firstRun) &&
@@ -434,15 +398,7 @@ export const Play = (props: Props) => {
 
       <FlyingChecks flights={flights} onLand={land} />
       {celebrating && <Celebration onDone={endCelebration} />}
-      {showHelp && (
-        <HowToPlay
-          onClose={() => {
-            setShowHelp(false);
-            markGroundSeen();
-          }}
-          ground={ground}
-        />
-      )}
+      {showHelp && <HowToPlay onClose={() => setShowHelp(false)} />}
 
       {confirmRestart && (
         <div className="sheet small" role="alertdialog" aria-label="Restart?">

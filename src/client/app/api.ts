@@ -52,11 +52,6 @@ export const api = {
     call<LeaderboardResponse>(
       `/api/leaderboard?dailyId=${encodeURIComponent(dailyId)}`
     ),
-  seenGround: (kinds: string[]) =>
-    call<{ ok: boolean }>('/api/seen-ground', {
-      method: 'POST',
-      body: JSON.stringify({ kinds }),
-    }),
   onboarded: () =>
     call<{ ok: boolean }>('/api/onboarded', { method: 'POST', body: '{}' }),
   subscribe: () =>

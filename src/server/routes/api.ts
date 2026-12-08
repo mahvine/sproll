@@ -32,8 +32,6 @@ import {
   clearDraft,
   isOnboarded,
   lastShared,
-  loadSeenGround,
-  markSeenGround,
   loadLeftoverEmoji,
   saveLeftoverEmoji,
   loadBestActions,
@@ -122,27 +120,18 @@ api.get('/init', async (c) => {
     const username = userId
       ? ((await reddit.getCurrentUsername()) ?? null)
       : null;
-    const [
-      draft,
-      best,
-      bestActions,
-      rank,
-      onboarded,
-      shared,
-      leftoverEmoji,
-      seenGround,
-    ] = userId
-      ? await Promise.all([
-          loadDraft(daily.dailyId, userId),
-          loadBest(daily.dailyId, userId),
-          loadBestActions(daily.dailyId, userId),
-          rankOf(daily.dailyId, userId),
-          isOnboarded(userId),
-          lastShared(daily.dailyId, userId),
-          loadLeftoverEmoji(daily.dailyId, userId),
-          loadSeenGround(userId),
-        ])
-      : [null, null, null, null, false, null, null, []];
+    const [draft, best, bestActions, rank, onboarded, shared, leftoverEmoji] =
+      userId
+        ? await Promise.all([
+            loadDraft(daily.dailyId, userId),
+            loadBest(daily.dailyId, userId),
+            loadBestActions(daily.dailyId, userId),
+            rankOf(daily.dailyId, userId),
+            isOnboarded(userId),
+            lastShared(daily.dailyId, userId),
+            loadLeftoverEmoji(daily.dailyId, userId),
+          ])
+        : [null, null, null, null, false, null, null];
     return c.json<InitResponse>({
       type: 'init',
       dailyId: daily.dailyId,
@@ -167,7 +156,6 @@ api.get('/init', async (c) => {
         : false,
       // logged-out viewers: the client decides from local storage
       firstRun: userId ? !onboarded && !best : true,
-      seenGround,
     });
   } catch (e) {
     console.error('init failed', e);
@@ -435,24 +423,6 @@ api.post('/share', async (c) => {
         : 'unknown error';
     return err(c, 500, 'SHARE_FAILED', `Could not post the comment: ${reason}`);
   }
-});
-
-/** How-to-play shown for these special-ground kinds: don't open it for them again. */
-api.post('/seen-ground', async (c) => {
-  const userId = context.userId;
-  if (!userId) return c.json({ type: 'seen-ground', ok: false });
-  let body: unknown;
-  try {
-    body = await readJson(c);
-  } catch {
-    return err(c, 413, 'BAD_REQUEST', 'Invalid body.');
-  }
-  const kinds =
-    typeof body === 'object' && body !== null
-      ? (body as { kinds?: unknown }).kinds
-      : undefined;
-  await markSeenGround(userId, kinds);
-  return c.json({ type: 'seen-ground', ok: true });
 });
 
 /** First move made: stop showing the guide hand for this account. */

@@ -47,8 +47,6 @@ export type InitResponse = {
   subscribed: boolean;
   /** True until this account has made its first move (shows the guide hand). */
   firstRun: boolean;
-  /** Special ground (ice, mud, fire) this player has already been shown how-to-play for. */
-  seenGround: ('ice' | 'mud' | 'fire')[];
 };
 
 export type DraftRequest = { dailyId: string; actions: Action[] };
